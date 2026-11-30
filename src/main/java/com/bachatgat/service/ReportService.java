@@ -5,6 +5,12 @@ import com.bachatgat.model.*;
 import com.bachatgat.repository.FirestoreDataService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Font;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.pdf.PdfWriter;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.ObjectProvider;
@@ -54,6 +60,10 @@ public class ReportService {
     private String whatsappPhoneNumberId;
     @Value("${report.delivery.whatsapp.access-token:}")
     private String whatsappAccessToken;
+    @Value("${report.delivery.whatsapp.member-template:}")
+    private String whatsappMemberTemplate;
+    @Value("${report.delivery.whatsapp.member-template-language:en_US}")
+    private String whatsappMemberTemplateLanguage;
     @Value("${report.delivery.whatsapp.default-country-code:91}")
     private String whatsappDefaultCountryCode;
 
@@ -258,7 +268,8 @@ public class ReportService {
         report.put("memberLoanLedger", groupMembers.stream()
                 .map(m -> {
                     Map<String, Object> row = new java.util.LinkedHashMap<>();
-                    List<CollectionRecord> memberCollections = collectionService.getMemberHistory(m.getMemberId());
+                    List<CollectionRecord> memberCollections = collectionService.getMemberHistory(m.getMemberId()).stream()
+                            .filter(collection -> groupId.equals(collection.getGroupId())).toList();
                     CollectionRecord selectedCollection = memberCollections.stream()
                             .filter(c -> c.getMonth() == month && c.getYear() == year)
                             .findFirst()
@@ -283,16 +294,18 @@ public class ReportService {
         // Keep historical members visible unless they explicitly exited the group.
         List<Map<String, Object>> memberReports = groupMembers.stream().map(member -> {
             Map<String, Object> memberReport = new java.util.LinkedHashMap<>();
-            List<CollectionRecord> memberCollections = collectionService.getMemberHistory(member.getMemberId());
+            List<CollectionRecord> memberCollections = collectionService.getMemberHistory(member.getMemberId()).stream()
+                    .filter(collection -> groupId.equals(collection.getGroupId())).toList();
             List<Loan> memberLoans = dataService.getLoansByMemberId(member.getMemberId()).stream()
-                    .filter(l -> l.getStatus() != LoanStatus.CANCELLED).toList();
+                    .filter(l -> groupId.equals(l.getGroupId()) && l.getStatus() != LoanStatus.CANCELLED).toList();
             List<Map<String, Object>> loanReports = memberLoans.stream().map(loan -> {
                 Map<String, Object> loanReport = new java.util.LinkedHashMap<>();
                 loanReport.put("loan", loan);
                 loanReport.put("schedule", dataService.getLoanSchedule(loan.getId()));
                 return loanReport;
             }).toList();
-            List<Transaction> memberTransactions = dataService.getTransactionsByMemberId(member.getMemberId());
+            List<Transaction> memberTransactions = dataService.getTransactionsByMemberId(member.getMemberId()).stream()
+                    .filter(transaction -> groupId.equals(transaction.getGroupId())).toList();
             memberReport.put("member", member);
             memberReport.put("collections", memberCollections);
             memberReport.put("loans", memberLoans);
@@ -518,7 +531,7 @@ public class ReportService {
         requireChannel(request, "WHATSAPP");
         requireWhatsAppConfiguration();
         byte[] pdf = generateReportPdf(groupId, request);
-        String mediaId = uploadWhatsAppDocument(pdf, request);
+        String mediaId = uploadWhatsAppDocument(pdf, reportFileName(request));
         String recipient = normalizeWhatsAppNumber(request.getRecipient());
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("messaging_product", "whatsapp");
@@ -543,6 +556,62 @@ public class ReportService {
         res.put("attachment", reportFileName(request));
         res.put("message", "PDF report sent to the WhatsApp number ending in " + recipient.substring(Math.max(0, recipient.length() - 4)) + ".");
         return res;
+    }
+
+    public byte[] memberMonthlyReportPdf(String memberId, String groupId, YearMonth period) {
+        requireReportMember(memberId, groupId);
+        return monthlyReportPdf(groupId, period);
+    }
+
+    public Map<String, Object> shareMemberMonthlyReport(String memberId, String groupId, YearMonth period) {
+        Member member = requireReportMember(memberId, groupId);
+        String filename = memberReportFilename(period);
+        if (!isWhatsAppConfigured() || whatsappMemberTemplate == null || whatsappMemberTemplate.isBlank()) {
+            return Map.of("status", "SHARE_MANUALLY", "attachment", filename);
+        }
+        String recipient = normalizeWhatsAppNumber(member.getMobileNumber());
+        byte[] pdf = monthlyReportPdf(groupId, period);
+        String mediaId = uploadWhatsAppDocument(pdf, filename);
+        Map<String, String> document = Map.of("id", mediaId, "filename", filename);
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("messaging_product", "whatsapp");
+        request.put("to", recipient);
+        request.put("type", "template");
+        request.put("template", Map.of(
+                "name", whatsappMemberTemplate,
+                "language", Map.of("code", whatsappMemberTemplateLanguage),
+                "components", List.of(Map.of("type", "header", "parameters",
+                        List.of(Map.of("type", "document", "document", document))))));
+        HttpResponse<String> response = sendWhatsAppRequest("messages", objectMapper.valueToTree(request).toString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalArgumentException("WhatsApp could not accept the PDF. Download it to share it manually.");
+        }
+        try {
+            String messageId = objectMapper.readTree(response.body()).path("messages").path(0).path("id").asText();
+            if (!messageId.isBlank()) return Map.of("status", "ACCEPTED", "attachment", filename);
+        } catch (java.io.IOException ex) {
+            throw new IllegalArgumentException("WhatsApp did not confirm the PDF request.", ex);
+        }
+        throw new IllegalArgumentException("WhatsApp did not confirm the PDF request.");
+    }
+
+    public String memberReportFilename(YearMonth period) {
+        return "bachat-gat-monthly-report-" + period + ".pdf";
+    }
+
+    private Member requireReportMember(String memberId, String groupId) {
+        if (groupId == null || groupId.isBlank()) {
+            throw new com.bachatgat.exception.ForbiddenException("Logged-in user is not assigned to a group.");
+        }
+        Member member = dataService.getMemberForLending(memberId, groupId);
+        if (member.getStatus() != MemberStatus.ACTIVE) {
+            throw new com.bachatgat.exception.ForbiddenException("An active membership is required to share group reports.");
+        }
+        return member;
+    }
+
+    private byte[] monthlyReportPdf(String groupId, YearMonth period) {
+        return new MemberMonthlyReportPdf().render(getMonthlyReport(groupId, period.getMonthValue(), period.getYear()), period);
     }
 
     public Map<String, Object> sendReportEmail(String groupId, com.bachatgat.dto.ReportShareRequest request, String adminUsername) {
@@ -612,16 +681,16 @@ public class ReportService {
         return digits;
     }
 
-    private String uploadWhatsAppDocument(byte[] pdf, com.bachatgat.dto.ReportShareRequest request) {
+    String uploadWhatsAppDocument(byte[] pdf, String fileName) {
         String boundary = "----BachatGat" + UUID.randomUUID();
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         writePart(body, boundary, "messaging_product", "whatsapp");
         writePart(body, boundary, "type", "application/pdf");
-        String fileName = reportFileName(request);
         writeFilePart(body, boundary, "file", fileName, "application/pdf", pdf);
         writeAscii(body, "--" + boundary + "--\\r\\n");
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create("https://graph.facebook.com/" + whatsappGraphVersion + "/" + whatsappPhoneNumberId + "/media"))
+                .timeout(java.time.Duration.ofSeconds(15))
                 .header("Authorization", "Bearer " + whatsappAccessToken)
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
@@ -642,9 +711,10 @@ public class ReportService {
         }
     }
 
-    private HttpResponse<String> sendWhatsAppRequest(String resource, String json) {
+    HttpResponse<String> sendWhatsAppRequest(String resource, String json) {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("https://graph.facebook.com/" + whatsappGraphVersion + "/" + whatsappPhoneNumberId + "/" + resource))
+                .timeout(java.time.Duration.ofSeconds(15))
                 .header("Authorization", "Bearer " + whatsappAccessToken)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
@@ -691,7 +761,7 @@ public class ReportService {
 
     private String emailBody(String groupId, com.bachatgat.dto.ReportShareRequest request) {
         String note = request.getCustomMessage() == null ? "" : request.getCustomMessage();
-        return "Attached is the requested Bachat Gat financial report for group " + groupId + ".\\n\\n" + note;
+        return "Attached is the requested Bachat Gat financial report for group " + groupId + ".\n\n" + note;
     }
 
     private byte[] generateReportPdf(String groupId, com.bachatgat.dto.ReportShareRequest request) {
@@ -705,46 +775,37 @@ public class ReportService {
             case "MEMBER_STATEMENT" -> {
                 if (request.getMemberId() == null || request.getMemberId().isBlank()) throw new IllegalArgumentException("Member ID is required for a member statement.");
                 report = getMemberStatement(request.getMemberId());
+                Member member = (Member) report.get("member");
+                if (!groupId.equals(member.getGroupId())) {
+                    throw new ResourceNotFoundException("Member not found in this group.");
+                }
             }
             default -> throw new IllegalArgumentException("Unsupported report type: " + request.getReportType());
         }
         Group group = dataService.findGroupById(groupId).orElse(null);
         String title = "Bachat Gat Financial Report - " + type;
-        StringBuilder text = new StringBuilder(title).append("\\nGroup: ").append(group != null ? group.getGroupName() : groupId).append("\\nGenerated: ").append(java.time.LocalDateTime.now()).append("\\n\\n");
-        report.forEach((key, value) -> {
-            if (value == null || value instanceof List<?> || value instanceof Group || value instanceof Member) return;
-            text.append(key).append(": ").append(value).append("\\n");
-        });
-        return simplePdf(text.toString());
-    }
-
-    private byte[] simplePdf(String content) {
-        String[] lines = content.replaceAll("[^\\x20-\\x7E\\n]", "?").split("\\n");
-        StringBuilder stream = new StringBuilder("BT\\n/F1 10 Tf\\n50 760 Td\\n");
-        for (String line : lines) {
-            String safe = escapePdf(line.length() > 100 ? line.substring(0, 100) : line);
-            stream.append("(").append(safe).append(") Tj\\n0 -14 Td\\n");
-        }
-        stream.append("ET\\n");
-        byte[] bytes = stream.toString().getBytes(StandardCharsets.US_ASCII);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        Document document = new Document(PageSize.A4);
         try {
-            out.writeBytes("%PDF-1.4\\n".getBytes(StandardCharsets.US_ASCII));
-            long[] offsets = new long[6];
-            offsets[1] = out.size(); out.writeBytes("1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\\n".getBytes(StandardCharsets.US_ASCII));
-            offsets[2] = out.size(); out.writeBytes("2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\\n".getBytes(StandardCharsets.US_ASCII));
-            offsets[3] = out.size(); out.writeBytes("3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>endobj\\n".getBytes(StandardCharsets.US_ASCII));
-            offsets[4] = out.size(); out.writeBytes("4 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\\n".getBytes(StandardCharsets.US_ASCII));
-            offsets[5] = out.size(); out.writeBytes(("5 0 obj<< /Length " + bytes.length + " >>stream\\n").getBytes(StandardCharsets.US_ASCII)); out.writeBytes(bytes); out.writeBytes("endstream endobj\\n".getBytes(StandardCharsets.US_ASCII));
-            long xref = out.size(); out.writeBytes("xref\\n0 6\\n0000000000 65535 f \\n".getBytes(StandardCharsets.US_ASCII));
-            for (int i = 1; i <= 5; i++) out.writeBytes(String.format("%010d 00000 n \\n", offsets[i]).getBytes(StandardCharsets.US_ASCII));
-            out.writeBytes(("trailer<< /Size 6 /Root 1 0 R >>\\nstartxref\\n" + xref + "\\n%%EOF").getBytes(StandardCharsets.US_ASCII));
-            return out.toByteArray();
-        } catch (Exception ex) { throw new IllegalArgumentException("Could not generate report PDF.", ex); }
-    }
-
-    private String escapePdf(String value) {
-        return value == null ? "" : value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)");
+            PdfWriter.getInstance(document, output);
+            document.addTitle(title);
+            document.open();
+            document.add(new Paragraph(title, new Font(Font.HELVETICA, 16, Font.BOLD)));
+            document.add(new Paragraph("Group: " + (group != null ? group.getGroupName() : groupId)));
+            Paragraph generated = new Paragraph("Generated: " + LocalDate.now());
+            generated.setSpacingAfter(12);
+            document.add(generated);
+            for (var entry : report.entrySet()) {
+                Object value = entry.getValue();
+                if (value == null || value instanceof List<?> || value instanceof Group || value instanceof Member) continue;
+                document.add(new Paragraph(entry.getKey() + ": " + value));
+            }
+        } catch (DocumentException ex) {
+            throw new IllegalArgumentException("Could not generate report PDF.", ex);
+        } finally {
+            if (document.isOpen()) document.close();
+        }
+        return output.toByteArray();
     }
 }
 

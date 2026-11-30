@@ -308,6 +308,35 @@ public class CurrentUserController {
         return ResponseEntity.ok(ApiResponse.ok(reportService.getMonthlyReport(principal.getGroupId(), month, year)));
     }
 
+    @GetMapping(value = "/report/monthly/pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> downloadMyMonthlyReport(
+            @RequestParam int month, @RequestParam int year,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        String memberId = requireMemberId(principal);
+        java.time.YearMonth period = reportPeriod(month, year);
+        return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(reportService.memberReportFilename(period)).build().toString())
+                .body(reportService.memberMonthlyReportPdf(memberId, principal.getGroupId(), period));
+    }
+
+    @PostMapping("/report/monthly/share-whatsapp")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> shareMyMonthlyReport(
+            @RequestParam int month, @RequestParam int year,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        String memberId = requireMemberId(principal);
+        return ResponseEntity.ok(ApiResponse.ok(reportService.shareMemberMonthlyReport(
+                memberId, principal.getGroupId(), reportPeriod(month, year))));
+    }
+
+    private java.time.YearMonth reportPeriod(int month, int year) {
+        if (month < 1 || month > 12 || year < 1 || year > 9999) {
+            throw new IllegalArgumentException("Select a valid report month and year.");
+        }
+        return java.time.YearMonth.of(year, month);
+    }
+
     @PostMapping("/pay")
     public ResponseEntity<ApiResponse<CollectionRecord>> payCurrentDue(
             @AuthenticationPrincipal UserPrincipal principal,

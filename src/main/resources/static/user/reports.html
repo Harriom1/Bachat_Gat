@@ -6,6 +6,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     .report-personal-detail{display:block!important}
+    .report-share-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}
+    .report-share-actions[hidden],.report-share-actions button[hidden]{display:none}
     .report-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0;padding:.5rem;background:linear-gradient(135deg,#e0f2fe,#eef2ff);border:1px solid #bfdbfe;border-radius:1rem}
     .report-tab{border:1px solid #93c5fd;background:#fff;color:#1e3a8a;border-radius:.7rem;padding:.6rem .9rem;font-weight:700;cursor:pointer}
     .report-tab.active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#2563eb;box-shadow:0 4px 12px #2563eb33}
@@ -39,8 +41,12 @@
     <div class="sidebar-footer"><a href="#" class="menu-item btn-logout"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a></div>
   </aside>
   <main class="app-main"><header class="app-topbar"><div class="topbar-left"><button id="sidebar-toggle" class="menu-toggle"><i class="bi bi-list"></i></button><span data-i18n="reports">My Group Report</span></div><div class="topbar-right"><select class="lang-selector form-select"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></div></header>
-      <div class="page-content"><div class="page-header"><div><h1 class="page-title" data-i18n="reports">My Group Report</h1><p class="page-subtitle">Read-only monthly financial information for your Bachat Gat</p></div><div class="corner-page-actions"><button id="print-report" class="btn-outline-custom corner-action" title="Print or save PDF" aria-label="Print or save PDF"><i class="bi bi-printer"></i><span class="action-label">Print / PDF</span></button><button id="download-report" class="btn-outline-custom corner-action" title="Download one Excel workbook" aria-label="Download one Excel workbook"><i class="bi bi-file-earmark-excel"></i><span class="action-label">Download Excel</span></button></div></div>
+      <div class="page-content"><div class="page-header"><div><h1 class="page-title" data-i18n="reports">My Group Report</h1><p class="page-subtitle">Read-only monthly financial information for your Bachat Gat</p></div><div class="corner-page-actions"><button type="button" id="share-report-whatsapp" class="btn-outline-custom corner-action" title="Send full PDF to my WhatsApp" aria-label="Send full PDF to my WhatsApp"><i class="bi bi-whatsapp"></i><span class="action-label">WhatsApp</span></button><button id="print-report" class="btn-outline-custom corner-action" title="Print or save PDF" aria-label="Print or save PDF"><i class="bi bi-printer"></i><span class="action-label">Print / PDF</span></button><button id="download-report" class="btn-outline-custom corner-action" title="Download one Excel workbook" aria-label="Download one Excel workbook"><i class="bi bi-file-earmark-excel"></i><span class="action-label">Download Excel</span></button></div></div>
       <div class="content-card report-section-card" style="margin-bottom:1rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><select id="report-month" class="form-select" style="max-width:150px"></select><select id="report-year" class="form-select" style="max-width:120px"></select><button id="load-report" class="btn-primary-custom"><i class="bi bi-filter"></i> Load Report</button></div>
+      <div class="report-share-actions" id="report-share-fallback" hidden>
+        <button type="button" id="share-report-file" class="btn-outline-custom" hidden>Share PDF</button>
+        <button type="button" id="download-report-pdf" class="btn-outline-custom">Download full PDF</button>
+      </div>
       <nav id="report-tabs" class="report-tabs" aria-label="Report sections"><button class="report-tab active" data-tab="summary">Summary / सारांश</button><button class="report-tab" data-tab="balance">Balance Sheet / ताळेबंद</button><button class="report-tab" data-tab="loans">Loans / कर्ज</button><button class="report-tab" data-tab="income">Income &amp; Expenses / उत्पन्न व खर्च</button><button class="report-tab" data-tab="members">Members / सभासद</button><button id="download-current-tab" class="report-tab report-tab-download"><i class="bi bi-download"></i> Download Tab</button></nav>
       <div class="content-card"><h2 id="report-title" data-i18n="myGroupReport">My Group Report</h2><div class="table-responsive"><table class="data-table mobile-card-table"><thead><tr><th data-i18n="financialItem">Financial Item</th><th style="text-align:right" data-i18n="amount">Amount</th></tr></thead><tbody id="summary"></tbody></table></div></div>
       <div class="content-card report-personal-detail" style="margin-top:1rem"><h2>Group Balance Sheet / बचत गट ताळेबंद</h2><div class="table-responsive"><table class="data-table mobile-card-table"><thead><tr><th>Item / बाब</th><th style="text-align:right">Amount / रक्कम</th></tr></thead><tbody id="group-balance-sheet"></tbody></table></div></div>
@@ -57,6 +63,107 @@
     const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
     function esc(v){return Common.text ? Common.text(v) : String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     let currentReport=null;
+    let reportShareFile = null;
+
+    function reportSharePeriod() {
+      const month = Number(document.getElementById('report-month').value);
+      const year = Number(document.getElementById('report-year').value);
+      if (!currentReport || Number(currentReport.month) !== month || Number(currentReport.year) !== year) {
+        throw new Error('Load the selected month before sharing its report.');
+      }
+      return {month, year, query: new URLSearchParams({month, year}).toString()};
+    }
+
+    async function prepareReportFile(period) {
+      const response = await fetch('/api/me/report/monthly/pdf?' + period.query, {
+        headers: {Authorization: 'Bearer ' + api.getToken(), Accept: 'application/pdf'},
+        cache: 'no-store'
+      });
+      if (!response.ok || !(response.headers.get('Content-Type') || '').startsWith('application/pdf')) {
+        throw new Error('Could not download the report PDF. Sign in again and retry if needed.');
+      }
+      const filename = 'bachat-gat-monthly-report-' + period.year + '-' + String(period.month).padStart(2, '0') + '.pdf';
+      const blob = await response.blob();
+      if (reportSharePeriod().query !== period.query) throw new Error('Load the selected month before sharing its report.');
+      reportShareFile = new File([blob], filename, {type: 'application/pdf'});
+      return reportShareFile;
+    }
+
+    function downloadReportFile(file) {
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function clearReportShareFallback() {
+      reportShareFile = null;
+      document.getElementById('report-share-fallback').hidden = true;
+      document.getElementById('share-report-file').hidden = true;
+    }
+
+    async function shareReportOnWhatsApp(event) {
+      const button = event.currentTarget;
+      const fallback = document.getElementById('report-share-fallback');
+      button.disabled = true;
+      clearReportShareFallback();
+      try {
+        const period = reportSharePeriod();
+        const result = await api.request('/me/report/monthly/share-whatsapp?' + period.query, {method: 'POST'});
+        if (result.status === 'ACCEPTED') {
+          Common.showToast('WhatsApp accepted the full PDF for your registered number.', 'success');
+          return;
+        }
+        fallback.hidden = false;
+        const file = await prepareReportFile(period);
+        if (navigator.canShare?.({files: [file]})) {
+          document.getElementById('share-report-file').hidden = false;
+          if (navigator.userActivation?.isActive) {
+            await navigator.share({files: [file], title: 'Bachat Gat monthly report'});
+          } else {
+            Common.showToast('Select Share PDF, then choose WhatsApp.', 'info');
+          }
+        } else {
+          downloadReportFile(file);
+          Common.showToast('Full PDF downloaded. Attach it in WhatsApp to send it.', 'info');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          fallback.hidden = !currentReport;
+          Common.showToast(error.message, 'danger');
+        }
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function bindReportSharing() {
+      document.getElementById('share-report-whatsapp').addEventListener('click', shareReportOnWhatsApp);
+      for (const id of ['report-month', 'report-year', 'load-report']) {
+        document.getElementById(id).addEventListener(id === 'load-report' ? 'click' : 'change', clearReportShareFallback);
+      }
+      document.getElementById('share-report-file').addEventListener('click', async () => {
+        if (!reportShareFile) return;
+        try {
+          await navigator.share({files: [reportShareFile], title: 'Bachat Gat monthly report'});
+        } catch (error) {
+          if (error.name !== 'AbortError') Common.showToast('Use Download full PDF to attach it in WhatsApp.', 'info');
+        }
+      });
+      document.getElementById('download-report-pdf').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          downloadReportFile(reportShareFile ?? await prepareReportFile(reportSharePeriod()));
+        } catch (error) {
+          Common.showToast(error.message, 'danger');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
     async function load(){const m=+document.getElementById('report-month').value,y=+document.getElementById('report-year').value;try{const d=await api.getMyMonthlyReport(m,y);currentReport=d;document.getElementById('report-title').textContent=`${months[m]} ${y} - ${d.group?.name||'Bachat Gat'}`;const rows=[['Total Expected Monthly Bachat',d.totalExpected],['Monthly Bachat Collected',d.totalCollected],['Monthly Bachat Pending',d.totalPending],['Monthly Bachat Penalty',d.totalMonthlyBachatPenalty],['Opening Fund',d.openingFund],['Remaining Fund',d.remainingFund],['Loan Principal Recovered',d.loanPrincipalRecovered],['Loan Interest Income',d.loanInterestIncome],['Loan Disbursement',d.loanDisbursement],['Monthly Expenses',d.monthlyExpenses]];document.getElementById('summary').innerHTML=rows.map(r=>`<tr><td data-label="Financial Item">${esc(r[0])}</td><td data-label="Amount" style="text-align:right;font-weight:700">${Common.formatIndianCurrency(r[1]||0)}</td></tr>`).join('');const collectionBody=document.getElementById('collections');if(collectionBody){collectionBody.innerHTML=(d.collections||[]).map(c=>`<tr><td data-label="Member">${esc(c.memberName||c.memberId)}</td><td data-label="Expected">${Common.formatIndianCurrency(c.expectedAmount||0)}</td><td data-label="Paid">${Common.formatIndianCurrency(c.paidAmount||0)}</td><td data-label="Pending">${Common.formatIndianCurrency(c.pendingAmount||0)}</td><td data-label="Status">${esc(c.status||'')}</td></tr>`).join('')||'<tr><td colspan="5">No collections recorded.</td></tr>';}renderReportExtras(d);renderReportRules();}catch(e){document.getElementById('summary').innerHTML=`<tr><td colspan="2" style="color:var(--danger)">Unable to load this report. Please restart the application and sign in again.</td></tr>`;Common.showToast('Unable to load report: '+e.message,'danger')}}
     function download(){if(!currentReport)return;const rows=[['Section','Member','Member ID','Period','Category','Description','Amount','Status','Reference']];const add=(...v)=>rows.push(v);add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Expected Bachat','',currentReport.totalExpected,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Collected Bachat','',currentReport.totalCollected,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Pending Bachat','',currentReport.totalPending,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Opening Fund','',currentReport.openingFund,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Remaining Fund','',currentReport.remainingFund,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Loan Principal Recovered','',currentReport.loanPrincipalRecovered,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Loan Interest Income','',currentReport.loanInterestIncome,'','');add('Summary','ALL','',`${currentReport.month}/${currentReport.year}`,'Expenses','',currentReport.monthlyExpenses,'','');(currentReport.memberReports||[]).forEach(r=>{const m=r.member||{};const name=m.fullName||m.memberId||'-';const id=m.memberId||'';add('Member',name,id,'','Monthly Bachat','',r.monthlyBachat,'','');add('Member',name,id,'','Total Savings','',r.totalSavings,'','');add('Member',name,id,'','Loan Outstanding','',r.loanOutstanding,'','');(r.collections||[]).forEach(c=>add('Collection',name,id,`${c.month}/${c.year}`,'Monthly Bachat',`Expected ${c.expectedAmount||0}`,c.paidAmount||0,c.status||'',c.referenceNumber||''));(r.loans||[]).forEach(l=>add('Loan',name,id,'','Loan',l.loanId||l.id,l.totalOutstanding||0,l.status||'',l.loanId||l.id));(r.transactions||[]).forEach(t=>add('Transaction',name,id,t.date||'','Transaction',t.description||t.type||'',t.amount||0,t.paymentStatus||'',t.reference||''));});const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`monthly-report-${currentReport.month}-${currentReport.year}-full.csv`;a.click();}
     function reportTables(){return [...document.querySelectorAll('.page-content table')].filter(t=>t.querySelector('tbody')).map((t,i)=>{if(!t.dataset.exportName){const id=t.querySelector('tbody')?.id||`Report-${i+1}`;t.dataset.exportName=id.replace(/-/g,' ');}return t;});}
@@ -70,7 +177,7 @@
       document.getElementById('download-current-tab').onclick=async()=>{const tables=[...document.querySelectorAll(`[data-report-tab="${activeReportTab}"] table`)].filter(t=>t.querySelector('tbody'));if(!tables.length){Common.showToast('This tab has no table to download.','warning');return;}try{await Common.downloadTablesWorkbook(tables,`group-report-${activeReportTab}-${currentReport?.month||''}-${currentReport?.year||''}.xlsx`);Common.showToast('Current tab downloaded as one Excel sheet.','success');}catch(e){Common.showToast(e.message,'danger');}};
       document.querySelector('.report-tab[data-tab="summary"]').click();
     }
-    document.addEventListener('DOMContentLoaded',()=>{Auth.requireUser();setupReportTabs();const now=new Date();document.getElementById('report-month').innerHTML=months.slice(1).map((x,i)=>`<option value="${i+1}" ${i+1===now.getMonth()+1?'selected':''}>${x}</option>`).join('');document.getElementById('report-year').innerHTML=[now.getFullYear(),now.getFullYear()-1].map(y=>`<option>${y}</option>`).join('');document.getElementById('load-report').onclick=()=>load().then(()=>renderLedgers());document.getElementById('download-report').onclick=download;document.getElementById('print-report').onclick=()=>window.print();load().then(()=>renderLedgers());});
+    document.addEventListener('DOMContentLoaded',()=>{Auth.requireUser();setupReportTabs();bindReportSharing();const now=new Date();document.getElementById('report-month').innerHTML=months.slice(1).map((x,i)=>`<option value="${i+1}" ${i+1===now.getMonth()+1?'selected':''}>${x}</option>`).join('');document.getElementById('report-year').innerHTML=[now.getFullYear(),now.getFullYear()-1].map(y=>`<option>${y}</option>`).join('');document.getElementById('load-report').onclick=()=>load().then(()=>renderLedgers());document.getElementById('download-report').onclick=download;document.getElementById('print-report').onclick=()=>window.print();load().then(()=>renderLedgers());});
     function renderReportExtras(d){const b=d.groupBalanceSheet||{};const rows=[['Previous Balance / मागील शिल्लक',b.previousBalance],['Savings Collected / बचत जमा',b.savingsCollected],['Interest Collected / व्याज जमा',b.interestCollected],['Loan Instalments / कर्जहप्ते',b.loanInstallmentsCollected],['Penalty Collected / दंड जमा',b.penaltyCollected],['Other Income / इतर उत्पन्न',b.otherIncome],['Other Expenses / इतर खर्च',b.otherExpenses],['Loans Disbursed / कर्ज वाटप',b.loansDisbursed],['Closing Balance / अंतिम शिल्लक',b.closingBalance]];document.getElementById('group-balance-sheet').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:right;font-weight:700">${Common.formatIndianCurrency(r[1]||0)}</td></tr>`).join('');const payments=d.monthlyLoanInstallments||[];document.getElementById('loan-installments').innerHTML=payments.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.memberName||p.memberId||'-')}</td><td>${Common.formatIndianCurrency(p.installment||0)}</td><td>${Common.formatIndianCurrency(p.interest||0)}</td><td>${Common.formatIndianCurrency(p.penalty||0)}</td><td>${Common.formatIndianCurrency(p.loanBalance||0)}</td></tr>`).join('')||'<tr><td colspan="6">No loan instalments collected.</td></tr>';const ie=[...(d.otherIncomeRows||[]).map(x=>({...x,kind:'Income / उत्पन्न'})),...(d.otherExpenseRows||[]).map(x=>({...x,kind:'Expense / खर्च'}))];document.getElementById('income-expense').innerHTML=ie.map(x=>`<tr><td>${esc(x.kind)}</td><td>${esc(x.description||'-')}</td><td style="text-align:right">${Common.formatIndianCurrency(x.amount||0)}</td></tr>`).join('')||'<tr><td colspan="3">No other income or expenses.</td></tr>';const memberRows=(d.memberReports||[]).flatMap(x=>(x.transactions||[]).filter(t=>String(t.type||'').includes('INCOME')||String(t.type||'').includes('EXPENSE')||String(t.type||'').includes('DISTRIBUTION')).map(t=>({member:x.member?.fullName||x.member?.memberId||'-',t})));document.getElementById('member-income-expense').innerHTML=memberRows.map(x=>`<tr><td>${esc(x.member)}</td><td>${x.t.date?Common.formatDate(x.t.date):'-'}</td><td>${esc(x.t.type||'-')}</td><td>${esc(x.t.description||'-')}</td><td style="text-align:right">${Common.formatIndianCurrency(x.t.amount||0)}</td></tr>`).join('')||'<tr><td colspan="5">No member income or expense records.</td></tr>';const r=d.rules||{};const ruleRows=[['Monthly saving / मासिक बचत',Common.formatIndianCurrency(r.monthlyBachatAmount||0)],['Collection due day / जमा तारीख',`${r.collectionDueDay||10}th of every month`],['Late fee / विलंब शुल्क',Common.formatIndianCurrency(r.latePaymentFee||0)],['Loan interest / कर्ज व्याज',`${r.loanInterestRate||0}% (${r.loanInterestType||'REDUCING_BALANCE'})`],['Member loan limit / सदस्य कर्ज मर्यादा',Common.formatIndianCurrency(r.maxLoanAmountPerMember ?? r.maxLoanAmount ?? 0)]];document.getElementById('group-rules').innerHTML=ruleRows.map(x=>`<div class="rule-row"><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></div>`).join('');}
     function renderReportRules(){const box=document.getElementById('group-rules');if(!box||!window.BachatGatRules)return;const mr=(document.documentElement.lang||localStorage.getItem('app_lang')||'en')==='mr';box.innerHTML=window.BachatGatRules.map((r,i)=>`<article class="group-rule-item"><div class="rule-number">${i+1}</div><div><strong>${esc(mr?r[0]:r[0].replace('नियम','Rule').replace('सभासद सूचना','Member Notice'))}</strong><p>${esc(mr?r[1]:r[2])}</p></div></article>`).join('');}
     function renderAllMemberCollections(){const d=currentReport||{};const paid=d.paidMonthlyBachat||[];const unpaid=d.unpaidMonthlyBachat||[];const rows=[...paid,...unpaid].map((r,i)=>{const status=r.status||'NOT PAID';return `<tr><td data-label="Sr. No.">${i+1}</td><td data-label="Member Name">${esc(r.memberName||'-')}</td><td data-label="Monthly Bachat">${Common.formatIndianCurrency(r.monthlyBachat||0)}</td><td data-label="Status"><span class="status-cell"><span class="status-dot ${status==='PAID'?'status-dot-green':'status-dot-red'}" aria-hidden="true"></span><span>${esc(status)}</span></span></td></tr>`;}).join('');document.getElementById('collections').innerHTML=rows||'<tr><td colspan="4">No active members.</td></tr>';}

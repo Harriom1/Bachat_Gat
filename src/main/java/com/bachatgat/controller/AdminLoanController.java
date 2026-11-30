@@ -110,7 +110,12 @@ public class AdminLoanController {
             }
 
             java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
+            map.put("id", l.getId());
             map.put("loanId", l.getLoanId());
+            map.put("totalOutstanding", l.getTotalOutstanding());
+            boolean repayable = l.getStatus() == LoanStatus.ACTIVE || l.getStatus() == LoanStatus.PARTIALLY_PAID
+                    || l.getStatus() == LoanStatus.OVERDUE;
+            map.put("repayable", repayable);
             map.put("memberId", l.getMemberId());
             map.put("memberName", l.getMemberName());
             map.put("loanAmount", l.getPrincipalAmount());

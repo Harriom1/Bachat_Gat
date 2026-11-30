@@ -514,6 +514,7 @@
   <script>
     let groupLoans = [];
     let currentGroupApplications = [];
+    let loadingRepayment = false;
     let currentTab = 'ALL'; // 'ALL', 'MONTHLY', 'STATUS', 'APPROVALS'
 
     document.addEventListener('DOMContentLoaded', async () => {
@@ -567,6 +568,7 @@
 
       window.addEventListener('groupChanged', async (e) => {
         currentGroupId = e.detail.groupId;
+        Common.closeModal('repay-modal');
         switchTab(currentTab);
       });
 
@@ -647,6 +649,8 @@
         e.preventDefault();
         const loanId = document.getElementById('repay-loanId').value;
         const btn = document.getElementById('btn-confirm-repay');
+        if (btn.disabled) return;
+        const repaymentGroupId = currentGroupId;
         btn.disabled = true;
         btn.textContent = 'Processing...';
 
@@ -658,11 +662,12 @@
         };
 
         try {
-          await api.recordLoanRepayment(loanId, payload);
+          await api.recordLoanRepayment(encodeURIComponent(loanId), payload);
           Common.showToast(`Repayment of ₹${payload.amount} saved successfully! Interest allocated to all members!`, 'success');
-          repayModal.classList.remove('active');
-          if (currentTab === 'STATUS') await loadMonthlyLoanStatus(groupId);
-          else await loadLoans(groupId);
+          Common.closeModal(repayModal);
+          if (repaymentGroupId !== currentGroupId) return;
+          if (currentTab === 'STATUS') await loadMonthlyLoanStatus(repaymentGroupId);
+          else if (currentTab === 'ALL' || currentTab === 'MONTHLY') await loadLoans(repaymentGroupId);
         } catch (err) {
           Common.showToast(err.message, 'danger');
         } finally {
@@ -747,26 +752,34 @@
       `).join('');
     }
 
-    async function openRepayModal(id) {
-      const loan = groupLoans.find(l => l.id === id);
-      if (!loan) return;
-
-      document.getElementById('repay-loanId').value = loan.id;
-      document.getElementById('repay-borrowerName').textContent = `${loan.memberName} (${loan.memberId})`;
-      document.getElementById('repay-loanCode').textContent = loan.loanId;
-      document.getElementById('repay-currentOutstanding').textContent = Common.formatINR(loan.totalOutstanding);
-      const schedule = await api.getLoanSchedule(id);
-      const currentInstallment = (schedule || []).find(s => {
-        const outstanding = Number(s.outstandingAmount ?? (Number(s.totalDue || 0) - Number(s.paidAmount || 0)));
-        return outstanding > 0 && !['PAID', 'COMPLETED'].includes(String(s.status || '').toUpperCase());
-      });
-      const amount = currentInstallment
-        ? Number(currentInstallment.outstandingAmount ?? (Number(currentInstallment.totalDue || 0) - Number(currentInstallment.paidAmount || 0)))
-        : Number(loan.monthlyInstallment || schedule?.[0]?.emiAmount || loan.totalOutstanding || 0);
-      document.getElementById('repay-suggestedEmi').textContent = Common.formatINR(amount);
-      document.getElementById('repay-amount').value = amount;
-
-      document.getElementById('repay-modal').classList.add('active');
+    async function openRepayModal(loan, button) {
+      if (loadingRepayment || document.getElementById('btn-confirm-repay').disabled) return;
+      loadingRepayment = true;
+      button.disabled = true;
+      try {
+        const schedule = await api.getLoanSchedule(encodeURIComponent(loan.id));
+        if (!button.isConnected || currentTab !== 'STATUS') return;
+        const amountDue = item => Number(item.outstandingAmount ?? (Number(item.totalDue || 0) - Number(item.paidAmount || 0)));
+        const installment = (schedule || []).find(item => amountDue(item) > 0 && !['PAID', 'COMPLETED'].includes(item.status));
+        if (!installment) {
+          Common.showToast('No unpaid installments are available for this loan.', 'warning');
+          return;
+        }
+        const amount = amountDue(installment);
+        document.getElementById('repay-loanId').value = loan.id;
+        document.getElementById('repay-borrowerName').textContent = loan.memberName + ' (' + loan.memberId + ')';
+        document.getElementById('repay-loanCode').textContent = loan.loanId;
+        document.getElementById('repay-currentOutstanding').textContent = Common.formatINR(loan.totalOutstanding);
+        document.getElementById('repay-suggestedEmi').textContent = Common.formatINR(amount);
+        document.getElementById('repay-amount').value = amount;
+        document.getElementById('repay-ref').value = '';
+        Common.openModal('repay-modal');
+      } catch (err) {
+        if (button.isConnected && currentTab === 'STATUS') Common.showToast(err.message, 'danger');
+      } finally {
+        loadingRepayment = false;
+        button.disabled = false;
+      }
     }
 
     function openExtraModal(id) {
@@ -811,10 +824,12 @@
     async function loadMonthlyLoanStatus(groupId) {
       const tbody = document.getElementById('monthly-status-tbody');
       tbody.innerHTML = '<tr><td colspan="13" style="text-align: center;">Loading monthly EMI status...</td></tr>';
+      const loadingRow = tbody.firstElementChild;
       try {
         const month = parseInt(document.getElementById('loan-month-select').value) || (new Date().getMonth() + 1);
         const year = parseInt(document.getElementById('loan-year-select').value) || new Date().getFullYear();
         const statusList = await api.getMonthlyLoanStatus(groupId, month, year);
+        if (!loadingRow.isConnected) return;
         if (!statusList || statusList.length === 0) {
           tbody.innerHTML = '<tr><td colspan="13" class="empty-state">No loans found for this group.</td></tr>';
           return;
@@ -826,13 +841,13 @@
           return (s.memberName || '').toLowerCase().includes(search) || (s.memberId || '').toLowerCase().includes(search) || (s.loanId || '').toLowerCase().includes(search);
         });
 
-        tbody.innerHTML = filtered.map(item => `
+        tbody.innerHTML = filtered.map((item, index) => `
           <tr>
             <td>
-              <strong>${item.memberName}</strong>
-              <small style="color: var(--text-muted); display: block;">${item.memberId}</small>
+              <strong>${Common.escapeHtml(item.memberName)}</strong>
+              <small style="color: var(--text-muted); display: block;">${Common.escapeHtml(item.memberId)}</small>
             </td>
-            <td><a href="/admin/loan-details.html?loanId=${item.loanId}" style="color: var(--primary); text-decoration: underline;"><code>${item.loanId}</code></a></td>
+            <td><a href="/admin/loan-details.html?loanId=${encodeURIComponent(item.id)}" style="color: var(--primary); text-decoration: underline;"><code>${Common.escapeHtml(item.loanId)}</code></a></td>
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(item.loanAmount)}</td>
             <td style="text-align: right;">${item.interestRate}% / ${item.durationMonths || 12}M</td>
             <td style="text-align: right; font-weight: 600; color: var(--primary);">${Common.formatINR(item.emiAmount)}</td>
@@ -844,16 +859,21 @@
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(item.remainingPrincipal)}</td>
             <td>${Common.getStatusBadge(item.status)}</td>
             <td>
-              ${item.status !== 'PAID' ? `
-                <button class="btn-primary-custom" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" onclick="openRepayModal('${item.loanId}')">
+              ${item.repayable && item.status !== 'PAID' && Number(item.remainingAmount) > 0 ? `
+                <button type="button" class="btn-primary-custom" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" data-repay-index="${index}">
                   <i class="bi bi-cash-coin"></i> Repay EMI
                 </button>
-              ` : '<i class="bi bi-check2-all text-success"> Paid</i>'}
+              ` : item.status === 'PAID' ? '<i class="bi bi-check2-all text-success"> Paid</i>' : '<span class="text-muted">—</span>'}
             </td>
           </tr>
         `).join('');
+        tbody.onclick = event => {
+          const button = event.target.closest('[data-repay-index]');
+          if (button) openRepayModal(filtered[Number(button.dataset.repayIndex)], button);
+        };
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="13" class="text-danger" style="text-align: center;">${err.message}</td></tr>`;
+        if (!loadingRow.isConnected) return;
+        tbody.innerHTML = `<tr><td colspan="13" class="text-danger" style="text-align: center;">${Common.escapeHtml(err.message)}</td></tr>`;
       }
     }
 

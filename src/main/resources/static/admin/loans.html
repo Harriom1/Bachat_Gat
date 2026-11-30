@@ -759,8 +759,15 @@
       try {
         const schedule = await api.getLoanSchedule(encodeURIComponent(loan.id));
         if (!button.isConnected || currentTab !== 'STATUS') return;
-        const amountDue = item => Number(item.outstandingAmount ?? (Number(item.totalDue || 0) - Number(item.paidAmount || 0)));
-        const installment = (schedule || []).find(item => amountDue(item) > 0 && !['PAID', 'COMPLETED'].includes(item.status));
+        const amountDue = item => {
+          const scheduledBalance = Math.max(0, Number(item.totalDue || 0) - Number(item.paidAmount || 0));
+          // Upcoming installments have no overdue balance yet.
+          return item.status === 'UPCOMING'
+            ? scheduledBalance
+            : Number(item.outstandingAmount ?? scheduledBalance);
+        };
+        const installment = (schedule || []).find(item =>
+          !['PAID', 'SETTLED', 'COMPLETED'].includes(item.status) && amountDue(item) > 0);
         if (!installment) {
           Common.showToast('No unpaid installments are available for this loan.', 'warning');
           return;
@@ -859,7 +866,7 @@
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(item.remainingPrincipal)}</td>
             <td>${Common.getStatusBadge(item.status)}</td>
             <td>
-              ${item.repayable && item.status !== 'PAID' && Number(item.remainingAmount) > 0 ? `
+              ${item.repayable && !['PAID', 'SETTLED'].includes(item.status) ? `
                 <button type="button" class="btn-primary-custom" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" data-repay-index="${index}">
                   <i class="bi bi-cash-coin"></i> Repay EMI
                 </button>

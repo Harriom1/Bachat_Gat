@@ -125,7 +125,7 @@ public class GroupFundService {
                 } else if (type == TransactionType.REFUND) {
                     refunds = refunds.add(amount);
                 } else if (isLoanRepayment(type)) {
-                    principalRepaid = principalRepaid.add(principal.signum() > 0 ? principal : amount.subtract(interestComponent).max(BigDecimal.ZERO));
+                    principalRepaid = principalRepaid.add((principal.signum() != 0 || "LOAN_FORECLOSURE_REVERSAL".equals(transaction.getCategory())) ? principal : amount.subtract(interestComponent).max(BigDecimal.ZERO));
                     interest = interest.add(interestComponent);
                 } else if (type == TransactionType.LOAN_INTEREST_PAYMENT || type == TransactionType.LOAN_INTEREST_INCOME || type == TransactionType.LOAN_INTEREST) {
                     interest = interest.add(amount);

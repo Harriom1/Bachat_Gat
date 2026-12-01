@@ -112,13 +112,21 @@ class LoanApplicationTermsTest {
                                               LoanRepaymentPreview preview) {
         var application = service.submitApplication(member.getMemberId(), application(amount, months));
         assertEquals(months, application.getPreferredDurationMonths());
-        var loan = service.approveApplication(application.getId(), approval(amount, months, type, rate), "president");
+        var request = approval(amount, months, type, rate);
+        var loan = service.approveApplication(application.getId(), request, "president");
         var schedule = data.getLoanSchedule(loan.getId());
         assertEquals(months, schedule.size());
         assertEquals(preview.monthlyEmi(), loan.getMonthlyInstallment());
         assertEquals(preview.finalInstallment(), schedule.getLast().getEmiAmount());
-        assertEquals(preview.totalInterest(), loan.getTotalInterest());
-        assertEquals(preview.totalRepayment(), schedule.stream().map(LoanRepaymentSchedule::getTotalDue)
+        long days = java.time.temporal.ChronoUnit.DAYS.between(request.getStartDate(), request.getFirstEmiDueDate());
+        BigDecimal firstInterest = amount.multiply(rate.movePointLeft(2)).multiply(BigDecimal.valueOf(days))
+                .divide(BigDecimal.valueOf(365), 2, java.math.RoundingMode.HALF_UP);
+        BigDecimal monthlyInterest = amount.multiply(rate.movePointLeft(2))
+                .divide(BigDecimal.valueOf(12), 2, java.math.RoundingMode.HALF_UP);
+        BigDecimal expectedInterest = preview.totalInterest().subtract(monthlyInterest).add(firstInterest);
+        assertEquals(firstInterest, schedule.getFirst().getInterestAmount());
+        assertEquals(expectedInterest, loan.getTotalInterest());
+        assertEquals(amount.setScale(2).add(expectedInterest), schedule.stream().map(LoanRepaymentSchedule::getTotalDue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
         assertEquals(0, amount.add(preview.totalInterest()).compareTo(preview.totalRepayment()));
     }

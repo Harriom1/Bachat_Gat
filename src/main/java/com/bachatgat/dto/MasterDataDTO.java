@@ -15,6 +15,7 @@ public class MasterDataDTO {
     private BigDecimal maxLoanAmountPerMember; // Single Member Loan Limit
     private BigDecimal maxOutstandingLoanAmount; // Max Cumulative Outstanding Debt
     private BigDecimal latePaymentFee;
+    private BigDecimal loanLatePenalty;
     private Integer collectionDueDay;
     private Integer gracePeriodDays;
     private BigDecimal membershipFee;
@@ -35,6 +36,11 @@ public class MasterDataDTO {
     public void setMonthlyShareAmount(BigDecimal monthlyShareAmount) { this.monthlyBachatAmount = monthlyShareAmount; }
     public BigDecimal getDefaultLoanEmiAmount() { return defaultLoanEmiAmount; }
     public void setDefaultLoanEmiAmount(BigDecimal defaultLoanEmiAmount) { this.defaultLoanEmiAmount = defaultLoanEmiAmount; }
+    private BigDecimal monthlyLoanInterestRate;
+
+    public BigDecimal getMonthlyLoanInterestRate() { return monthlyLoanInterestRate; }
+    public void setMonthlyLoanInterestRate(BigDecimal rate) { monthlyLoanInterestRate = rate; }
+
     public BigDecimal getLoanInterestRate() { return loanInterestRate; }
     public void setLoanInterestRate(BigDecimal loanInterestRate) { this.loanInterestRate = loanInterestRate; }
     public String getLoanInterestType() { return loanInterestType; }
@@ -47,6 +53,9 @@ public class MasterDataDTO {
     public void setMaxLoanAmountPerMember(BigDecimal maxLoanAmountPerMember) { this.maxLoanAmountPerMember = maxLoanAmountPerMember; }
     public BigDecimal getMaxOutstandingLoanAmount() { return maxOutstandingLoanAmount; }
     public void setMaxOutstandingLoanAmount(BigDecimal maxOutstandingLoanAmount) { this.maxOutstandingLoanAmount = maxOutstandingLoanAmount; }
+    public BigDecimal getLoanLatePenalty() { return loanLatePenalty; }
+    public void setLoanLatePenalty(BigDecimal value) { loanLatePenalty = value; }
+
     public BigDecimal getLatePaymentFee() { return latePaymentFee; }
     public void setLatePaymentFee(BigDecimal latePaymentFee) { this.latePaymentFee = latePaymentFee; }
     public Integer getCollectionDueDay() { return collectionDueDay; }

@@ -4,6 +4,7 @@ import com.bachatgat.model.*;
 import com.bachatgat.util.FinancialCalculator;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.DocumentSnapshot;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -42,6 +43,7 @@ public class FirestoreDataService {
     private final Map<String, Member> members = new ConcurrentHashMap<>();
     private final Map<String, CollectionRecord> collections = new ConcurrentHashMap<>();
     private final Map<String, LoanApplication> loanApplications = new ConcurrentHashMap<>();
+    private final Map<String, LoanForeclosure.Settlement> foreclosures = new ConcurrentHashMap<>();
     private final Map<String, Loan> loans = new ConcurrentHashMap<>();
     private final Map<String, List<LoanRepaymentSchedule>> loanSchedules = new ConcurrentHashMap<>();
     private final Map<String, Transaction> transactions = new ConcurrentHashMap<>();
@@ -928,25 +930,25 @@ public class FirestoreDataService {
             Optional<Loan> storedLoan = findLoanById(loanId);
             if (storedLoan.isPresent() && !"FLAT".equalsIgnoreCase(storedLoan.get().getInterestType())) {
                 Loan l = storedLoan.get();
-                if (l.getReplacementLoanId() != null) return s;
+                if (l.getReplacementLoanId() != null || l.getStatus() == LoanStatus.CLOSED || l.isForeclosurePaymentStarted()) return s;
                 if (l.getStartDate() != null) l = objectMapper.convertValue(l, Loan.class);
                 LocalDate asOf = l.getStartDate() == null ? LocalDate.now() : LoanScheduleCalculatorSupport.today();
                 List<LoanRepaymentSchedule> recalculated = LoanScheduleCalculatorSupport.rebuild(l, s, asOf);
                 reconcileReducingLoanSummary(l, recalculated);
                 if (LoanScheduleCalculatorSupport.isServicing(l) || l.getStatus() == LoanStatus.COMPLETED) {
-                    LoanScheduleCalculatorSupport.applyPenalties(l, recalculated, asOf);
+                    applyLoanPenalties(l, recalculated, asOf);
                 }
                 if (l.getStartDate() != null) return recalculated;
                 loanSchedules.put(l.getId(), recalculated);
                 if (l.getLoanId() != null) loanSchedules.put(l.getLoanId(), recalculated);
                 return recalculated;
             }
-            if (storedLoan.isPresent() && storedLoan.get().getStartDate() != null
+            if (storedLoan.isPresent() && !storedLoan.get().isForeclosurePaymentStarted()
                     && storedLoan.get().getReplacementLoanId() == null) {
                 Loan loan = objectMapper.convertValue(storedLoan.get(), Loan.class);
                 List<LoanRepaymentSchedule> rows = objectMapper.convertValue(s, new TypeReference<>() {});
                 if (LoanScheduleCalculatorSupport.isServicing(loan) || loan.getStatus() == LoanStatus.COMPLETED) {
-                    LoanScheduleCalculatorSupport.applyPenalties(loan, rows, LoanScheduleCalculatorSupport.today());
+                    applyLoanPenalties(loan, rows, LoanScheduleCalculatorSupport.today());
                 }
                 return rows;
             }
@@ -955,11 +957,16 @@ public class FirestoreDataService {
         Optional<Loan> loanOpt = findLoanById(loanId);
         if (loanOpt.isPresent()) {
             Loan l = loanOpt.get();
+            if (l.getStatus() == LoanStatus.CLOSED) return List.of();
             if (loanSchedules.containsKey(l.getId()) && !loanSchedules.get(l.getId()).isEmpty()) {
                 return loanSchedules.get(l.getId());
             }
             if (l.getLoanId() != null && loanSchedules.containsKey(l.getLoanId()) && !loanSchedules.get(l.getLoanId()).isEmpty()) {
                 return loanSchedules.get(l.getLoanId());
+            }
+
+            if (!"FLAT".equalsIgnoreCase(l.getInterestType())) {
+                return getLoanScheduleForSettlement(beginLoanPayment(l), LoanScheduleCalculatorSupport.today());
             }
 
             // Auto-generate the schedule on the fly using the loan's selected
@@ -972,7 +979,7 @@ public class FirestoreDataService {
             LocalDate startDate = l.getDisbursementDate() != null ? l.getDisbursementDate() : LocalDate.now();
             boolean flatInterest = "FLAT".equalsIgnoreCase(l.getInterestType());
             List<LoanRepaymentSchedule> generated = flatInterest
-                    ? generateFlatSchedule(principal, rate, duration, startDate, l.getTotalInterest(), l.getMonthlyInstallment())
+                    ? generateFlatSchedule(principal, annualRateForFlatSchedule(l), duration, startDate, l.getTotalInterest(), l.getMonthlyInstallment())
                     : com.bachatgat.util.FinancialCalculator.generateReducingScheduleWithPayments(principal, rate,
                             "MONTHLY".equalsIgnoreCase(l.getInterestRateBasis()), duration, startDate, new ArrayList<>());
 
@@ -1050,6 +1057,7 @@ public class FirestoreDataService {
             if (l.getLoanId() != null) {
                 loanSchedules.put(l.getLoanId(), generated);
             }
+            applyLoanPenalties(objectMapper.convertValue(l, Loan.class), generated, LoanScheduleCalculatorSupport.today());
             return generated;
         }
         return new ArrayList<>();
@@ -1269,6 +1277,12 @@ public class FirestoreDataService {
         LoanScheduleCalculatorSupport.reconcileReducingLoanSummary(loan, schedule);
     }
 
+    private static BigDecimal annualRateForFlatSchedule(Loan loan) {
+        BigDecimal rate = loan.getInterestRate();
+        if (rate == null) return BigDecimal.valueOf(12);
+        return "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()) ? rate.multiply(BigDecimal.valueOf(12)) : rate;
+    }
+
     private List<LoanRepaymentSchedule> generateFlatSchedule(
             BigDecimal principal,
             BigDecimal rate,
@@ -1287,7 +1301,7 @@ public class FirestoreDataService {
             loans.put(loan.getId(), loan);
             if (loan.getLoanId() != null) loans.put(loan.getLoanId(), loan);
         }
-        if (loan.getStartDate() == null || !LoanScheduleCalculatorSupport.isServicing(loan)) return loan;
+        if (loan.isForeclosurePaymentStarted() || !LoanScheduleCalculatorSupport.isServicing(loan)) return loan;
         // Keep the persisted balances used for write deltas separate from the read-only projection.
         Loan view = objectMapper.convertValue(loan, Loan.class);
         var projection = new LoanPaymentState(view, state.loanVersion(), state.scheduleVersion(),
@@ -1319,15 +1333,70 @@ public class FirestoreDataService {
             rows = objectMapper.convertValue(stored, new TypeReference<>() {});
         } else if ("FLAT".equalsIgnoreCase(loan.getInterestType())) {
             LocalDate start = loan.getStartDate() != null ? loan.getStartDate() : loan.getDisbursementDate();
-            rows = generateFlatSchedule(loan.getPrincipalAmount(), loan.getInterestRate(), Math.max(1, loan.getDurationMonths()),
-                    start == null ? asOf : start, loan.getTotalInterest(), loan.getMonthlyInstallment());
+            rows = generateFlatSchedule(loan.getPrincipalAmount(), annualRateForFlatSchedule(loan), Math.max(1, loan.getDurationMonths()),
+                    start == null ? asOf : start, loan.isActual365FirstInstallment() ? null : loan.getTotalInterest(),
+                    loan.isActual365FirstInstallment() ? null : loan.getMonthlyInstallment());
+            if (loan.isActual365FirstInstallment() && loan.getFirstEmiDueDate() != null) {
+                rows.forEach(row -> row.setDueDate(FinancialCalculator.monthlyDueDate(
+                        loan.getFirstEmiDueDate(), loan.getEmiDueDay(), row.getInstallmentNo() - 1)));
+            }
         } else {
             rows = List.of();
         }
+        if (stored == null || rows.isEmpty()) {
+            rows = legacyPayments(loan, rows, asOf);
+        }
         rows = LoanScheduleCalculatorSupport.rebuild(loan, rows, asOf);
         if (!"FLAT".equalsIgnoreCase(loan.getInterestType())) reconcileReducingLoanSummary(loan, rows);
-        LoanScheduleCalculatorSupport.applyPenalties(loan, rows, asOf);
+        applyLoanPenalties(loan, rows, asOf);
         return rows;
+    }
+
+    // Older loans can have verified component totals without individual installment receipts.
+    private List<LoanRepaymentSchedule> legacyPayments(Loan loan, List<LoanRepaymentSchedule> rows, LocalDate asOf) {
+        BigDecimal principal = Objects.requireNonNullElse(loan.getPrincipalPaid(), BigDecimal.ZERO);
+        BigDecimal interest = Objects.requireNonNullElse(loan.getInterestPaid(), BigDecimal.ZERO);
+        if (principal.add(interest).signum() == 0) return rows;
+        if (rows.isEmpty()) rows = LoanScheduleCalculatorSupport.rebuild(loan, rows, asOf);
+        BigDecimal opening = loan.getPrincipalAmount();
+        for (LoanRepaymentSchedule row : rows) {
+            if (principal.add(interest).signum() == 0) break;
+            BigDecimal periodInterest = "FLAT".equalsIgnoreCase(loan.getInterestType()) ? row.getInterestAmount()
+                    : FinancialCalculator.calculateReducingMonthlyInterest(opening, loan.getInterestRate(),
+                            "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()));
+            BigDecimal scheduledPrincipal = row.getScheduledPrincipalAmount();
+            // The forecast can carry arrears into later rows. Fill the last row with the remaining verified principal.
+            if (row == rows.getLast()) scheduledPrincipal = opening;
+            BigDecimal paidPrincipal = principal.min(scheduledPrincipal);
+            BigDecimal paidInterest = interest.min(periodInterest);
+            row.setPaidPrincipalAmount(paidPrincipal);
+            row.setPaidInterestAmount(paidInterest);
+            row.setPaidAmount(paidPrincipal.add(paidInterest));
+            principal = principal.subtract(paidPrincipal);
+            interest = interest.subtract(paidInterest);
+            opening = opening.subtract(paidPrincipal);
+        }
+        return rows;
+    }
+
+    public BigDecimal loanPenaltyForDueDate(Group group, LocalDate dueDate) {
+        return loanPenaltyForDueDate(getLoanRuleVersions(group.getId()), dueDate, group.getLoanLatePenalty());
+    }
+
+    public void applyLoanPenalties(Loan loan, List<LoanRepaymentSchedule> rows, LocalDate asOf) {
+        Group group = loan.getGroupId() == null ? null : findGroupById(loan.getGroupId()).orElse(null);
+        boolean hasPastDueDate = rows.stream().anyMatch(row -> row.getDueDate().isBefore(asOf));
+        List<GroupMasterData> rules = group != null && hasPastDueDate ? getLoanRuleVersions(group.getId()) : List.of();
+        BigDecimal defaultPenalty = group == null ? Objects.requireNonNullElse(loan.getEmiLatePenalty(), BigDecimal.ZERO)
+                : group.getLoanLatePenalty();
+        LoanScheduleCalculatorSupport.applyPenalties(loan, rows, asOf,
+                dueDate -> loanPenaltyForDueDate(rules, dueDate, defaultPenalty));
+    }
+
+    private BigDecimal loanPenaltyForDueDate(List<GroupMasterData> rules, LocalDate dueDate, BigDecimal fallback) {
+        return rules.stream().filter(rule -> rule.getLoanLatePenalty() != null && isEffectiveOn(rule, dueDate))
+                .max(Comparator.comparingInt(GroupMasterData::getVersion)).map(GroupMasterData::getLoanLatePenalty)
+                .orElse(fallback);
     }
 
     public List<LoanRepaymentSchedule> getLoanScheduleForPayment(String loanId) {
@@ -1356,6 +1425,22 @@ public class FirestoreDataService {
         }
     }
 
+    public List<LoanRepaymentSchedule> priceDisbursement(Loan loan, LocalDate disbursed) {
+        if (!loan.isActual365FirstInstallment()) return List.of();
+        LoanScheduleCalculatorSupport.validateDisbursementDate(disbursed, loan.getFirstEmiDueDate(), LoanScheduleCalculatorSupport.today());
+        var rows = getLoanScheduleForSettlement(beginLoanPayment(loan), disbursed);
+        FinancialCalculator.priceFirstInstallment(rows.getFirst(), loan.getInterestRate(),
+                "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()), disbursed);
+        BigDecimal interest = rows.stream().map(LoanRepaymentSchedule::getInterestAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        loan.setTotalInterest(interest);
+        loan.setOutstandingInterest(interest);
+        loan.setTotalPayable(loan.getPrincipalAmount().add(interest));
+        loan.setTotalOutstanding(loan.getTotalPayable());
+        if (rows.size() == 1) loan.setMonthlyInstallment(rows.getFirst().getEmiAmount());
+        return rows;
+    }
+
     public void saveLoanDueCheck(LoanPaymentState state, List<LoanRepaymentSchedule> schedule) {
         commitLoanAndSchedule(state, schedule, List.of());
     }
@@ -1377,19 +1462,55 @@ public class FirestoreDataService {
 
     private synchronized Loan commitLoanAndSchedule(LoanPaymentState state, List<LoanRepaymentSchedule> schedule,
                                                     List<Transaction> entries) {
+        return commitLoanAndSchedule(state, schedule, entries, null, false, null);
+    }
+
+    public Optional<LoanForeclosure.Settlement> findForeclosure(String reference) {
+        if (reference == null) return Optional.empty();
+        if (firestore == null) return Optional.ofNullable(foreclosures.get(reference));
+        var snapshot = awaitLoanRead(firestore.collection("loanForeclosures").document(reference).get());
+        if (!snapshot.exists()) return Optional.empty();
+        return Optional.of(readForeclosure(snapshot));
+    }
+
+    public Loan saveForeclosure(LoanPaymentState state, List<LoanRepaymentSchedule> schedule,
+                                List<Transaction> entries, LoanForeclosure.Settlement settlement, boolean create) {
+        return commitLoanAndSchedule(state, schedule, entries, settlement, create, null);
+    }
+
+    public Loan saveForeclosure(LoanPaymentState state, List<Transaction> entries,
+                                LoanForeclosure.Settlement settlement, AuditLog audit) {
+        return commitLoanAndSchedule(state, null, entries, settlement, false, audit);
+    }
+
+    private synchronized Loan commitLoanAndSchedule(LoanPaymentState state, List<LoanRepaymentSchedule> schedule,
+            List<Transaction> entries, LoanForeclosure.Settlement settlement, boolean create, AuditLog audit) {
         Loan loan = state.loan();
         loan.setUpdatedAt(LocalDateTime.now());
         BigDecimal delta = loan.getTotalOutstanding().subtract(state.originalOutstanding());
-        boolean updateAggregates = loan.getStartDate() != null;
+        boolean updateAggregates = settlement == null ? schedule != null && loan.getStartDate() != null : !create && (!entries.isEmpty() || settlement.status() == LoanForeclosure.Status.CLOSED || audit != null && "FORECLOSURE_RECEIPT_REVERSED".equals(audit.getAction()));
         BigDecimal receivedInterest = entries.stream().map(Transaction::getInterestAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         Member member = updateAggregates ? getMemberForLending(loan.getMemberId(), loan.getGroupId()) : null;
         Group group = updateAggregates ? getGroupForLending(loan.getGroupId()) : null;
+        ForeclosureDividend dividend = settlement != null && !create && receivedInterest.signum() > 0
+                ? prepareForeclosureDividend(loan, entries, receivedInterest) : null;
+        boolean reversal = audit != null && "FORECLOSURE_RECEIPT_REVERSED".equals(audit.getAction());
+        if (reversal && receivedInterest.signum() < 0) dividend = prepareDividendReversal(loan, entries, receivedInterest);
+        BigDecimal savingsDelta = dividend == null ? BigDecimal.ZERO : dividend.shares().values().stream()
+                .map(DividendShare::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (firestore != null) {
             var batch = firestore.batch();
             var version = state.scheduleVersion();
-            var scheduleData = loanScheduleDocument(loan, schedule);
-            if (version.exists()) batch.update(version.getReference(), scheduleData, loanVersion(version));
-            else batch.create(version.getReference(), scheduleData);
+            if (schedule != null) {
+                var scheduleData = loanScheduleDocument(loan, schedule);
+                if (version.exists()) batch.update(version.getReference(), scheduleData, loanVersion(version));
+                else batch.create(version.getReference(), scheduleData);
+            }
+            if (settlement != null) {
+                var document = firestore.collection("loanForeclosures").document(settlement.reference());
+                if (create) batch.create(document, foreclosureDocument(settlement));
+                else batch.update(document, foreclosureDocument(settlement));
+            }
             batch.update(state.loanVersion().getReference(), loanDocument(loan), loanVersion(state.loanVersion()));
             for (Transaction entry : entries) {
                 batch.create(firestore.collection("transactions").document(entry.getId()), loanDocument(entry));
@@ -1400,18 +1521,42 @@ public class FirestoreDataService {
                 Map<String, Object> update = new HashMap<>();
                 update.put("currentLoanOutstanding", aggregateAfter(member.getCurrentLoanOutstanding(), delta));
                 if (loan.getLoanId().equals(member.getActiveLoanId())) {
-                    if (loan.getStatus() == LoanStatus.COMPLETED) update.put("activeLoanId", otherActiveLoanId(loan));
+                    if (loan.getStatus() == LoanStatus.COMPLETED || loan.getStatus() == LoanStatus.CLOSED) update.put("activeLoanId", otherActiveLoanId(loan));
                 }
-                if (receivedInterest.signum() > 0) {
+                if (receivedInterest.signum() != 0) {
                     update.put("totalLoanInterestPaid", aggregateAfter(member.getTotalLoanInterestPaid(), receivedInterest));
                 }
+                if (dividend != null) {
+                    DividendShare borrowerShare = dividend.shares().get(memberDoc.getId());
+                    if (borrowerShare != null) {
+                        if (!memberDoc.getUpdateTime().equals(borrowerShare.version().getUpdateTime())) {
+                            throw new IllegalStateException("The borrower changed while preparing interest allocation. Retry the payment.");
+                        }
+                        update.putAll(interestSavingsUpdate(member, borrowerShare.amount()));
+                    }
+                    batch.create(firestore.collection("incomes").document(dividend.income().getId()),
+                            loanDocument(dividend.income()));
+                    for (DividendShare share : dividend.shares().values()) {
+                        if (!share.member().getId().equals(memberDoc.getId())) {
+                            batch.update(share.version().getReference(), interestSavingsUpdate(share.member(), share.amount()),
+                                    loanVersion(share.version()));
+                        }
+                        batch.create(firestore.collection("transactions").document(share.entry().getId()),
+                                loanDocument(share.entry()));
+                    }
+                }
+                if (reversal && member.getActiveLoanId() == null) update.put("activeLoanId", loan.getLoanId());
                 batch.update(memberDoc.getReference(), update, loanVersion(memberDoc));
                 var groupDoc = awaitLoanRead(firestore.collection("groups").document(group.getId()).get());
                 group = fromSnapshot(groupDoc, Group.class, FirestoreDataService::loadGroup);
-                batch.update(groupDoc.getReference(),
-                        Map.of("totalLoanOutstanding", aggregateAfter(group.getTotalLoanOutstanding(), delta)),
-                        loanVersion(groupDoc));
+                Map<String, Object> groupUpdate = new HashMap<>();
+                groupUpdate.put("totalLoanOutstanding", aggregateAfter(group.getTotalLoanOutstanding(), delta));
+                if (dividend != null && !dividend.shares().isEmpty()) {
+                    groupUpdate.put("totalSavings", aggregateAfter(group.getTotalSavings(), savingsDelta));
+                }
+                batch.update(groupDoc.getReference(), groupUpdate, loanVersion(groupDoc));
             }
+            if (audit != null) batch.create(firestore.collection("auditLogs").document(audit.getId()), loanDocument(audit));
             awaitLoanRead(batch.commit());
         } else {
             verifyInMemoryLoanVersion(state);
@@ -1419,19 +1564,146 @@ public class FirestoreDataService {
                 throw new IllegalStateException("A payment with this reference already exists.");
             }
         }
-        cacheApprovedLoan(loan, schedule);
+        if (schedule != null) {
+            cacheApprovedLoan(loan, schedule);
+        } else {
+            loans.put(loan.getId(), loan);
+            if (loan.getLoanId() != null) loans.put(loan.getLoanId(), loan);
+        }
+        if (settlement != null) foreclosures.put(settlement.reference(), settlement);
         entries.forEach(entry -> transactions.put(entry.getId(), entry));
+        if (audit != null) auditLogs.put(audit.getId(), audit);
         if (updateAggregates) {
             member.setCurrentLoanOutstanding(aggregateAfter(member.getCurrentLoanOutstanding(), delta));
             if (loan.getLoanId().equals(member.getActiveLoanId())) {
-                if (loan.getStatus() == LoanStatus.COMPLETED) member.setActiveLoanId(otherActiveLoanId(loan));
+                if (loan.getStatus() == LoanStatus.COMPLETED || loan.getStatus() == LoanStatus.CLOSED) member.setActiveLoanId(otherActiveLoanId(loan));
             }
+            if (reversal && member.getActiveLoanId() == null) member.setActiveLoanId(loan.getLoanId());
             member.setTotalLoanInterestPaid(aggregateAfter(member.getTotalLoanInterestPaid(), receivedInterest));
             group.setTotalLoanOutstanding(aggregateAfter(group.getTotalLoanOutstanding(), delta));
+            if (dividend != null) {
+                incomes.put(dividend.income().getId(), dividend.income());
+                for (DividendShare share : dividend.shares().values()) {
+                    Member recipient = share.member().getId().equals(member.getId()) ? member : share.member();
+                    Map<String, Object> update = interestSavingsUpdate(recipient, share.amount());
+                    recipient.setTotalLoanInterestReceived((BigDecimal) update.get("totalLoanInterestReceived"));
+                    recipient.setTotalSavingsBalance((BigDecimal) update.get("totalSavingsBalance"));
+                    recipient.setCurrentShareBalance((BigDecimal) update.get("currentShareBalance"));
+                    members.put(recipient.getId(), recipient);
+                    transactions.put(share.entry().getId(), share.entry());
+                }
+                if (!dividend.shares().isEmpty()) {
+                    group.setTotalSavings(aggregateAfter(group.getTotalSavings(), savingsDelta));
+                }
+            }
             members.put(member.getId(), member);
             groups.put(group.getId(), group);
         }
         return loan;
+    }
+
+    private Map<String, Object> foreclosureDocument(LoanForeclosure.Settlement record) {
+        try {
+            return Map.of("loanDocumentId", record.loanDocumentId(), "groupId", record.groupId(),
+                    "status", record.status().name(), "snapshot", objectMapper.writeValueAsString(record));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Could not save the foreclosure snapshot.", ex);
+        }
+    }
+
+    private LoanForeclosure.Settlement readForeclosure(DocumentSnapshot snapshot) {
+        try {
+            return objectMapper.readValue(snapshot.getString("snapshot"), LoanForeclosure.Settlement.class);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Could not read the foreclosure snapshot.", ex);
+        }
+    }
+
+    private record DividendShare(Member member, DocumentSnapshot version, BigDecimal amount, Transaction entry) {}
+    private record ForeclosureDividend(GroupIncome income, Map<String, DividendShare> shares) {}
+
+    private ForeclosureDividend prepareForeclosureDividend(Loan loan, List<Transaction> entries, BigDecimal interest) {
+        Transaction source = entries.stream().filter(entry -> entry.getInterestAmount().signum() > 0).findFirst().orElseThrow();
+        String groupId = loan.getGroupId();
+        GroupIncome income = new GroupIncome(groupId, "LOAN_REPAYMENT_INTEREST",
+                "Foreclosure interest received for loan " + loan.getLoanId(), interest, source.getDate(),
+                "INTERNAL_ALLOCATION", source.getId(), "EQUAL_ACTIVE_MEMBERS", source.getCreatedBy());
+        income.setId(source.getId() + "-INCOME");
+        income.setCategory("LOAN_INTEREST");
+        income.setDistributed(true);
+        income.setDistributedAmount(interest);
+        Map<String, DocumentSnapshot> versions = new HashMap<>();
+        List<Member> candidates;
+        if (firestore == null) {
+            candidates = getMembersByGroupId(groupId);
+        } else {
+            var documents = awaitLoanRead(firestore.collection("members").whereEqualTo("groupId", groupId).get());
+            candidates = documents.getDocuments().stream().map(document -> {
+                versions.put(document.getId(), document);
+                return fromSnapshot(document, Member.class, Member::setId);
+            }).toList();
+        }
+        List<Member> active = candidates.stream().filter(this::isVisibleMember)
+                .filter(member -> member.getStatus() == MemberStatus.ACTIVE)
+                .sorted(Comparator.comparing(Member::getMemberId)).toList();
+        var amounts = FinancialCalculator.splitEqually(interest, active.size());
+        Map<String, DividendShare> shares = new LinkedHashMap<>();
+        for (int i = 0; i < active.size(); i++) {
+            Member member = active.get(i);
+            BigDecimal amount = amounts.get(i);
+            if (amount.signum() == 0) continue;
+            Transaction entry = new Transaction(source.getId() + "-DIV-" + (i + 1), groupId, member.getMemberId(),
+                    member.getFullName(), loan.getLoanId(), TransactionType.MEMBER_INCOME_DISTRIBUTION,
+                    amount, BigDecimal.ZERO, BigDecimal.ZERO, source.getDate(), income.getId(),
+                    "Foreclosure interest dividend for loan " + loan.getLoanId(), "INTERNAL_ALLOCATION", source.getCreatedBy());
+            entry.setCategory("DISTRIBUTION");
+            shares.put(member.getId(), new DividendShare(member, versions.get(member.getId()), amount, entry));
+        }
+        return new ForeclosureDividend(income, shares);
+    }
+
+    private ForeclosureDividend prepareDividendReversal(Loan loan, List<Transaction> entries, BigDecimal interest) {
+        Transaction inverse = entries.stream().filter(entry -> entry.getInterestAmount().signum() < 0).findFirst().orElseThrow();
+        String originalId = inverse.getIdempotencyKey().substring("REVERSAL:".length());
+        GroupIncome income = new GroupIncome(loan.getGroupId(), "LOAN_REPAYMENT_INTEREST",
+                "Foreclosure interest reversal for loan " + loan.getLoanId(), interest, inverse.getDate(),
+                "INTERNAL_ALLOCATION", inverse.getId(), "EQUAL_ACTIVE_MEMBERS", inverse.getCreatedBy());
+        income.setId(inverse.getId() + "-INCOME");
+        income.setCategory("LOAN_INTEREST");
+        income.setDistributed(true);
+        income.setDistributedAmount(interest);
+        Map<String, DividendShare> shares = new LinkedHashMap<>();
+        for (Transaction original : getGroupTransactionsForLending(loan.getGroupId())) {
+            if (original.getType() != TransactionType.MEMBER_INCOME_DISTRIBUTION
+                    || !Objects.equals(original.getReference(), originalId + "-INCOME")) continue;
+            Member recipient = getMemberForLending(original.getMemberId(), loan.getGroupId());
+            DocumentSnapshot version = firestore == null ? null
+                    : awaitLoanRead(firestore.collection("members").document(recipient.getId()).get());
+            if (version != null) recipient = fromSnapshot(version, Member.class, Member::setId);
+            BigDecimal amount = original.getAmount().negate();
+            Transaction reversal = new Transaction(original.getId() + "-REVERSAL", loan.getGroupId(), original.getMemberId(),
+                    original.getMemberName(), loan.getLoanId(), TransactionType.MEMBER_INCOME_DISTRIBUTION, amount,
+                    BigDecimal.ZERO, BigDecimal.ZERO, inverse.getDate(), income.getId(), "Foreclosure interest dividend reversal",
+                    "INTERNAL_ALLOCATION", inverse.getCreatedBy());
+            reversal.setCategory("DISTRIBUTION");
+            interestSavingsUpdate(recipient, amount);
+            shares.put(recipient.getId(), new DividendShare(recipient, version, amount, reversal));
+        }
+        return new ForeclosureDividend(income, shares);
+    }
+
+
+    private Map<String, Object> interestSavingsUpdate(Member member, BigDecimal share) {
+        if (share.signum() < 0 && (member.getStatus() == MemberStatus.EXITED
+                || aggregateAfter(member.getTotalLoanInterestReceived(), BigDecimal.ZERO).compareTo(share.negate()) < 0
+                || aggregateAfter(member.getTotalSavingsBalance(), BigDecimal.ZERO).compareTo(share.negate()) < 0
+                || member.overallSavingsBalance().compareTo(share.negate()) < 0)) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException(
+                    "A dividend recipient has exited or has insufficient savings for reversal.");
+        }
+        return Map.of("totalLoanInterestReceived", aggregateAfter(member.getTotalLoanInterestReceived(), share),
+                "totalSavingsBalance", aggregateAfter(member.getTotalSavingsBalance(), share),
+                "currentShareBalance", member.overallSavingsBalance().add(share));
     }
 
     private BigDecimal aggregateAfter(BigDecimal balance, BigDecimal delta) {
@@ -1683,26 +1955,22 @@ public class FirestoreDataService {
                 .max(Comparator.comparingInt(GroupMasterData::getVersion));
     }
 
-    /** Lending decisions must see limit changes saved by another Cloud Run instance. */
+    /** Lending decisions must see rules saved by another Cloud Run instance. */
     public Optional<GroupMasterData> getCurrentLoanRules(String groupId) {
-        LocalDate today = LocalDate.now();
-        if (firestore == null) return getMasterDataForDate(groupId, today);
-        try {
-            return firestore.collection("groupMasterData").whereEqualTo("groupId", groupId)
-                    .get().get().getDocuments().stream()
-                    .map(snapshot -> {
-                        GroupMasterData rules = objectMapper.convertValue(snapshot.getData(), GroupMasterData.class);
-                        loadGroupMasterData(rules, snapshot.getId());
-                        return rules;
-                    })
-                    .filter(rules -> isEffectiveOn(rules, today))
-                    .max(Comparator.comparingInt(GroupMasterData::getVersion));
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while loading current loan rules.", ex);
-        } catch (java.util.concurrent.ExecutionException ex) {
-            throw new IllegalStateException("Could not load current loan rules.", ex);
-        }
+        return getLoanRulesForDate(groupId, LoanScheduleCalculatorSupport.today());
+    }
+
+    public Optional<GroupMasterData> getLoanRulesForDate(String groupId, LocalDate date) {
+        return getLoanRuleVersions(groupId).stream()
+                .filter(rules -> isEffectiveOn(rules, date)).max(Comparator.comparingInt(GroupMasterData::getVersion));
+    }
+
+    private List<GroupMasterData> getLoanRuleVersions(String groupId) {
+        if (firestore == null) return getAllMasterDataVersions(groupId);
+        return awaitLoanRead(firestore.collection("groupMasterData").whereEqualTo("groupId", groupId).get())
+                .getDocuments().stream()
+                .map(snapshot -> fromSnapshot(snapshot, GroupMasterData.class, FirestoreDataService::loadGroupMasterData))
+                .toList();
     }
 
     private static boolean isEffectiveOn(GroupMasterData rules, LocalDate date) {

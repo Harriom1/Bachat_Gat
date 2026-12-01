@@ -7,6 +7,7 @@ import com.bachatgat.exception.InvalidFinancialOperationException;
 import com.bachatgat.exception.ResourceNotFoundException;
 import com.bachatgat.model.*;
 import com.bachatgat.repository.FirestoreDataService;
+import com.bachatgat.repository.LoanScheduleCalculatorSupport;
 import com.bachatgat.security.GroupSecurityService;
 import com.bachatgat.security.UserPrincipal;
 import org.slf4j.Logger;
@@ -107,14 +108,26 @@ public class PaymentService {
         BigDecimal otherAmount = request.getOtherAmount() != null ? request.getOtherAmount() : BigDecimal.ZERO;
 
         String loanId = request.getLoanId();
-        if (loanId == null || loanId.isBlank()) {
-            List<Loan> activeLoans = loanService.getLoansByMemberId(effectiveMemberId).stream()
-                    .filter(l -> l.getStatus() == LoanStatus.ACTIVE)
-                    .collect(Collectors.toList());
-            if (!activeLoans.isEmpty()) {
-                Loan l = activeLoans.get(0);
-                loanId = l.getId();
+        boolean loanRequested = "LOAN_EMI".equalsIgnoreCase(request.getPaymentType())
+                || "COMBINED".equalsIgnoreCase(request.getPaymentType())
+                || loanPrincipal.add(loanInterest).add(extraLoanPayment).signum() > 0;
+        if (loanRequested) {
+            LocalDate today = LoanScheduleCalculatorSupport.today();
+            if (loanId == null || loanId.isBlank()) {
+                loanId = loanService.getLoansByMemberId(effectiveMemberId, effectiveGroupId).stream()
+                        .filter(loan -> LoanScheduleCalculatorSupport.acceptsPaymentsOn(loan, today))
+                        .map(Loan::getId).findFirst()
+                        .orElseThrow(() -> new InvalidFinancialOperationException("There is no loan available for payment today."));
             }
+            Loan selected = loanService.getLoanById(loanId);
+            if (!effectiveGroupId.equals(selected.getGroupId()) || !effectiveMemberId.equalsIgnoreCase(selected.getMemberId())) {
+                throw new ForbiddenException("Choose a loan for this member in the current group.");
+            }
+            if (!LoanScheduleCalculatorSupport.acceptsPaymentsOn(selected, today)) {
+                throw new InvalidFinancialOperationException("This loan is unavailable for payment today.");
+            }
+        } else {
+            loanId = null;
         }
 
         // Automatic financial breakdown if only lump-sum amount was sent

@@ -8,6 +8,7 @@ import com.bachatgat.exception.InvalidFinancialOperationException;
 import com.bachatgat.exception.ResourceNotFoundException;
 import com.bachatgat.model.*;
 import com.bachatgat.repository.FirestoreDataService;
+import com.bachatgat.repository.LoanScheduleCalculatorSupport;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -597,6 +598,9 @@ public class CollectionService {
                     ? dataService.findActiveLoanByMemberId(member.getMemberId()) : dataService.findLoanById(selectedId))
                     .filter(loan -> groupId.equals(loan.getGroupId()) && member.getMemberId().equalsIgnoreCase(loan.getMemberId()))
                     .orElseThrow(() -> new InvalidFinancialOperationException("Choose a loan for this member in the current group."));
+            if (!LoanScheduleCalculatorSupport.acceptsPaymentsOn(selectedLoan, payDate)) {
+                throw new InvalidFinancialOperationException("This loan is unavailable for payment on the selected date.");
+            }
             paymentLoanId = selectedLoan.getId();
         }
 

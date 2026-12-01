@@ -63,23 +63,27 @@ class LoanApprovalAndRepaymentTest {
         Loan loan = loanApplicationService.approveApplication(app.getId(), approvalReq, "admin");
         assertNotNull(loan);
         assertEquals(new BigDecimal("40000.00"), loan.getPrincipalAmount());
-        assertEquals(new BigDecimal("4000.00"), loan.getTotalInterest());
-        assertEquals(new BigDecimal("44000.00"), loan.getTotalPayable());
+        long days = java.time.temporal.ChronoUnit.DAYS.between(loan.getDisbursementDate(), loan.getFirstEmiDueDate());
+        BigDecimal firstInterest = new BigDecimal("4800.00").multiply(BigDecimal.valueOf(days))
+                .divide(BigDecimal.valueOf(365), 2, java.math.RoundingMode.HALF_UP);
+        BigDecimal firstEmi = new BigDecimal("4000.00").add(firstInterest);
+        assertEquals(new BigDecimal("3600.00").add(firstInterest), loan.getTotalInterest());
+        assertEquals(new BigDecimal("43600.00").add(firstInterest), loan.getTotalPayable());
         assertEquals(new BigDecimal("4400.00"), loan.getMonthlyInstallment());
         assertEquals(LoanStatus.ACTIVE, loan.getStatus());
 
         // Check repayment schedule generated
         List<LoanRepaymentSchedule> schedules = loanService.getLoanSchedule(loan.getId());
         assertEquals(10, schedules.size());
-        assertEquals(new BigDecimal("4400.00"), schedules.get(0).getTotalDue());
+        assertEquals(firstEmi, schedules.get(0).getTotalDue());
 
-        // 3. Admin records regular installment payment: ₹4,400
+        // 3. Admin posts the first EMI calculated from the actual disbursement date.
         LoanRepaymentRequest repayReq = new LoanRepaymentRequest(
-                BigDecimal.valueOf(4400), LocalDate.now(), "CASH", "REC-001");
+                firstEmi, LocalDate.now(), "CASH", "REC-001");
         Loan afterRepay = loanService.recordRepayment(loan.getId(), repayReq, "admin");
         assertEquals(new BigDecimal("4000.00"), afterRepay.getPrincipalPaid());
-        assertEquals(new BigDecimal("400.00"), afterRepay.getInterestPaid());
-        assertEquals(new BigDecimal("4400.00"), afterRepay.getTotalPaid());
+        assertEquals(firstInterest, afterRepay.getInterestPaid());
+        assertEquals(firstEmi, afterRepay.getTotalPaid());
         assertEquals(new BigDecimal("39600.00"), afterRepay.getTotalOutstanding());
 
         // The repayment was recorded before the first due date in this test.

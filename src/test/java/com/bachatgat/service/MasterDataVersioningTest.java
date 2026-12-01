@@ -37,7 +37,6 @@ class MasterDataVersioningTest {
         MasterDataDTO dtoFuture = new MasterDataDTO();
         dtoFuture.setMonthlyShareAmount(new BigDecimal("5500.00"));
         dtoFuture.setDefaultLoanEmi(new BigDecimal("4200.00"));
-        dtoFuture.setLoanInterestRate(new BigDecimal("11.50"));
         dtoFuture.setLoanInterestType("REDUCING_BALANCE");
         dtoFuture.setCollectionDueDay(15);
         dtoFuture.setGracePeriodDays(7);
@@ -69,7 +68,6 @@ class MasterDataVersioningTest {
         MasterDataDTO dtoBoth = new MasterDataDTO();
         dtoBoth.setMonthlyShareAmount(new BigDecimal("6000.00"));
         dtoBoth.setDefaultLoanEmi(new BigDecimal("4500.00"));
-        dtoBoth.setLoanInterestRate(new BigDecimal("10.00"));
         dtoBoth.setLoanInterestType("REDUCING_BALANCE");
         dtoBoth.setCollectionDueDay(10);
         dtoBoth.setGracePeriodDays(5);

@@ -26,6 +26,7 @@ public class DashboardUserDTO {
 
     // Self loan details
     private String activeLoanId;
+    private boolean loanPaymentAvailable;
     private BigDecimal myLoanAmount = BigDecimal.ZERO;
     private BigDecimal myLoanOutstanding = BigDecimal.ZERO;
     private BigDecimal myInterestRate = BigDecimal.ZERO;
@@ -78,6 +79,9 @@ public class DashboardUserDTO {
     public void setPendingCollection(BigDecimal pendingCollection) { this.pendingCollection = pendingCollection; }
     public BigDecimal getMonthlyBachatAmount() { return monthlyBachatAmount; }
     public void setMonthlyBachatAmount(BigDecimal monthlyBachatAmount) { this.monthlyBachatAmount = monthlyBachatAmount; }
+    public boolean isLoanPaymentAvailable() { return loanPaymentAvailable; }
+    public void setLoanPaymentAvailable(boolean value) { loanPaymentAvailable = value; }
+
     public String getActiveLoanId() { return activeLoanId; }
     public void setActiveLoanId(String activeLoanId) { this.activeLoanId = activeLoanId; }
     public BigDecimal getMyLoanAmount() { return myLoanAmount; }

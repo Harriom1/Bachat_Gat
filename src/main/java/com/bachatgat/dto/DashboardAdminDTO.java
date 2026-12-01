@@ -41,7 +41,7 @@ public class DashboardAdminDTO {
 
     public record UpcomingCollection(String fullName, String fullNameMr, String fullNameHi, LocalDate nextDueDate,
                                      BigDecimal monthlyBachatAmount, BigDecimal monthlyInstallment,
-                                     BigDecimal outstandingPrincipal, BigDecimal interestRate) {}
+                                     BigDecimal outstandingPrincipal, BigDecimal monthlyInterestRate) {}
 
     public DashboardAdminDTO() {}
 

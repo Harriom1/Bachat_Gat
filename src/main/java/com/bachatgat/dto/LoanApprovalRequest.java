@@ -1,6 +1,5 @@
 package com.bachatgat.dto;
 
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -12,15 +11,18 @@ public class LoanApprovalRequest {
     private Integer emiDueDay;
     private LocalDate startDate;
     private LocalDate firstEmiDueDate;
+    private LocalDate disbursementDate;
+
+    public LocalDate getDisbursementDate() { return disbursementDate; }
+    public void setDisbursementDate(LocalDate value) { disbursementDate = value; }
     private BigDecimal emiLatePenalty;
     private BigDecimal expectedOutstandingPrincipal;
     @NotNull(message = "Approved amount is required")
     @Positive(message = "Approved amount must be greater than zero")
     private BigDecimal approvedAmount;
 
-    @NotNull(message = "Interest rate is required")
-    @DecimalMin(value = "0.0", message = "Interest rate must be zero or positive")
-    private BigDecimal interestRate = BigDecimal.valueOf(12.0);
+    // Accepted for legacy clients. Approval always applies the group policy.
+    private BigDecimal interestRate;
 
     @NotNull(message = "Duration in months is required")
     @Min(value = 1, message = "Duration must be at least 1 month")

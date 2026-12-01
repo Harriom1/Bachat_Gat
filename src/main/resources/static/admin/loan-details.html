@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css?v=loan-status-1">
   <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -80,11 +80,14 @@
           <div>
             <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
               <h1 class="page-title" style="margin: 0;">Loan Account: <span id="dtl-loan-code">-</span></h1>
-              <span id="dtl-status-badge" class="badge">ACTIVE</span>
+              <span id="dtl-status-badge"></span>
             </div>
-            <p class="page-subtitle">Borrower: <strong id="dtl-member-name">-</strong> (<span id="dtl-member-id">-</span>) | Sanctioned: <span id="dtl-sanction-date">-</span></p>
+            <p class="page-subtitle">Borrower: <strong id="dtl-member-name">-</strong> (<span id="dtl-member-id">-</span>) | <span data-i18n="disbursementDate">Disbursement date</span> <span id="dtl-sanction-date">-</span> | <span data-i18n="loanStartDate">Loan start date</span> <span id="dtl-start-date">-</span></p>
           </div>
           <div class="loan-detail-actions">
+            <a id="btn-foreclose-loan" class="btn-outline-custom" href="#" style="display: none">
+              <i class="bi bi-file-earmark-check"></i> <span data-i18n="forecloseLoan">Foreclose Loan</span>
+            </a>
             <button type="button" id="btn-open-repay" class="btn-primary-custom" data-i18n-title="recordRepayment" title="Record Repayment" aria-label="Record Repayment">
               <i class="bi bi-cash-coin"></i><span class="action-label" data-i18n="recordRepayment">Record Repayment</span>
             </button>
@@ -104,7 +107,7 @@
         <div class="content-card compact-detail-table-wrap mb-4">
           <table class="data-table compact-detail-table">
             <tbody>
-              <tr><th data-i18n="sanctionedPrincipal">Sanctioned Principal</th><td id="dtl-sanctioned-principal">₹0<br><small id="dtl-interest-rate-label" class="text-muted">12% p.a. Reducing Balance</small></td></tr>
+              <tr><th data-i18n="sanctionedPrincipal">Sanctioned Principal</th><td id="dtl-sanctioned-principal"><span id="dtl-sanctioned-amount">₹0</span><br><small id="dtl-interest-rate-label" class="text-muted">—</small></td></tr>
               <tr><th data-i18n="principalRepaid">Principal Repaid</th><td id="dtl-principal-paid">₹0<br><small id="dtl-principal-paid-sub" class="text-muted" data-i18n="directPrincipalReduction">Direct principal reduction</small></td></tr>
               <tr><th data-i18n="remainingPrincipal">Remaining Principal</th><td id="dtl-remaining-principal">₹0<br><small class="text-muted" data-i18n="futureInterestBase">Base for future monthly interest</small></td></tr>
               <tr><th data-i18n="totalOutstandingDues">Total Outstanding Dues</th><td id="dtl-total-outstanding">₹0<br><small id="dtl-outstanding-sub" class="text-muted" data-i18n="remainingPrincipalAccruedInterest">Remaining Principal + Accrued Interest</small></td></tr>
@@ -310,7 +313,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let currentLoan = null;
@@ -508,18 +511,31 @@
     function renderHero() {
       const l = currentLoan;
       document.getElementById('dtl-loan-code').textContent = l.loanId || l.id;
+      const foreclosure = document.getElementById('btn-foreclose-loan');
+      const role = (Auth.getUser()?.role || '').toUpperCase();
+      foreclosure.href = '/loan-foreclosure.html?loanId=' + encodeURIComponent(l.id);
+      const hideForeclosure = !['ADMIN', 'PRESIDENT', 'SECRETARY', 'SUPER_ADMIN'].includes(role)
+        || !(['ACTIVE', 'PARTIALLY_PAID', 'OVERDUE'].includes(l.status) || l.foreclosureReference);
+      foreclosure.style.display = hideForeclosure ? 'none' : '';
+      const foreclosureLabel = foreclosure.querySelector('span');
+      const labelKey = l.foreclosureReference ? 'foreclosureStatement' : 'forecloseLoan';
+      foreclosureLabel.dataset.i18n = labelKey;
+      foreclosureLabel.textContent = Common.t(labelKey, l.foreclosureReference ? 'Foreclosure Statement' : 'Foreclose Loan');
       document.getElementById('dtl-member-name').textContent = l.memberName || l.memberId;
       document.getElementById('dtl-member-id').textContent = l.memberId;
-      document.getElementById('dtl-sanction-date').textContent = Common.formatDate(l.startDate || l.disbursementDate);
+      document.getElementById('dtl-sanction-date').textContent = Common.formatDate(l.disbursementDate);
+      document.getElementById('dtl-start-date').textContent = Common.formatDate(l.startDate || l.disbursementDate);
 
       const statusBadge = document.getElementById('dtl-status-badge');
-      statusBadge.textContent = l.replacementLoanId ? 'Settled into ' + l.replacementLoanId : l.status;
+      const completed = Common.isCompletedLoan(l);
+      statusBadge.innerHTML = Common.getLoanStatusBadge(completed && !l.replacementLoanId ? 'COMPLETED' : l.status,
+        l.replacementLoanId ? Common.t('loanSettledInto', 'Settled into') + ' ' + l.replacementLoanId : null);
       for (const id of ['btn-open-repay', 'btn-open-partial', 'btn-open-extra']) {
-        document.getElementById(id).disabled = !['ACTIVE', 'PARTIALLY_PAID', 'OVERDUE'].includes(l.status);
+        document.getElementById(id).disabled = l.foreclosurePaymentStarted || !['ACTIVE', 'PARTIALLY_PAID', 'OVERDUE'].includes(l.status);
       }
-      statusBadge.className = `badge status-badge badge-${(l.status || 'active').toLowerCase()}`;
 
-      document.getElementById('dtl-sanctioned-principal').textContent = Common.formatLoanCurrency(l.principalAmount);
+      document.getElementById('dtl-sanctioned-amount').textContent = Common.formatLoanCurrency(l.principalAmount);
+      document.getElementById('dtl-interest-rate-label').textContent = Common.formatMonthlyLoanRate(l);
       document.getElementById('dtl-principal-paid').textContent = Common.formatLoanCurrency(l.principalPaid);
       document.getElementById('dtl-remaining-principal').textContent = Common.formatLoanCurrency(l.outstandingPrincipal);
 
@@ -533,7 +549,7 @@
       document.getElementById('dtl-interest-accrued').textContent = Common.formatLoanCurrency(l.totalInterest);
       document.getElementById('dtl-interest-paid').textContent = Common.formatLoanCurrency(l.interestPaid);
       document.getElementById('dtl-remaining-interest').textContent = Common.formatLoanCurrency(l.outstandingInterest);
-      document.getElementById('dtl-next-due-date').textContent = l.nextDueDate ? Common.formatDate(l.nextDueDate) : 'N/A';
+      document.getElementById('dtl-next-due-date').textContent = !completed && l.nextDueDate ? Common.formatDate(l.nextDueDate) : '—';
 
       document.getElementById('repay-emi-help').textContent = Common.formatLoanCurrency(l.monthlyInstallment);
     }
@@ -561,7 +577,7 @@
             <td style="text-align: right; color: var(--danger);">${Common.formatLoanCurrency(s.pendingPrincipal ?? 0)}</td>
             <td style="text-align: right; color: var(--danger); font-weight: 600;">${Common.formatLoanCurrency(s.outstandingAmount || 0)}</td>
             <td style="text-align: right; font-weight: 600;">${Common.formatLoanCurrency(s.closingPrincipal)}</td>
-            <td><span class="badge status-badge badge-${(s.status || 'upcoming').toLowerCase()}">${Common.escapeHtml ? Common.escapeHtml(s.status) : s.status}</span></td>
+            <td>${Common.getLoanStatusBadge(s.status)}</td>
           </tr>
         `).join('');
       } catch (err) {

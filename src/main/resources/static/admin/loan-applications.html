@@ -57,7 +57,6 @@
           <div class="group-selector-wrap">
             <i class="bi bi-building-check" style="color: var(--primary);"></i>
             <select id="active-group-select" class="group-select">
-              <option value="bg-001">Mahila Pragati Bachat Gat (BG-MH-2026-0001)</option>
             </select>
           </div>
         </div>
@@ -156,18 +155,11 @@
 
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Monthly Interest Rate (% / month)</label>
+              <label for="rev-monthlyInterestRate" class="form-label" data-i18n="monthlyLoanInterestLabel">Monthly Loan Interest Rate (% / month)</label>
               <div class="input-currency-group">
-                <input type="number" id="rev-monthlyInterestRate" class="form-control" step="0.01" min="0" placeholder="e.g. 2.0" oninput="syncRevFromMonthly()">
+                <input type="number" id="rev-monthlyInterestRate" class="form-control" readonly>
               </div>
-              <div class="form-help">e.g. 2% / month (२ रुपये शेकडा)</div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Annual Interest Rate (%) *</label>
-              <div class="input-currency-group">
-                <input type="number" id="rev-interestRate" class="form-control" value="12" step="0.01" min="0" required oninput="syncRevFromAnnual()">
-              </div>
-              <div class="form-help">Annual equivalent rate</div>
+              <div class="form-help">Group rate effective on the disbursement date. Set future rates in Master Data.</div>
             </div>
           </div>
           <div class="form-group">
@@ -191,17 +183,17 @@
 
           <div class="form-row">
             <div class="form-group">
+              <label class="form-label required" for="rev-disbursed">Disbursement Date</label>
+              <input type="date" id="rev-disbursed" class="form-control" required>
+            </div>
+            <div class="form-group">
               <label class="form-label required" for="rev-startDate">Loan Start Date</label>
-              <input type="date" id="rev-startDate" class="form-control" required>
+              <input type="date" id="rev-startDate" class="form-control" required><div class="form-help" data-i18n="loanStartDateHelp">Loan payments become available from this date.</div>
             </div>
             <div class="form-group">
               <label class="form-label required" for="rev-firstDue">First EMI Due Date</label>
               <input type="date" id="rev-firstDue" class="form-control" required>
               <button class="btn-outline-custom" id="rev-default-due" type="button" disabled>Use group due day</button>
-            </div>
-            <div class="form-group">
-              <label class="form-label required" for="rev-penalty">Overdue EMI Penalty (₹)</label>
-              <input type="number" id="rev-penalty" class="form-control" min="0" step="0.01" required>
             </div>
           </div>
           <p id="rev-top-up" hidden></p>
@@ -214,7 +206,7 @@
               Interest is calculated on the entire initial sanction amount for the full term.
             </div>
             <div style="display: flex; gap: 1rem; font-weight: 600; color: var(--text-main);" id="rev-emi-preview">
-              <span>Estimated EMI: <span id="rev-est-emi" style="color: var(--primary);">₹0</span>/mo</span>
+              <span>First EMI: <span id="rev-est-emi" style="color: var(--primary);">₹0</span></span>
               <span>Total Interest: <span id="rev-est-total-int" style="color: #d97706;">₹0</span></span>
             </div>
           </div>
@@ -230,6 +222,9 @@
             <label class="form-label">Admin Approval Notes / Minutes Reference</label>
             <textarea id="rev-adminNotes" class="form-control" rows="2" placeholder="e.g. Approved in Monthly Meeting #12 on 1st March"></textarea>
           </div>
+          <label class="form-group" style="display: block;">
+            <input id="rev-disburse-now" type="checkbox" checked> Disburse immediately
+          </label>
         </div>
 
         <div class="modal-footer-custom" style="justify-content: space-between;">
@@ -239,7 +234,7 @@
           <div style="display: flex; gap: 0.5rem;">
             <button type="button" class="btn-outline-custom" id="btn-cancel-review">Cancel</button>
             <button type="submit" id="btn-approve-app" class="btn-primary-custom" aria-describedby="rev-preview-status" disabled>
-              <i class="bi bi-check-circle-fill"></i> Sanction & Disburse Loan
+              <i class="bi bi-check-circle-fill"></i> Sanction Loan
             </button>
           </div>
         </div>
@@ -256,8 +251,11 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       if (!Auth.requireAuth('ADMIN')) return;
-      const groupId = document.getElementById('active-group-select').value;
+      const groupId = Common.getSelectedGroupId() || 'bg-001';
       await loadApplications(groupId);
+      window.addEventListener('groupChanged', () => location.replace('/admin/loan-applications.html'));
+      const requestedReview = new URLSearchParams(location.search).get('review');
+      if (requestedReview) openReviewModal(requestedReview);
 
       const modal = document.getElementById('review-app-modal');
       document.getElementById('loan-apps-tbody').addEventListener('click', event => {
@@ -269,7 +267,7 @@
 
       const form = document.getElementById('review-app-form');
       form.addEventListener('input', event => {
-        if (event.target.matches('#rev-approvedAmount, #rev-durationMonths, #rev-startDate, #rev-firstDue, #rev-penalty, #rev-interestType')) {
+        if (event.target.matches('#rev-approvedAmount, #rev-durationMonths, #rev-disbursed, #rev-startDate, #rev-firstDue, #rev-interestType')) {
           if (event.target.id === 'rev-firstDue') groupDueDaySelected = false;
           if (event.target.id === 'rev-startDate' && groupDueDaySelected && event.target.value) {
             applyGroupDueDay();
@@ -299,7 +297,7 @@
         const approveBtn = document.getElementById('btn-approve-app');
         if (!currentQuote || !form.reportValidity()) return;
         approveBtn.disabled = true;
-        approveBtn.textContent = 'Sanctioning & Disbursing...';
+        approveBtn.textContent = 'Sanctioning…';
 
         const payload = {
           ...readApprovalTerms(),
@@ -310,7 +308,7 @@
 
         try {
           const res = await api.approveLoanApplication(id, payload);
-          Common.showToast(`Loan ${res.loanId} sanctioned and disbursed successfully!`, 'success');
+          Common.showToast(`Loan ${res.loanId} sanctioned successfully!`, 'success');
           modal.classList.remove('active');
           await loadApplications(groupId);
         } catch (err) {
@@ -318,7 +316,7 @@
           recalculateInterestDetails();
         } finally {
           approveBtn.disabled = !currentQuote;
-          approveBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Sanction & Disburse Loan';
+          approveBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Sanction Loan';
         }
       });
 
@@ -383,34 +381,18 @@
     let currentQuote = null;
     let previewTimer;
     let previewRevision = 0;
-    let useMonthlyRate = false;
     let groupDueDaySelected = false;
-
-    function syncRevFromMonthly() {
-      useMonthlyRate = true;
-      const rate = document.getElementById('rev-monthlyInterestRate').valueAsNumber;
-      document.getElementById('rev-interestRate').value = Number.isFinite(rate) ? (rate * 12).toFixed(2) : '';
-      recalculateInterestDetails();
-    }
-
-    function syncRevFromAnnual() {
-      useMonthlyRate = false;
-      const rate = document.getElementById('rev-interestRate').valueAsNumber;
-      document.getElementById('rev-monthlyInterestRate').value = Number.isFinite(rate) ? (rate / 12).toFixed(2) : '';
-      recalculateInterestDetails();
-    }
 
     function readApprovalTerms() {
       return {
+        disburseImmediately: document.getElementById('rev-disburse-now').checked,
         approvedAmount: document.getElementById('rev-approvedAmount').valueAsNumber,
-        interestRate: document.getElementById(useMonthlyRate ? 'rev-monthlyInterestRate' : 'rev-interestRate').valueAsNumber,
-        isMonthlyRate: useMonthlyRate,
         durationMonths: document.getElementById('rev-durationMonths').valueAsNumber,
         interestType: document.getElementById('rev-interestType').value,
+        disbursementDate: document.getElementById('rev-disbursed').value,
         startDate: document.getElementById('rev-startDate').value,
         firstEmiDueDate: document.getElementById('rev-firstDue').value,
-        emiDueDay: groupDueDaySelected ? approvalDetails?.dueDay : null,
-        emiLatePenalty: document.getElementById('rev-penalty').valueAsNumber
+        emiDueDay: groupDueDaySelected ? approvalDetails?.dueDay : null
       };
     }
 
@@ -445,14 +427,14 @@
       const flat = terms.interestType === 'FLAT';
       document.getElementById('rev-interest-title').textContent = flat ? 'Flat Interest' : 'Reducing Balance';
       document.getElementById('rev-interest-desc').textContent = flat
-        ? 'Interest is calculated on the original principal.'
-        : 'Monthly interest is calculated on the remaining principal.';
+        ? 'First EMI interest uses the actual days from disbursement (Actual/365). Later interest uses the original principal.'
+        : 'First EMI interest uses the actual days from disbursement (Actual/365). Later interest uses the remaining principal.';
       document.getElementById('rev-default-due').disabled = !terms.startDate || !approvalDetails;
       if (!approvalDetails) return;
       document.getElementById('rev-top-up-timing').hidden =
         !approvalDetails.outstandingPrincipal || !terms.startDate || terms.startDate <= approvalDetails.today;
 
-      if (!document.getElementById('review-app-form').checkValidity() || !Number.isFinite(terms.interestRate)) {
+      if (!document.getElementById('review-app-form').checkValidity()) {
         status.textContent = 'Enter valid loan terms to see the repayment schedule.';
         return;
       }
@@ -463,6 +445,7 @@
           const quote = await api.previewLoanApproval(id, terms);
           if (revision !== previewRevision) return;
           currentQuote = quote;
+          document.getElementById('rev-monthlyInterestRate').value = Math.round(quote.monthlyLoanInterestRate * 10000) / 10000;
           document.getElementById('rev-est-emi').textContent = Common.formatLoanCurrency(quote.summary.monthlyEmi);
           document.getElementById('rev-est-total-int').textContent = Common.formatLoanCurrency(quote.summary.totalInterest);
           if (quote.outstandingPrincipal > 0) {
@@ -494,8 +477,9 @@
       const app = currentApplications.find(application => application.id === appId);
       if (!app) return;
       document.getElementById('review-app-form').reset();
+      const navigation = new URLSearchParams(location.search);
+      document.getElementById('rev-disburse-now').checked = navigation.get('review') !== appId || navigation.get('disburse') !== '0';
       approvalDetails = null;
-      useMonthlyRate = false;
       groupDueDaySelected = false;
       const isTopUp = Boolean(app.topUpLoanId);
       document.getElementById('rev-appId').value = app.id;
@@ -520,22 +504,24 @@
         const details = await api.getLoanApprovalDetails(appId);
         if (document.getElementById('rev-appId').value !== appId) return;
         approvalDetails = details;
+        document.getElementById('rev-monthlyInterestRate').value = Math.round(details.monthlyLoanInterestRate * 10000) / 10000;
         updateApprovalLimit(details.maxAdditional);
         document.getElementById('rev-default-due').textContent = 'Use group due day (' + details.dueDay + ')';
         const startDate = document.getElementById('rev-startDate');
+        const disbursed = document.getElementById('rev-disbursed');
+        disbursed.max = details.today;
+        if (!disbursed.value) disbursed.value = details.today;
         const firstDue = document.getElementById('rev-firstDue');
         if (!startDate.value && !firstDue.value && details.defaultLoanStartDate && details.defaultFirstEmiDueDate) {
           startDate.value = details.defaultLoanStartDate;
           firstDue.value = details.defaultFirstEmiDueDate;
         }
-        document.getElementById('rev-penalty').value = details.penalty;
-        document.getElementById('rev-interestRate').value = details.interestRate;
         document.getElementById('rev-interestType').value = details.interestType;
         if (isTopUp) {
           document.getElementById('rev-top-up').textContent =
             'Outstanding principal available to transfer ' + Common.formatLoanCurrency(details.outstandingPrincipal);
         }
-        syncRevFromAnnual();
+        recalculateInterestDetails();
       } catch (error) {
         if (document.getElementById('rev-appId').value === appId) {
           document.getElementById('rev-preview-status').textContent = error.message;

@@ -67,7 +67,7 @@ final class MemberMonthlyReportPdf {
                         row("Monthly Bachat", money(rules.getMonthlyBachatAmount())),
                         row("Collection due day", text(rules.getCollectionDueDay())),
                         row("Late payment fee", money(rules.getLatePaymentFee())),
-                        row("Loan interest rate", percent(rules.getLoanInterestRate())),
+                        row("Monthly loan interest rate", percent(com.bachatgat.util.FinancialCalculator.monthlyRate(rules.getMonthlyLoanInterestRate(), rules.getLoanInterestRate()))),
                         row("Member loan limit", money(rules.getMaxLoanAmountPerMember()))));
             }
         } catch (DocumentException ex) {
@@ -140,10 +140,11 @@ final class MemberMonthlyReportPdf {
                     return row(text(row.get("memberName")), money(row.get("monthlyBachat")),
                             money(row.get("totalSavings")), money(row.get("loanOutstanding")));
                 }));
-        table("All loans", "Loan ID|Borrower|Principal|EMI|Interest Rate|Outstanding|Status",
+        table("All loans", "Loan ID|Borrower|Principal|EMI|Monthly Rate|Outstanding|Status",
                 entries(report, "loans").map(Loan.class::cast).map(loan ->
                         row(text(loan.getLoanId()), text(loan.getMemberName()), money(loan.getPrincipalAmount()),
-                                money(loan.getMonthlyInstallment()), percent(loan.getInterestRate()),
+                                money(loan.getMonthlyInstallment()), percent("MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()) ? loan.getInterestRate()
+                                        : com.bachatgat.util.FinancialCalculator.monthlyRate(null, loan.getInterestRate())),
                                 money(loan.getTotalOutstanding()), text(loan.getStatus()))));
         for (Object item : entries(report, "memberReports").toList()) {
             var memberReport = map(item);

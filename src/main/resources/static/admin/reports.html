@@ -612,7 +612,7 @@
                 <th>Loan Code</th>
                 <th>Borrower</th>
                 <th style="text-align: right;">Sanctioned (₹)</th>
-                <th>Rate</th>
+                <th>Monthly Rate</th>
                 <th style="text-align: right;">Principal Paid (₹)</th>
                 <th style="text-align: right;">Interest Paid (₹)</th>
                 <th style="text-align: right;">Outstanding (₹)</th>
@@ -707,7 +707,7 @@
                   <th>Loan ID</th>
                   <th>Sanction Date</th>
                   <th style="text-align: right;">Principal</th>
-                  <th style="text-align: right;">Interest Rate</th>
+                  <th style="text-align: right;">Monthly Interest Rate</th>
                   <th style="text-align: right;">Principal Paid</th>
                   <th style="text-align: right;">Interest Paid</th>
                   <th style="text-align: right;">Outstanding</th>
@@ -1084,7 +1084,7 @@
               <td><strong>${escapeHtml(l.id)}</strong></td>
               <td>${Common.formatDate(l.startDate)}</td>
               <td style="text-align: right;">${Common.formatIndianCurrency(l.principalAmount)}</td>
-              <td style="text-align: right;">${l.interestRate}%</td>
+              <td style="text-align: right;">${formatMonthlyInterestRate(l)}</td>
               <td style="text-align: right; color: var(--success);">${Common.formatIndianCurrency(l.principalPaid)}</td>
               <td style="text-align: right; color: var(--success);">${Common.formatIndianCurrency(l.interestPaid)}</td>
               <td style="text-align: right; color: var(--danger); font-weight: 600;">${Common.formatIndianCurrency(parseFloat(l.outstandingPrincipal || 0) + parseFloat(l.outstandingInterest || 0))}</td>
@@ -1151,7 +1151,7 @@
               <td><a href="/admin/loan-details.html?loanId=${l.id}" style="color: var(--primary); font-weight: 700;">${escapeHtml(l.loanId || l.id)}</a></td>
               <td><strong>${escapeHtml(l.memberName || l.memberId)}</strong></td>
               <td style="text-align: right;">${Common.formatIndianCurrency(l.principalAmount)}</td>
-              <td>${l.interestRate}%</td>
+              <td>${formatMonthlyInterestRate(l)}</td>
               <td style="text-align: right; color: var(--success); font-weight: 600;">${Common.formatIndianCurrency(l.principalPaid)}</td>
               <td style="text-align: right; color: var(--success);">${Common.formatIndianCurrency(l.interestPaid)}</td>
               <td style="text-align: right; color: var(--danger); font-weight: 700;">${Common.formatIndianCurrency(outTotal)}</td>

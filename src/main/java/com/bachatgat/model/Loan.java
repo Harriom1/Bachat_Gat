@@ -7,6 +7,10 @@ import java.time.LocalDateTime;
 
 public class Loan {
     private Integer emiDueDay;
+    private boolean actual365FirstInstallment;
+
+    public boolean isActual365FirstInstallment() { return actual365FirstInstallment; }
+    public void setActual365FirstInstallment(boolean value) { actual365FirstInstallment = value; }
     private LocalDate startDate;
     private LocalDate firstEmiDueDate;
     private BigDecimal emiLatePenalty;
@@ -15,6 +19,16 @@ public class Loan {
     private String replacementLoanId;
     private BigDecimal topUpAmount;
     private LocalDate settlementDate;
+    private String foreclosureReference;
+    private boolean foreclosurePaymentStarted;
+    private LoanForeclosure.ChargePolicy foreclosureChargePolicy;
+
+    public String getForeclosureReference() { return foreclosureReference; }
+    public void setForeclosureReference(String value) { foreclosureReference = value; }
+    public boolean isForeclosurePaymentStarted() { return foreclosurePaymentStarted; }
+    public void setForeclosurePaymentStarted(boolean value) { foreclosurePaymentStarted = value; }
+    public LoanForeclosure.ChargePolicy getForeclosureChargePolicy() { return foreclosureChargePolicy; }
+    public void setForeclosureChargePolicy(LoanForeclosure.ChargePolicy value) { foreclosureChargePolicy = value; }
     @DocumentId
     private String id;
     private String loanId;               // e.g. LN-2026-001

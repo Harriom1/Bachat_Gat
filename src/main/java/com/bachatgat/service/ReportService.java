@@ -128,7 +128,7 @@ public class ReportService {
 
         BigDecimal principalRecovered = monthTransactions.stream()
                 .filter(t -> isLoanPayment(t))
-                .map(t -> nz(t.getPrincipalAmount()).signum() > 0 ? nz(t.getPrincipalAmount()) : nz(t.getAmount()))
+                .map(t -> (nz(t.getPrincipalAmount()).signum() != 0 || "LOAN_FORECLOSURE".equals(t.getCategory()) || "LOAN_FORECLOSURE_REVERSAL".equals(t.getCategory())) ? nz(t.getPrincipalAmount()) : nz(t.getAmount()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal interestIncome = monthTransactions.stream()
                 .filter(t -> isLoanPayment(t))
@@ -185,7 +185,7 @@ public class ReportService {
                             || t.getType() == TransactionType.LOAN_PRINCIPAL_REPAYMENT
                             || t.getType() == TransactionType.LOAN_EXTRA_PAYMENT
                             || t.getType() == TransactionType.EXTRA_LOAN_PAYMENT)
-                    .map(t -> nz(t.getPrincipalAmount()).signum() > 0 ? nz(t.getPrincipalAmount()) : nz(t.getAmount()))
+                    .map(t -> (nz(t.getPrincipalAmount()).signum() != 0 || "LOAN_FORECLOSURE".equals(t.getCategory()) || "LOAN_FORECLOSURE_REVERSAL".equals(t.getCategory())) ? nz(t.getPrincipalAmount()) : nz(t.getAmount()))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal interest = payments.stream().map(t -> nz(t.getInterestAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal total = payments.stream().map(t -> nz(t.getAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);

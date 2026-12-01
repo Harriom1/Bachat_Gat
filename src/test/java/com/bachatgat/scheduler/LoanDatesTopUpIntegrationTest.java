@@ -67,7 +67,35 @@ class LoanDatesTopUpIntegrationTest {
         assertEquals(today.plusDays(12), loan.getNextDueDate());
         var rows = loans.getLoanSchedule(loan.getId());
         assertEquals(today.plusDays(12).plusMonths(1), rows.get(1).getDueDate());
-        assertEquals(0, rows.getFirst().getInterestAmount().compareTo(new BigDecimal("120")));
+        assertMoney("55.23", rows.getFirst().getInterestAmount());
+    }
+
+    @Test
+    void monthlyGroupRateChangesFromTheEffectiveMonthAndOverridesRequestRates() {
+        group.setMonthlyLoanInterestRate(new BigDecimal("1.5"));
+        data.saveGroup(group);
+        var masterData = new MasterDataService(data, audit);
+        var nextRules = new com.bachatgat.dto.MasterDataDTO();
+        nextRules.setCollectionDueDay(10);
+        nextRules.setMonthlyLoanInterestRate(new BigDecimal("2.25"));
+        LocalDate nextMonth = today.plusMonths(1).withDayOfMonth(1);
+        nextRules.setEffectiveFrom(today);
+        assertThrows(IllegalArgumentException.class, () -> masterData.updateMasterData(group.getId(), nextRules, "admin"));
+        nextRules.setEffectiveFrom(nextMonth);
+        masterData.updateMasterData(group.getId(), nextRules, "admin");
+
+        assertMoney("1.5", data.getLoanRulesForDate(group.getId(), nextMonth.minusDays(1)).orElseThrow().getMonthlyLoanInterestRate());
+        assertMoney("2.25", data.getLoanRulesForDate(group.getId(), nextMonth).orElseThrow().getMonthlyLoanInterestRate());
+
+        LoanApplication app = apply(member, 12_000, null);
+        LoanApprovalRequest request = terms(12_000, 4, today, today.plusDays(12), "0");
+        request.setInterestRate(new BigDecimal("99"));
+        var preview = applications.previewApproval(app, request);
+        assertMoney("1.5", (BigDecimal) preview.get("monthlyLoanInterestRate"));
+        Loan loan = applications.approveApplication(app.getId(), request, "admin");
+        assertEquals("MONTHLY", loan.getInterestRateBasis());
+        assertMoney("1.5", loan.getInterestRate());
+        assertMoney("71.01", loans.getLoanSchedule(loan.getId()).getFirst().getInterestAmount());
     }
 
     @Test
@@ -165,7 +193,10 @@ class LoanDatesTopUpIntegrationTest {
         assertEquals(firstEmi, replacement.getNextDueDate());
         assertEquals(12, replacement.getDurationMonths());
         var replacementSchedule = loans.getLoanSchedule(replacement.getId());
-        assertMoney("3700", replacementSchedule.getFirst().getInterestAmount());
+        long accrualDays = java.time.temporal.ChronoUnit.DAYS.between(today, firstEmi);
+        BigDecimal expectedFirstInterest = new BigDecimal("44400").multiply(BigDecimal.valueOf(accrualDays))
+                .divide(BigDecimal.valueOf(365), 2, java.math.RoundingMode.HALF_UP);
+        assertEquals(expectedFirstInterest, replacementSchedule.getFirst().getInterestAmount());
         assertMoney("0", replacementSchedule.getLast().getClosingPrincipal());
         assertEquals(0, replacement.getTotalInterest().compareTo(replacementSchedule.stream()
                 .map(LoanRepaymentSchedule::getInterestAmount).reduce(BigDecimal.ZERO, BigDecimal::add)));
@@ -286,6 +317,138 @@ class LoanDatesTopUpIntegrationTest {
         assertMoney("50000", (BigDecimal) topUp.get("maxAdditional"));
         assertThrows(com.bachatgat.exception.InsufficientGroupFundsException.class,
                 () -> apply(member, 100_000, loan.getId()));
+    }
+
+    @Test
+    void futureLoanShowsItsScheduleButCannotBeIncludedInCheckout() {
+        LocalDate start = today.plusMonths(1).withDayOfMonth(1);
+        Loan loan = applications.approveApplication(apply(member, 12_000, null).getId(),
+                terms(12_000, 3, start, start.plusDays(9), "100"), "admin");
+        var collections = org.mockito.Mockito.mock(CollectionService.class);
+        var members = org.mockito.Mockito.mock(MemberService.class);
+        org.mockito.Mockito.when(members.getMemberByMemberId(member.getMemberId())).thenReturn(member);
+        var groups = org.mockito.Mockito.mock(GroupService.class);
+        org.mockito.Mockito.when(groups.getGroupById(group.getId())).thenReturn(group);
+        var dashboard = new DashboardService(data, funds, collections, members).getUserDashboard(member.getMemberId());
+        assertEquals(loan.getId(), dashboard.getActiveLoan().getId());
+        assertEquals(start.plusDays(9), dashboard.getNextPaymentDueDate());
+        assertMoney("0", dashboard.getCurrentEmi());
+        assertFalse(dashboard.isLoanPaymentAvailable());
+        assertTrue(LoanScheduleCalculatorSupport.acceptsPaymentsOn(loan, start));
+
+        var security = new com.bachatgat.security.GroupSecurityService();
+        var principal = new com.bachatgat.security.UserPrincipal("u", "u", "", Role.MEMBER, group.getId(), member.getMemberId());
+        var payments = new PaymentService(data, collections, members, groups, loans,
+                new MasterDataService(data, audit), security, audit, "test-secret");
+        var request = new com.bachatgat.dto.PaymentOrderRequest();
+        request.setLoanId(loan.getId());
+        request.setPaymentType("COMBINED");
+        request.setAmount(BigDecimal.valueOf(5000));
+        assertThrows(InvalidFinancialOperationException.class, () -> payments.createPaymentOrder(request, principal));
+
+        request.setPaymentType("MONTHLY_SAVINGS");
+        var savings = payments.createPaymentOrder(request, principal);
+        assertNull(savings.getLoanId());
+        assertMoney("0", savings.getLoanPrincipalAmount().add(savings.getLoanInterestAmount()));
+    }
+
+    @Test
+    void penaltyUsesGroupVersionForEachDueMonthAndRejectsRetroactivePolicyChanges() {
+        group.setLoanLatePenalty(new BigDecimal("35.50"));
+        data.saveGroup(group);
+        LocalDate nextMonth = today.plusMonths(1).withDayOfMonth(1);
+        LocalDate firstDue = nextMonth.minusMonths(1).withDayOfMonth(10);
+        Loan loan = applications.approveApplication(apply(member, 12_000, null).getId(),
+                terms(12_000, 2, firstDue.minusMonths(1), firstDue, "999"), "admin");
+        assertMoney("35.50", loan.getEmiLatePenalty());
+
+        var policies = new MasterDataService(data, audit);
+        var request = new com.bachatgat.dto.MasterDataDTO();
+        request.setLoanLatePenalty(new BigDecimal("80"));
+        request.setEffectiveFrom(today.withDayOfMonth(1));
+        assertThrows(IllegalArgumentException.class, () -> policies.updateMasterData(group.getId(), request, "admin"));
+        request.setEffectiveFrom(nextMonth);
+        policies.updateMasterData(group.getId(), request, "admin");
+
+        var state = data.beginLoanPayment(loan);
+        var due = data.getLoanScheduleForSettlement(state, nextMonth.plusDays(9));
+        assertMoney("35.50", due.getFirst().getPenaltyAmount());
+        assertMoney("0", due.getLast().getPenaltyAmount());
+        var overdue = data.getLoanScheduleForSettlement(state, nextMonth.plusDays(10));
+        assertMoney("35.50", overdue.getFirst().getPenaltyAmount());
+        assertMoney("80", overdue.getLast().getPenaltyAmount());
+        assertEquals(RepaymentStatus.OVERDUE, overdue.getFirst().getStatus());
+    }
+
+    @Test
+    void foreclosureIncludesPastDueChargesOnLegacyLoansWithoutPenaltyOrPaymentRows() {
+        group.setLoanLatePenalty(new BigDecimal("40"));
+        data.saveGroup(group);
+        Loan loan = new Loan();
+        loan.setGroupId(group.getId());
+        loan.setMemberId(member.getMemberId());
+        loan.setPrincipalAmount(new BigDecimal("10000"));
+        loan.setPrincipalPaid(new BigDecimal("3300"));
+        loan.setInterestPaid(new BigDecimal("100"));
+        loan.setOutstandingPrincipal(new BigDecimal("6700"));
+        loan.setDisbursementDate(today.minusMonths(4));
+        loan.setDurationMonths(3);
+        data.saveLoan(loan);
+        var service = new LoanForeclosureService(data, new com.bachatgat.security.GroupSecurityService(),
+                new ObjectMapper().findAndRegisterModules());
+        var principal = new com.bachatgat.security.UserPrincipal("admin", "admin", "", Role.PRESIDENT, group.getId(), null);
+        var quote = service.preview(loan.getId(), new LoanForeclosure.QuoteRequest(
+                LoanForeclosure.Method.STANDARD_ACTUAL_365, today, null), principal).quote();
+        assertMoney("6700", quote.principal());
+        assertEquals(2, quote.dues().size());
+        assertMoney("80", quote.penalties());
+        assertMoney("3300", quote.principalPaid());
+    }
+
+    @Test
+    void firstEmiUsesActualDisbursementDaysInPreviewAndPersistedSchedule() {
+        LocalDate disbursed = LocalDate.of(2025, 12, 29);
+        LocalDate start = LocalDate.of(2026, 1, 1);
+        LocalDate firstDue = LocalDate.of(2026, 1, 10);
+        var app = apply(member, 55_000, null);
+        var request = terms(55_000, 80, start, firstDue, "0");
+        request.setDisbursementDate(disbursed);
+        var preview = applications.previewApproval(app, request);
+        var previewRows = (List<?>) preview.get("schedule");
+        var firstPreview = (LoanApplicationService.ApprovalRow) previewRows.getFirst();
+        assertMoney("216.99", firstPreview.interestAmount());
+        Loan loan = applications.approveApplication(app.getId(), request, "admin");
+        var saved = loans.getLoanSchedule(loan.getId());
+        assertEquals(disbursed, loan.getDisbursementDate());
+        assertEquals(start, loan.getStartDate());
+        assertEquals(firstDue, saved.getFirst().getDueDate());
+        assertMoney("216.99", saved.getFirst().getInterestAmount());
+        assertEquals(firstPreview.emiAmount(), saved.getFirst().getEmiAmount());
+        var projected = data.getLoanScheduleForSettlement(data.beginLoanPayment(loan), disbursed);
+        assertMoney("452", saved.getFirst().getScheduledPrincipalAmount());
+        assertMoney("668.99", saved.getFirst().getEmiAmount());
+        assertMoney("545.48", projected.get(1).getInterestAmount());
+        var repayment = new LoanRepaymentRequest(new BigDecimal("668.99"), firstDue, "CASH", "FIRST-EMI-12-DAYS");
+        var posted = loans.recordRepayment(loan.getId(), repayment, "admin");
+        assertMoney("216.99", posted.getInterestPaid());
+        assertMoney("452", posted.getPrincipalPaid());
+        assertMoney("54548", posted.getOutstandingPrincipal());
+    }
+
+    @Test
+    void deferredDisbursementRepricesTheFirstFlatInterestUsingTheActualReleaseDate() {
+        LocalDate approvedStart = today.minusDays(12);
+        LocalDate firstDue = today.plusDays(10);
+        var app = apply(member, 10_000, null);
+        var request = terms(10_000, 2, approvedStart, firstDue, "0");
+        request.setInterestType("FLAT");
+        request.setDisburseImmediately(false);
+        Loan approved = applications.approveApplication(app.getId(), request, "admin");
+        assertNull(approved.getDisbursementDate());
+        Loan active = loans.disburseLoan(approved.getId(), today, "CASH", "actual-release", "admin");
+        assertEquals(today, active.getDisbursementDate());
+        assertMoney("32.88", loans.getLoanSchedule(active.getId()).getFirst().getInterestAmount());
+        assertMoney("132.88", active.getTotalInterest());
     }
 
     private Group group(String name) {

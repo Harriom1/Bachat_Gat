@@ -308,7 +308,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -407,19 +407,8 @@
             const penalty = rules.latePaymentFee != null ? rules.latePaymentFee : 100;
             document.getElementById('rule-info-penalty').textContent = `${Common.formatIndianCurrency(penalty)} / occurrence`;
 
-            const rawRate = rules.loanInterestRate != null ? rules.loanInterestRate : (rules.interestRate != null ? rules.interestRate : 12.0);
-            const rateNum = parseFloat(rawRate);
-            let monthlyRateStr;
-            let annualRateStr;
-            if (rateNum <= 5.0) {
-              monthlyRateStr = rateNum.toFixed(1).replace(/\.0$/, '');
-              annualRateStr = (rateNum * 12).toFixed(1).replace(/\.0$/, '');
-            } else {
-              monthlyRateStr = (rateNum / 12).toFixed(1).replace(/\.0$/, '');
-              annualRateStr = rateNum.toFixed(1).replace(/\.0$/, '');
-            }
             const typeStr = (rules.loanInterestType || rules.interestType || 'REDUCING_BALANCE') === 'FLAT' ? 'Flat Interest' : 'Reducing Balance';
-            document.getElementById('rule-info-interest').textContent = `${monthlyRateStr}% / month (${annualRateStr}% p.a. ${typeStr})`;
+            document.getElementById('rule-info-interest').textContent = `${Common.formatMonthlyRate(rules.monthlyLoanInterestRate ?? (Number(rules.loanInterestRate ?? rules.interestRate ?? 12) / 12))} (${typeStr})`;
 
             const maxLoan = rules.maxLoanAmountPerMember ?? rules.maxLoanAmount ?? 500000;
             document.getElementById('rule-info-max-loan').textContent = Common.formatIndianCurrency(maxLoan);

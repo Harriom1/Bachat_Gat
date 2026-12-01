@@ -296,10 +296,12 @@ public class LoanService {
         String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod : "BANK_TRANSFER";
         String ref = (referenceNumber != null && !referenceNumber.isBlank()) ? referenceNumber : ("DISB-" + loan.getLoanId());
 
+        var schedule = dataService.priceDisbursement(loan, disbDate);
         loan.setStatus(LoanStatus.ACTIVE);
         loan.setDisbursementDate(disbDate);
         loan.setNextDueDate(loan.getFirstEmiDueDate() != null ? loan.getFirstEmiDueDate() : disbDate.plusMonths(1));
         Loan savedLoan = dataService.saveLoan(loan);
+        if (!schedule.isEmpty()) dataService.saveLoanSchedule(savedLoan.getId(), schedule);
 
         // Update Member profile
         Member member = dataService.findMemberByMemberId(loan.getMemberId()).orElse(null);
@@ -572,6 +574,9 @@ public class LoanService {
     }
 
     private void validateLoanPayment(Loan loan, LocalDate date) {
+        if (loan.isForeclosurePaymentStarted()) {
+            throw new InvalidFinancialOperationException("Finish the partial foreclosure settlement before recording an EMI or prepayment.");
+        }
         if (loan.getStatus() != LoanStatus.ACTIVE && loan.getStatus() != LoanStatus.PARTIALLY_PAID
                 && loan.getStatus() != LoanStatus.OVERDUE) {
             throw new InvalidFinancialOperationException("Payments require an active loan.");
@@ -605,7 +610,7 @@ public class LoanService {
 
     private void refreshPaymentStatus(Loan loan, List<LoanRepaymentSchedule> rows) {
         LocalDate today = repaymentToday(loan);
-        LoanScheduleCalculatorSupport.applyPenalties(loan, rows, today);
+        dataService.applyLoanPenalties(loan, rows, today);
         loan.setNextDueDate(rows.stream().filter(row -> row.getStatus() != RepaymentStatus.PAID
                         && row.getTotalDue().compareTo(row.getPaidAmount()) > 0)
                 .findFirst().map(LoanRepaymentSchedule::getDueDate).orElse(null));

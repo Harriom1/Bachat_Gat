@@ -91,6 +91,11 @@ public class GroupService {
             group.setMaxLoanAmountPerMember(Group.DEFAULT_LOAN_LIMIT.min(group.getMaxLoanAmount()));
         }
         validateLoanLimits(group);
+        var monthly = dto.getMonthlyLoanInterestRate() == null
+                ? com.bachatgat.util.FinancialCalculator.monthlyRate(null, group.getDefaultInterestRate())
+                : com.bachatgat.util.FinancialCalculator.validateMonthlyRate(dto.getMonthlyLoanInterestRate());
+        group.setMonthlyLoanInterestRate(monthly);
+        group.setDefaultInterestRate(monthly.multiply(BigDecimal.valueOf(12)));
         group.setCreatedBy(createdBy);
 
         Group saved = dataService.saveGroup(group);
@@ -191,6 +196,7 @@ public class GroupService {
         md.setFinancialYear("2026-2027");
         md.setDefaultLanguage(saved.getDefaultLanguage() != null ? saved.getDefaultLanguage() : "en");
         md.setLoanInterestType(saved.getLoanInterestType());
+        md.setMonthlyLoanInterestRate(saved.getMonthlyLoanInterestRate());
         md.setAllowMultipleLoans(saved.isAllowMultipleLoans());
         md.setMaxActiveLoans(saved.getMaxActiveLoans() > 0 ? saved.getMaxActiveLoans() : 2);
         md.setMaxOutstandingLoanAmount(saved.getMaxOutstandingLoanAmount());
@@ -225,7 +231,12 @@ public class GroupService {
         });
         String oldState = groupAuditState(group);
 
+        // The registration amount is the fallback for installment months without a Master Data version.
+        BigDecimal registeredPenalty = group.registeredLoanLatePenalty();
+        BigDecimal registeredAnnualRate = group.getDefaultInterestRate();
         mapDtoToGroup(dto, group);
+        group.setLoanLatePenalty(registeredPenalty);
+        group.setDefaultInterestRate(registeredAnnualRate);
         if (dto.getMaxLoanAmount() != null && dto.getMaxLoanAmountPerMember() == null
                 && group.getMaxLoanAmountPerMember() != null) {
             group.setMaxLoanAmountPerMember(group.getMaxLoanAmountPerMember().min(group.getMaxLoanAmount()));
@@ -237,7 +248,6 @@ public class GroupService {
         currentRules.ifPresent(md -> {
             if (updated.getMonthlyShareAmount() != null) md.setMonthlyShareAmount(updated.getMonthlyShareAmount());
             if (dto.getCollectionDueDay() != null) md.setCollectionDueDay(updated.getCollectionDueDay());
-            if (updated.getDefaultInterestRate() != null) md.setLoanInterestRate(updated.getDefaultInterestRate());
             if (updated.getLoanInterestType() != null) md.setLoanInterestType(updated.getLoanInterestType());
             if (updated.getMaxLoanAmount() != null) md.setMaxLoanAmount(updated.getMaxLoanAmount());
             if (updated.getLateFeeAmount() != null) md.setLatePaymentFee(updated.getLateFeeAmount());
@@ -260,7 +270,6 @@ public class GroupService {
         var currentRules = dataService.getCurrentLoanRules(id);
         String before = groupAuditState(group);
         group.setMonthlyBachatAmount(request.monthlyBachatAmount());
-        group.setDefaultInterestRate(request.defaultInterestRate());
         group.setGracePeriodDays(request.gracePeriodDays());
         group.setLateFeeAmount(request.lateFeeAmount());
         group.setAllowMultipleLoans(request.allowMultipleLoans());
@@ -268,7 +277,6 @@ public class GroupService {
         Group saved = dataService.saveGroup(group);
         currentRules.ifPresent(rules -> {
             rules.setMonthlyBachatAmount(request.monthlyBachatAmount());
-            rules.setLoanInterestRate(request.defaultInterestRate());
             rules.setGracePeriodDays(request.gracePeriodDays());
             rules.setLatePaymentFee(request.lateFeeAmount());
             rules.setAllowMultipleLoans(request.allowMultipleLoans());
@@ -282,7 +290,7 @@ public class GroupService {
 
     private String groupAuditState(Group group) {
         return group.getGroupName() + " | Monthly Bachat: " + group.getMonthlyShareAmount()
-                + " | Rate: " + group.getDefaultInterestRate() + "% | Member Loan Limit: "
+                + " | Rate: " + com.bachatgat.util.FinancialCalculator.monthlyRate(group.getMonthlyLoanInterestRate(), group.getDefaultInterestRate()) + "% per month | Member Loan Limit: "
                 + group.getMaxLoanAmountPerMember() + " | EMI Due Day: " + group.getLoanDueDay()
                 + " | EMI Penalty: " + group.getLoanLatePenalty() + " | Bachat Grace Days: " + group.getGracePeriodDays()
                 + " | Bachat Late Fee: " + group.getLateFeeAmount() + " | Multiple Loans: " + group.isAllowMultipleLoans()

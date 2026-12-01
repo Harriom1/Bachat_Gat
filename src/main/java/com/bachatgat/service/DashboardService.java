@@ -5,6 +5,7 @@ import com.bachatgat.dto.DashboardUserDTO;
 import com.bachatgat.exception.ResourceNotFoundException;
 import com.bachatgat.model.*;
 import com.bachatgat.repository.FirestoreDataService;
+import com.bachatgat.repository.LoanScheduleCalculatorSupport;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -151,8 +152,14 @@ public class DashboardService {
                             member.getFullNameHi(), dueDate, group == null ? member.getMonthlyBachatAmount() : monthlyBachat,
                             loan != null ? loan.getMonthlyInstallment() : null,
                             loan != null ? loan.getOutstandingPrincipal() : null,
-                            loan != null ? loan.getInterestRate() : null);
+                            loan != null ? monthlyLoanRate(loan) : null);
                 }).toList();
+    }
+
+    private static BigDecimal monthlyLoanRate(Loan loan) {
+        if (loan.getInterestRate() == null) return null;
+        return "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()) ? loan.getInterestRate()
+                : com.bachatgat.util.FinancialCalculator.monthlyRate(null, loan.getInterestRate());
     }
 
     public DashboardUserDTO getUserDashboard(String memberId) {
@@ -213,11 +220,13 @@ public class DashboardService {
         dto.setNetFinancialPosition(member.getTotalFinancialPosition());
 
         // Fetch active loan
-        dataService.findActiveLoanByMemberId(member.getMemberId()).ifPresent(loan -> {
+        dataService.findActiveLoanByMemberId(member.getMemberId()).filter(loan -> member.getGroupId().equals(loan.getGroupId())).ifPresent(loan -> {
+            boolean available = LoanScheduleCalculatorSupport.acceptsPaymentsOn(loan, today);
+            dto.setLoanPaymentAvailable(available);
             dto.setActiveLoanId(loan.getLoanId());
             dto.setMyLoanAmount(loan.getPrincipalAmount());
             dto.setMyLoanOutstanding(loan.getOutstandingPrincipal() != null ? loan.getOutstandingPrincipal() : loan.getTotalOutstanding());
-            dto.setMyInterestRate(loan.getInterestRate());
+            dto.setMyInterestRate(monthlyLoanRate(loan));
             dto.setTotalInterestPaid(loan.getInterestPaid());
             dto.setNextPaymentAmount(loan.getMonthlyInstallment());
             dto.setNextPaymentDueDate(loan.getNextDueDate());
@@ -232,9 +241,9 @@ public class DashboardService {
                 BigDecimal principalAlreadyPaid = paid.subtract(scheduledInterest).max(BigDecimal.ZERO);
                 BigDecimal principalDue = nz(current.getPrincipalAmount()).subtract(principalAlreadyPaid).max(BigDecimal.ZERO);
                 BigDecimal currentDue = interestDue.add(principalDue);
-                dto.setCurrentEmi(currentDue);
-                dto.setCurrentPrincipal(principalDue);
-                dto.setCurrentInterest(interestDue);
+                dto.setCurrentEmi(available ? currentDue : BigDecimal.ZERO);
+                dto.setCurrentPrincipal(available ? principalDue : BigDecimal.ZERO);
+                dto.setCurrentInterest(available ? interestDue : BigDecimal.ZERO);
                 dto.setNextPaymentAmount(currentDue);
                 dto.setNextPaymentDueDate(current.getDueDate());
                 dto.setRemainingTenure(remainingSchedule.size());

@@ -6,6 +6,10 @@ import com.bachatgat.model.AuditLog;
 import com.bachatgat.model.Group;
 import com.bachatgat.model.Loan;
 import com.bachatgat.model.LoanStatus;
+import com.bachatgat.model.LoanForeclosure.*;
+import com.bachatgat.security.GroupSecurityService;
+import com.bachatgat.security.UserPrincipal;
+import com.bachatgat.service.LoanForeclosureService;
 import com.bachatgat.model.Member;
 import com.bachatgat.model.Role;
 import com.bachatgat.model.TransactionType;
@@ -97,6 +101,96 @@ class FirestorePersistenceTest {
                 .filter(entry -> entry.getType() == TransactionType.LOAN_DISBURSEMENT).count());
         assertEquals(1, reopened.getTransactionsByGroupId(group.getId()).stream()
                 .filter(entry -> entry.getType() == TransactionType.ADJUSTMENT).count());
+    }
+
+    @Test
+    void foreclosureOnAToppedUpLoanPreservesTheQuoteAndLedgerAcrossRepositoryInstances() {
+        Group group = new Group();
+        group.setGroupName("Foreclosure persistence test");
+        dataService.saveGroup(group);
+        Member member = new Member();
+        member.setMemberId("foreclosure-member-" + UUID.randomUUID());
+        member.setFullName("Foreclosure borrower");
+        member.setGroupId(group.getId());
+        member.setTotalSavingsBalance(BigDecimal.valueOf(1_000_000));
+        dataService.saveMember(member);
+
+        var lending = loanApplicationService(dataService);
+        LocalDate valueDate = LoanScheduleCalculatorSupport.today();
+        LocalDate start = valueDate.minusDays(2);
+        var request = new LoanApplicationRequest();
+        request.setRequestedAmount(BigDecimal.valueOf(20_000));
+        request.setPreferredDurationMonths(12);
+        request.setPurpose("Housing");
+        var app = lending.submitApplication(member.getMemberId(), request);
+        Loan source = lending.approveApplication(app.getId(), terms(20_000, start), "test-admin");
+        request.setRequestedAmount(BigDecimal.valueOf(10_000));
+        request.setTopUpLoanId(source.getId());
+        var topUpApp = lending.submitApplication(member.getMemberId(), request);
+        var approval = terms(10_000, start);
+        approval.setExpectedOutstandingPrincipal(BigDecimal.valueOf(20_000));
+        Loan loan = lending.approveApplication(topUpApp.getId(), approval, "test-admin");
+
+        var principal = new UserPrincipal("operator", "operator", "", Role.SECRETARY, group.getId(), null);
+        var security = new GroupSecurityService();
+        var foreclosure = new LoanForeclosureService(dataService, security, objectMapper);
+        var firstRequest = new QuoteRequest(Method.STANDARD_ACTUAL_365, valueDate.minusDays(1), null);
+        var firstQuote = foreclosure.preview(loan.getId(), firstRequest, principal);
+        var first = foreclosure.confirm(loan.getId(), new Confirmation(firstRequest, firstQuote.token()), principal);
+        FirestoreDataService other = new FirestoreDataService(firestore, passwordEncoder, objectMapper);
+        var reopened = new LoanForeclosureService(other, security, objectMapper);
+        var partial = reopened.recordPayment(loan.getId(), new Payment(first.reference(), "first-receipt", "CASH",
+                firstRequest.valueDate(), BigDecimal.valueOf(1000).add(first.quote().additionalInterest())), principal);
+        assertEquals(0, BigDecimal.valueOf(29_000).compareTo(partial.remaining()));
+
+        var manager = new UserPrincipal("president", "president", "", Role.PRESIDENT, group.getId(), null);
+        var credit = new AdjustmentRequest("credit-1", BigDecimal.valueOf(2), valueDate, "Test concession");
+        foreclosure.addAdjustment(loan.getId(), credit, manager);
+        var quoteRequest = new QuoteRequest(Method.STANDARD_ACTUAL_365, valueDate, null);
+        var preview = reopened.preview(loan.getId(), quoteRequest, principal);
+        var confirmed = reopened.confirm(loan.getId(), new Confirmation(quoteRequest, preview.token()), principal);
+        var payment = new Payment(confirmed.reference(), "final-receipt", "CASH", valueDate, confirmed.remaining());
+        var closed = foreclosure.recordPayment(loan.getId(), payment, principal);
+        assertEquals(Status.CLOSED, closed.status());
+        assertEquals(closed.receipts(), reopened.recordPayment(loan.getId(), payment, principal).receipts());
+        assertEquals(0, BigDecimal.valueOf(29_000).compareTo(closed.quote().principal()));
+        assertEquals(0, closed.amountReceived().compareTo(closed.receipts().stream().map(Receipt::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)));
+        assertEquals(LoanStatus.CLOSED, dataService.findLoanById(loan.getId()).orElseThrow().getStatus());
+        assertEquals(12, dataService.getLoanSchedule(loan.getId()).size());
+
+        var correction = new ReversalRequest("final-receipt", "reverse-final", "Incorrect remittance");
+        var reversed = reopened.reverse(loan.getId(), correction, manager);
+        assertEquals(1, reversed.effectiveReceipts().size());
+        assertEquals(1, reversed.reversals().size());
+        assertEquals(reversed.reversals(), foreclosure.reverse(loan.getId(), correction, manager).reversals());
+        assertEquals(0, first.quote().additionalInterest().compareTo(other.getMemberForLending(
+                member.getMemberId(), group.getId()).getTotalLoanInterestReceived()));
+        FirestoreDataService restarted = new FirestoreDataService(firestore, passwordEncoder, objectMapper);
+        assertEquals(1, restarted.getAuditLogsByGroupId(group.getId()).stream()
+                .filter(log -> "FORECLOSURE_RECEIPT_REVERSED".equals(log.getAction())).count());
+        assertEquals(1, restarted.getAuditLogsByGroupId(group.getId()).stream()
+                .filter(log -> "FORECLOSURE_CREDIT_APPROVED".equals(log.getAction())).count());
+
+    }
+
+    @Test
+    void loanPenaltyUsesTheDueMonthEvenWhenAnotherInstancePublishedThePolicy() {
+        Group group = new Group();
+        group.setGroupName("Loan penalty policy test");
+        group.setLoanLatePenalty(BigDecimal.valueOf(40));
+        dataService.saveGroup(group);
+        LocalDate future = LoanScheduleCalculatorSupport.today().plusMonths(1).withDayOfMonth(1);
+        var masterData = new com.bachatgat.service.MasterDataService(dataService, new AuditService(dataService));
+        masterData.getLatestMasterData(group.getId());
+        FirestoreDataService other = new FirestoreDataService(firestore, passwordEncoder, objectMapper);
+        assertEquals(0, BigDecimal.valueOf(40).compareTo(other.loanPenaltyForDueDate(group, future)));
+        var edit = new com.bachatgat.dto.MasterDataDTO();
+        edit.setLoanLatePenalty(BigDecimal.valueOf(65));
+        edit.setEffectiveFrom(future);
+        masterData.updateMasterData(group.getId(), edit, "test-president");
+        assertEquals(0, BigDecimal.valueOf(40).compareTo(other.loanPenaltyForDueDate(group, future.minusDays(1))));
+        assertEquals(0, BigDecimal.valueOf(65).compareTo(other.loanPenaltyForDueDate(group, future)));
     }
 
     private LoanApplicationService loanApplicationService(FirestoreDataService repository) {

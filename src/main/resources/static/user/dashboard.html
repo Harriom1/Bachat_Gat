@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css?v=loan-status-1">
   <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/user.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
@@ -128,7 +128,7 @@
             </div>
             <div id="u-loan-outstanding" class="metric-value">₹0</div>
             <div class="metric-sub">
-              Sanctioned: <span id="u-loan-sanctioned">₹0</span> (<span id="u-loan-rate">12%</span>)
+              Sanctioned: <span id="u-loan-sanctioned">₹0</span> (<span id="u-loan-rate">—</span>)
             </div>
           </div>
 
@@ -193,7 +193,7 @@
               <h2 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0;">
                 <i class="bi bi-credit-card-2-front text-primary me-1"></i> Active Loan Summary
               </h2>
-              <span id="u-loan-status-badge" class="status-badge badge-active">ACTIVE</span>
+              <span id="u-loan-status-badge"></span>
             </div>
             <div id="loan-card-content">
               <table style="width: 100%; font-size: 0.9rem;">
@@ -207,7 +207,7 @@
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border-color);">
                   <td style="padding: 0.6rem 0;" class="text-muted">Interest Rate:</td>
-                  <td style="text-align: right; font-weight: 600;" id="u-card-rate">12%</td>
+                  <td style="text-align: right; font-weight: 600;" id="u-card-rate">—</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border-color);">
                   <td style="padding: 0.6rem 0;" class="text-muted">Total Interest Paid:</td>
@@ -545,7 +545,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let currentDashGroupLoans = [];
@@ -584,7 +584,7 @@
         const emi = parseFloat(l.monthlyInstallment || 0);
         const outstanding = parseFloat(l.totalOutstanding || 0);
         const dueDate = l.nextDueDate ? Common.formatDate(l.nextDueDate) : (l.status === 'CLOSED' ? 'Completed' : '-');
-        const statusBadge = Common.getStatusBadge(l.status);
+        const statusBadge = Common.getLoanStatusBadge(Common.isCompletedLoan(l) && !l.replacementLoanId ? 'COMPLETED' : l.status);
 
         return `
           <tr>
@@ -650,7 +650,7 @@
         // Loans
         document.getElementById('u-loan-outstanding').textContent = Common.formatIndianCurrency(d.myLoanOutstanding);
         document.getElementById('u-loan-sanctioned').textContent = Common.formatIndianCurrency(d.myLoanAmount);
-        document.getElementById('u-loan-rate').textContent = (d.myInterestRate || 12) + '%';
+        document.getElementById('u-loan-rate').textContent = Common.formatMonthlyRate(d.myInterestRate);
 
         // Next Payment
         document.getElementById('u-next-payment').textContent = Common.formatIndianCurrency(d.nextPaymentAmount);
@@ -668,10 +668,10 @@
         if (d.activeLoan) {
           document.getElementById('u-card-loan-id').textContent = d.activeLoan.id;
           document.getElementById('u-card-principal').textContent = Common.formatIndianCurrency(d.activeLoan.principalAmount);
-          document.getElementById('u-card-rate').textContent = d.activeLoan.interestRate + '%';
+          document.getElementById('u-card-rate').textContent = Common.formatMonthlyLoanRate(d.activeLoan);
           document.getElementById('u-card-interest-paid').textContent = Common.formatIndianCurrency(d.activeLoan.interestPaid);
           document.getElementById('u-card-net-due').textContent = Common.formatIndianCurrency(parseFloat(d.activeLoan.outstandingPrincipal || 0) + parseFloat(d.activeLoan.outstandingInterest || 0));
-          document.getElementById('u-loan-status-badge').textContent = d.activeLoan.status;
+          document.getElementById('u-loan-status-badge').innerHTML = Common.getLoanStatusBadge(d.activeLoan.status);
         } else {
           document.getElementById('loan-card-content').innerHTML = `
             <div style="text-align: center; padding: 1.5rem 0;" class="text-muted">
@@ -682,8 +682,7 @@
               </a>
             </div>
           `;
-          document.getElementById('u-loan-status-badge').textContent = 'NIL';
-          document.getElementById('u-loan-status-badge').className = 'status-badge badge-active';
+          document.getElementById('u-loan-status-badge').textContent = '';
         }
 
         // Upcoming Month Payment Card (Requirements 36, 37, 38)
@@ -702,7 +701,7 @@
         let emiAmt = 0;
         let princAmt = 0;
         let intAmt = 0;
-        if (d.activeLoan && parseFloat(d.activeLoan.totalOutstanding || 0) > 0) {
+        if (d.loanPaymentAvailable && d.activeLoan && parseFloat(d.activeLoan.totalOutstanding || 0) > 0) {
           emiAmt = parseFloat(d.currentEmi ?? d.nextPaymentAmount ?? 0);
           intAmt = parseFloat(d.currentInterest ?? 0);
           princAmt = parseFloat(d.currentPrincipal ?? Math.max(0, emiAmt - intAmt));
@@ -731,7 +730,7 @@
           intAmt: intAmt,
           extraLoanAmt: 0,
           lateFee: lateFee,
-          activeLoanId: d.activeLoan ? d.activeLoan.id : null,
+          activeLoanId: d.loanPaymentAvailable && d.activeLoan ? d.activeLoan.id : null,
           groupName: d.groupName || 'Mahila Pragati Bachat Gat',
           regId: d.registrationId || 'BG-MH-2026-0001',
           memberName: d.memberName || 'Member',
@@ -741,7 +740,7 @@
         const nextDueDateStr = (d.nextBachatDueDate || d.nextPaymentDueDate) ? Common.formatDate(d.nextBachatDueDate || d.nextPaymentDueDate) : '—';
         document.getElementById('u-upcoming-due-date').textContent = nextDueDateStr;
 
-        const isCleared = shareAmt <= 0 && (d.bachatStarted || emiAmt <= 0);
+        const isCleared = totalDue <= 0;
         const statusBadge = document.getElementById('u-upcoming-status-badge');
         if (isCleared) {
           statusBadge.textContent = d.bachatStarted ? 'PAID' : 'NOT STARTED';
@@ -797,6 +796,8 @@
       }
 
       const extraWrap = document.getElementById('extra-loan-payment-wrap');
+      document.getElementById('extra-loan-payment').value = '0';
+      document.getElementById('modal-breakdown-extra-row').style.display = 'none';
       if (ctx.activeLoanId && ctx.emiAmt > 0) {
         extraWrap.style.display = 'block';
         document.getElementById('extra-loan-payment').value = '0';
@@ -848,7 +849,7 @@
           const methodRadio = document.querySelector('input[name="pay-method-radio"]:checked');
           const method = methodRadio ? methodRadio.value : 'UPI';
           const remarks = document.getElementById('pay-modal-remarks').value.trim();
-          const rawExtra = document.getElementById('extra-loan-payment')?.value || '';
+          const rawExtra = ctx.activeLoanId ? (document.getElementById('extra-loan-payment')?.value || '') : '';
           const extraLoanAmt = rawExtra === '' ? 0 : Number(rawExtra);
           if (!Number.isFinite(extraLoanAmt) || extraLoanAmt < 0 || (rawExtra !== '' && !/^\d+(\.\d{1,2})?$/.test(rawExtra))) {
             Common.showToast('Other must be a valid non-negative amount with at most 2 decimals.', 'danger');

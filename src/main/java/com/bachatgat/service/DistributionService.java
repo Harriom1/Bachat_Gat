@@ -5,6 +5,7 @@ import com.bachatgat.exception.InvalidFinancialOperationException;
 import com.bachatgat.exception.ResourceNotFoundException;
 import com.bachatgat.model.*;
 import com.bachatgat.repository.FirestoreDataService;
+import com.bachatgat.util.FinancialCalculator;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -69,16 +70,13 @@ public class DistributionService {
         }
 
         int count = activeMembers.size();
-        BigDecimal countBD = BigDecimal.valueOf(count);
-        BigDecimal perMember = interestAmount.divide(countBD, 2, RoundingMode.DOWN);
-        BigDecimal totalAllocated = perMember.multiply(countBD);
-        BigDecimal remainder = interestAmount.subtract(totalAllocated);
+        List<BigDecimal> shares = FinancialCalculator.splitEqually(interestAmount, count);
 
         // 3. Allocate to all active members (including the borrower)
         for (int i = 0; i < count; i++) {
             Member member = activeMembers.get(i);
             // Remainder cents allocated to first member to keep total exact to the rupee
-            BigDecimal share = (i == 0) ? perMember.add(remainder) : perMember;
+            BigDecimal share = shares.get(i);
 
             if (share.compareTo(BigDecimal.ZERO) > 0) {
                 // Update member's income balance and credit directly to total savings balance

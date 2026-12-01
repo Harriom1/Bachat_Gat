@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 
 public record GroupBusinessRulesRequest(
         @NotNull @Positive BigDecimal monthlyBachatAmount,
-        @NotNull @DecimalMin("0") @Digits(integer = 4, fraction = 2) BigDecimal defaultInterestRate,
+        BigDecimal defaultInterestRate,
         @Min(0) int gracePeriodDays,
         @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 2) BigDecimal lateFeeAmount,
         boolean allowMultipleLoans,

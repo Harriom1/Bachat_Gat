@@ -423,6 +423,15 @@
               <input type="number" id="cg-collectionDueDay" class="form-control" value="10" min="1" max="31" required>
               <small style="color: var(--text-muted); font-size: 0.75rem;">Day of month by which members must submit monthly savings.</small>
             </div>
+
+            <div class="form-group">
+              <label for="cg-monthly-interest" class="form-label required" data-i18n="monthlyLoanInterestLabel">Monthly Loan Interest Rate (% / month)</label>
+              <input type="number" id="cg-monthly-interest" class="form-control" value="1" min="0" step="0.0001" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required" for="cg-loan-penalty" data-i18n="loanOverduePenalty">Overdue EMI Penalty (₹)</label>
+              <input type="number" id="cg-loan-penalty" class="form-control" value="0" min="0" step="0.01" required>
+            </div>
           </div>
 
           <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--secondary); margin-top: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem;">
@@ -860,16 +869,9 @@
               <div class="form-group" style="flex: 1;">
                 <label class="form-label required">Monthly Interest Rate (% / month)</label>
                 <div class="input-currency-group">
-                  <input type="number" id="edit-monthly-interest-rate" class="form-control" step="0.05" min="0.1" max="15" placeholder="e.g. 2.0" oninput="syncInterestRateFromMonthly()">
+                  <input type="number" id="edit-monthly-interest-rate" class="form-control" readonly>
                 </div>
-                <div class="form-help">e.g. 2% / month (२ रुपये शेकडा)</div>
-              </div>
-              <div class="form-group" style="flex: 1;">
-                <label class="form-label required">Annual Interest Rate (% p.a.)</label>
-                <div class="input-currency-group">
-                  <input type="number" id="edit-interest-rate" class="form-control" required step="0.25" min="1" max="60" placeholder="e.g. 24.0" oninput="syncInterestRateFromAnnual()">
-                </div>
-                <div class="form-help">Annual equivalent percentage</div>
+                <div class="form-help">Set future rates in Master Data.</div>
               </div>
             </div>
 
@@ -905,7 +907,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label" for="edit-loan-penalty">Overdue EMI Penalty (₹)</label>
-                <input type="number" id="edit-loan-penalty" class="form-control" min="0" step="0.01" required>
+                <input type="number" id="edit-loan-penalty" class="form-control" readonly><div class="form-help" data-i18n="loanPenaltyFutureHelp">Set future EMI penalties in Master Data.</div>
               </div>
             </div>
 
@@ -1019,7 +1021,7 @@
 
   <script src="/assets/perf-v2/js/api.js?v=loan-terms-20261123"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/bank-directory.js"></script>
   <script>
@@ -1192,7 +1194,6 @@
 
       tbody.innerHTML = loans.map(l => {
         const principal = parseFloat(l.principalAmount || 0);
-        const rate = parseFloat(l.interestRate || 12.0);
         const emi = parseFloat(l.monthlyInstallment || 0);
         const repaid = parseFloat(l.totalPaid || 0);
         const outstanding = parseFloat(l.totalOutstanding || 0);
@@ -1203,7 +1204,7 @@
           <tr>
             <td><strong>${escapeHtml(l.memberName || '-')}</strong></td>
             <td class="table-currency" style="font-weight: 600;">${Common.formatIndianCurrency(principal)}</td>
-            <td class="table-currency">${rate.toFixed(1)}% p.a.</td>
+            <td class="table-currency">${Common.formatMonthlyLoanRate(l)}</td>
             <td class="table-currency" style="font-weight: 700; color: var(--info);">${Common.formatIndianCurrency(emi)}</td>
             <td class="table-currency" style="color: var(--success);">${Common.formatIndianCurrency(repaid)}</td>
             <td class="table-currency" style="font-weight: 700; color: ${outstanding > 0 ? 'var(--danger)' : 'var(--text-muted)'};">${Common.formatIndianCurrency(outstanding)}</td>
@@ -1492,6 +1493,8 @@
         formationDate: document.getElementById('cg-formationDate').value,
         initialContributionAmount: Number(document.getElementById('cg-initial-contribution').value || 0),
         collectionDueDay: parseInt(document.getElementById('cg-collectionDueDay').value) || 10,
+        monthlyLoanInterestRate: document.getElementById('cg-monthly-interest').valueAsNumber,
+        loanLatePenalty: document.getElementById('cg-loan-penalty').valueAsNumber,
         president: document.getElementById('cg-president').value.trim(),
         presidentNameMr: (document.getElementById('cg-presidentNameMr') ? document.getElementById('cg-presidentNameMr').value.trim() : ''),
         presidentNameHi: (document.getElementById('cg-presidentNameHi') ? document.getElementById('cg-presidentNameHi').value.trim() : ''),
@@ -1755,20 +1758,6 @@
     }
 
     // Modal 3: Edit Group Logic
-    function syncInterestRateFromMonthly() {
-      const m = parseFloat(document.getElementById('edit-monthly-interest-rate').value);
-      if (!isNaN(m)) {
-        document.getElementById('edit-interest-rate').value = (m * 12).toFixed(2).replace(/\.00$/, '');
-      }
-    }
-
-    function syncInterestRateFromAnnual() {
-      const a = parseFloat(document.getElementById('edit-interest-rate').value);
-      if (!isNaN(a)) {
-        document.getElementById('edit-monthly-interest-rate').value = (a / 12).toFixed(2).replace(/\.00$/, '');
-      }
-    }
-
     async function openEditModal() {
       if (!currentGroup) return;
       document.getElementById('edit-name').value = currentGroup.groupName || currentGroup.name || '';
@@ -1789,7 +1778,7 @@
       }
 
       // Prefill Interest Rate & Lending Rules
-      let annualRate = currentGroup.defaultInterestRate != null ? currentGroup.defaultInterestRate : 12;
+      let monthlyRate = currentGroup.monthlyLoanInterestRate ?? (Number(currentGroup.defaultInterestRate ?? 12) / 12);
       let interestType = currentGroup.loanInterestType || 'REDUCING_BALANCE';
       let maxLoan = currentGroup.maxLoanAmount ?? 500000;
       let lateFee = currentGroup.lateFeeAmount != null ? currentGroup.lateFeeAmount : 100;
@@ -1803,7 +1792,7 @@
         const md = await api.getMasterData(currentGroup.id, true);
         if (md) {
           if (md.collectionDueDay != null) document.getElementById('edit-collection-due-day').value = md.collectionDueDay;
-          if (md.loanInterestRate != null) annualRate = md.loanInterestRate;
+          monthlyRate = md.monthlyLoanInterestRate ?? (md.loanInterestRate == null ? monthlyRate : Number(md.loanInterestRate) / 12);
           if (md.loanInterestType) interestType = md.loanInterestType;
           if (md.maxLoanAmount != null) maxLoan = md.maxLoanAmount;
           if (md.latePaymentFee != null) lateFee = md.latePaymentFee;
@@ -1819,8 +1808,7 @@
         if (el) el.value = val;
       };
 
-      setVal('edit-interest-rate', annualRate);
-      setVal('edit-monthly-interest-rate', (annualRate / 12).toFixed(2).replace(/\.00$/, ''));
+      setVal('edit-monthly-interest-rate', Math.round(monthlyRate * 10000) / 10000);
       setVal('edit-interest-type', interestType);
       setVal('edit-max-loan', maxLoan);
       setVal('edit-loan-due-day', currentGroup.loanDueDay ?? 10);
@@ -1853,7 +1841,6 @@
     async function handleUpdateGroup(e) {
       e.preventDefault();
       const groupId = (currentGroup && currentGroup.id) ? currentGroup.id : (Common.getSelectedGroupId() || 'bg-001');
-      const annualRate = parseFloat(document.getElementById('edit-interest-rate')?.value);
       const interestType = document.getElementById('edit-interest-type')?.value || 'REDUCING_BALANCE';
       const limitInput = document.getElementById('edit-max-loan-per-member');
       if (!limitInput.reportValidity()) return;
@@ -1871,11 +1858,9 @@
       const updatedData = {
         groupName: document.getElementById('edit-name').value,
         monthlyBachatAmount: parseFloat(document.getElementById('edit-monthly-share').value),
-        defaultInterestRate: isNaN(annualRate) ? 12 : annualRate,
         loanInterestType: interestType,
         maxLoanAmount: maxLoan,
         loanDueDay: document.getElementById('edit-loan-due-day').valueAsNumber,
-        loanLatePenalty: document.getElementById('edit-loan-penalty').valueAsNumber,
         lateFeeAmount: isNaN(lateFee) ? 100 : lateFee,
         bachatGatRegNumber: document.getElementById('edit-gov-reg').value,
         collectionDueDay: collectionDueDay,
@@ -1911,7 +1896,7 @@
 
       try {
         const res = await api.updateGroup(groupId, updatedData);
-        Common.showToast(`Group settings updated successfully! Due Date: ${collectionDueDay}th of month. Loan Interest: ${updatedData.defaultInterestRate}% p.a.`, 'success');
+        Common.showToast(`Group settings updated successfully! Due Date: ${collectionDueDay}th of month.`, 'success');
         closeEditModal();
         await switchGroup(groupId);
       } catch (err) {

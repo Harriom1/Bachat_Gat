@@ -24,6 +24,7 @@ public class GroupMasterData {
     private int defaultLoanDurationMonths = 12;
     private BigDecimal maxLoanAmount = Group.DEFAULT_LOAN_LIMIT;
     private BigDecimal latePaymentFee = BigDecimal.valueOf(100);
+    private BigDecimal loanLatePenalty;
     private int collectionDueDay = 10; // 10th of every month
     private int gracePeriodDays = 5;
 
@@ -92,6 +93,11 @@ public class GroupMasterData {
     public void setMonthlyShareAmount(BigDecimal monthlyShareAmount) { this.monthlyBachatAmount = monthlyShareAmount; }
     public BigDecimal getDefaultLoanEmiAmount() { return defaultLoanEmiAmount; }
     public void setDefaultLoanEmiAmount(BigDecimal defaultLoanEmiAmount) { this.defaultLoanEmiAmount = defaultLoanEmiAmount; }
+    private BigDecimal monthlyLoanInterestRate;
+
+    public BigDecimal getMonthlyLoanInterestRate() { return monthlyLoanInterestRate; }
+    public void setMonthlyLoanInterestRate(BigDecimal rate) { monthlyLoanInterestRate = rate; }
+
     public BigDecimal getLoanInterestRate() { return loanInterestRate; }
     public void setLoanInterestRate(BigDecimal loanInterestRate) { this.loanInterestRate = loanInterestRate; }
     public String getLoanInterestType() { return loanInterestType; }
@@ -100,6 +106,9 @@ public class GroupMasterData {
     public void setDefaultLoanDurationMonths(int defaultLoanDurationMonths) { this.defaultLoanDurationMonths = defaultLoanDurationMonths; }
     public BigDecimal getMaxLoanAmount() { return maxLoanAmount; }
     public void setMaxLoanAmount(BigDecimal maxLoanAmount) { this.maxLoanAmount = maxLoanAmount; }
+    public BigDecimal getLoanLatePenalty() { return loanLatePenalty; }
+    public void setLoanLatePenalty(BigDecimal value) { loanLatePenalty = value; }
+
     public BigDecimal getLatePaymentFee() { return latePaymentFee; }
     public void setLatePaymentFee(BigDecimal latePaymentFee) { this.latePaymentFee = latePaymentFee; }
     public int getCollectionDueDay() { return collectionDueDay; }

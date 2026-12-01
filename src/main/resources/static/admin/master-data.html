@@ -57,7 +57,6 @@
           <div class="group-selector-wrap">
             <i class="bi bi-building-check" style="color: var(--primary);"></i>
             <select id="active-group-select" class="group-select">
-              <option value="bg-001">Mahila Pragati Bachat Gat (BG-MH-2026-0001)</option>
             </select>
           </div>
         </div>
@@ -85,7 +84,7 @@
           </div>
           <div style="display: flex; gap: 0.5rem; align-items: center;">
             <span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #2563eb; font-weight: 600; font-size: 0.9rem; padding: 0.5rem 0.85rem;">
-              <span data-i18n="activeVersion">Active Version</span>: <strong id="lbl-active-version">v1</strong>
+              <span data-i18n="latestVersion">Latest Version</span>: <strong id="lbl-active-version">v1</strong>
             </span>
           </div>
         </div>
@@ -124,20 +123,13 @@
 
             <div class="form-grid mb-3">
               <div class="form-group">
-                <label class="form-label required" data-i18n="monthlyLoanInterestLabel">Monthly Loan Interest Rate (% / month)</label>
+                <label for="md-monthly-interest-rate" class="form-label required" data-i18n="monthlyLoanInterestLabel">Monthly Loan Interest Rate (% / month)</label>
                 <div class="input-currency-group">
-                  <input type="number" id="md-monthly-interest-rate" class="form-control" min="0.1" max="15" step="0.05" placeholder="e.g. 2.0" oninput="syncMdInterestFromMonthly()">
+                  <input type="number" id="md-monthly-interest-rate" class="form-control" min="0" step="0.0001" required>
                 </div>
                 <div class="form-help" data-i18n="monthlyLoanInterestHelp">e.g. 2% / month (२ रुपये शेकडा)</div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label required" data-i18n="annualLoanInterestLabel">Annual Loan Interest Rate (% p.a.)</label>
-                <div class="input-currency-group">
-                  <input type="number" id="md-interest-rate" class="form-control" min="1" max="60" step="0.25" required placeholder="e.g. 24.0" oninput="syncMdInterestFromAnnual()">
-                </div>
-                <div class="form-help" data-i18n="annualLoanInterestHelp">Standard reducing-balance annual interest rate.</div>
-              </div>
             </div>
 
             <div class="form-grid mb-3">
@@ -173,6 +165,12 @@
                   <input type="number" id="md-late-fee" class="form-control" min="0" step="10" required>
                 </div>
                 <div class="form-help" data-i18n="latePaymentFeeHelp">Penalty levied per delayed installment.</div>
+              </div>
+
+              <div class="form-group">
+                <label for="md-loan-penalty" class="form-label required" data-i18n="loanOverduePenalty">Overdue EMI Penalty (₹)</label>
+                <input type="number" id="md-loan-penalty" class="form-control" min="0" step="0.01" required>
+                <div class="form-help" data-i18n="loanPenaltyDueMonthHelp">Charged once per overdue EMI. Changes apply to installments due from the selected future month.</div>
               </div>
 
               <div class="form-group">
@@ -259,13 +257,14 @@
                   <th style="text-align: right;">Interest Rate</th>
                   <th>Due Day / Grace</th>
                   <th style="text-align: right;">Late Fee</th>
+                  <th data-i18n="loanOverduePenalty">Overdue EMI Penalty (₹)</th>
                   <th>Status</th>
                   <th>Updated By</th>
                 </tr>
               </thead>
               <tbody id="version-history-tbody">
                 <tr>
-                  <td colspan="11" class="text-center py-4 text-muted">Loading version history...</td>
+                  <td colspan="12" class="text-center py-4 text-muted">Loading version history...</td>
                 </tr>
               </tbody>
             </table>
@@ -288,32 +287,30 @@
       await loadMasterData();
       await loadVersionHistory();
 
+      window.addEventListener('groupChanged', () => location.reload());
       document.getElementById('form-master-data').addEventListener('submit', handleSaveMasterData);
     });
 
+    function groupBusinessDate() {
+      const parts = new Intl.DateTimeFormat('en', {timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'})
+        .formatToParts(new Date());
+      return ['year', 'month', 'day'].map(part => parts.find(value => value.type === part).value).join('-');
+    }
+
     function nextMonthStart() {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() + 1);
+      const d = new Date(groupBusinessDate() + 'T00:00:00Z');
+      d.setUTCDate(1);
+      d.setUTCMonth(d.getUTCMonth() + 1);
       return d.toISOString().slice(0, 10);
     }
 
-    function syncMdInterestFromMonthly() {
-      const m = parseFloat(document.getElementById('md-monthly-interest-rate').value);
-      if (!isNaN(m)) {
-        document.getElementById('md-interest-rate').value = (m * 12).toFixed(2).replace(/\.00$/, '');
-      }
-    }
-
-    function syncMdInterestFromAnnual() {
-      const a = parseFloat(document.getElementById('md-interest-rate').value);
-      if (!isNaN(a)) {
-        document.getElementById('md-monthly-interest-rate').value = (a / 12).toFixed(2).replace(/\.00$/, '');
-      }
+    function monthlyPolicyRate(policy) {
+      const rate = policy.monthlyLoanInterestRate ?? (Number(policy.loanInterestRate ?? 12) / 12);
+      return Math.round(rate * 10000) / 10000;
     }
 
     async function loadMasterData() {
-      const groupId = document.getElementById('active-group-select').value || 'bg-001';
+      const groupId = Common.getSelectedGroupId() || 'bg-001';
       try {
         const md = await api.getMasterData(groupId);
         if (!md) return;
@@ -326,18 +323,19 @@
         document.getElementById('lbl-active-version').textContent = `v${md.version || 1}`;
         document.getElementById('md-share-amount').value = md.monthlyBachatAmount || 5000;
         document.getElementById('md-loan-emi').value = md.defaultLoanEmiAmount || 4100;
-        const rate = md.loanInterestRate != null ? md.loanInterestRate : 12;
-        document.getElementById('md-interest-rate').value = rate;
-        document.getElementById('md-monthly-interest-rate').value = (rate / 12).toFixed(2).replace(/\.00$/, '');
+        const monthlyRate = monthlyPolicyRate(md);
+        document.getElementById('md-monthly-interest-rate').value = monthlyRate;
+        masterDataBaseline.monthlyRate = monthlyRate;
         document.getElementById('md-interest-type').value = md.loanInterestType || 'REDUCING_BALANCE';
         document.getElementById('md-due-day').value = md.collectionDueDay || 10;
         document.getElementById('md-grace-period').value = md.gracePeriodDays || 5;
-        document.getElementById('md-late-fee').value = md.latePaymentFee || 100;
+        document.getElementById('md-late-fee').value = md.latePaymentFee ?? 100;
+        document.getElementById('md-loan-penalty').value = md.loanLatePenalty ?? (await api.getGroupById(groupId)).loanLatePenalty ?? 0;
         document.getElementById('md-max-loan').value = md.maxLoanAmount ?? 500000;
         document.getElementById('md-max-member-loan').value = md.maxLoanAmountPerMember ?? 500000;
         document.getElementById('md-loan-duration').value = md.defaultLoanDurationMonths || 12;
         document.getElementById('md-financial-year').value = md.financialYear || '2026-2027';
-        document.getElementById('md-effective-from').value = md.effectiveFrom && md.effectiveFrom > new Date().toISOString().slice(0, 10)
+        document.getElementById('md-effective-from').value = md.effectiveFrom && md.effectiveFrom > groupBusinessDate()
           ? md.effectiveFrom : nextMonthStart();
       } catch (err) {
         Common.showToast('Failed to load group master data: ' + err.message, 'danger');
@@ -345,28 +343,30 @@
     }
 
     async function loadVersionHistory() {
-      const groupId = document.getElementById('active-group-select').value || 'bg-001';
+      const groupId = Common.getSelectedGroupId() || 'bg-001';
       try {
         const history = await api.getMasterDataHistory(groupId);
         const tbody = document.getElementById('version-history-tbody');
         if (!history || history.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="11" class="text-center py-4 text-muted">No version history records found.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="12" class="text-center py-4 text-muted">No version history records found.</td></tr>`;
           return;
         }
 
+        const today = groupBusinessDate();
         tbody.innerHTML = history.map(h => `
           <tr>
             <td><strong style="color: var(--primary);">v${h.version}</strong></td>
             <td>${Common.formatDate(h.effectiveFrom)}</td>
-            <td>${h.effectiveTo ? Common.formatDate(h.effectiveTo) : `<span class="text-success font-weight-bold">${window.i18n ? window.i18n.t('current', 'Current') : 'Current'}</span>`}</td>
+            <td>${h.effectiveTo ? Common.formatDate(h.effectiveTo) : '—'}</td>
             <td style="text-align: right; font-weight: 600;">${Common.formatIndianCurrency(h.monthlyBachatAmount)}</td>
             <td style="text-align: right;">${Common.formatIndianCurrency(h.maxLoanAmountPerMember || h.maxLoanAmount)}</td>
             <td style="text-align: right;">${Common.formatIndianCurrency(h.defaultLoanEmiAmount)}</td>
-            <td style="text-align: right;">${h.loanInterestRate}% (${h.loanInterestType || 'REDUCING'})</td>
+            <td style="text-align: right;">${monthlyPolicyRate(h)}% / month (${h.loanInterestType || 'REDUCING'})</td>
             <td>${h.collectionDueDay}th (+${h.gracePeriodDays}d)</td>
             <td style="text-align: right; color: var(--danger);">${Common.formatIndianCurrency(h.latePaymentFee)}</td>
+            <td style="text-align: right;">${h.loanLatePenalty == null ? "—" : Common.formatIndianCurrency(h.loanLatePenalty)}</td>
             <td>
-              ${h.active ? `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 600;">${window.i18n ? window.i18n.t('active', 'ACTIVE') : 'ACTIVE'}</span>` : `<span class="badge" style="background: var(--bg-main); color: var(--text-muted);">${window.i18n ? window.i18n.t('archived', 'ARCHIVED') : 'ARCHIVED'}</span>`}
+              ${h.effectiveFrom > today ? `<span class="badge">${window.i18n ? window.i18n.t('scheduledVersion', 'Scheduled') : 'Scheduled'}</span>` : (!h.effectiveTo || h.effectiveTo >= today) ? `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 600;">${window.i18n ? window.i18n.t('active', 'ACTIVE') : 'ACTIVE'}</span>` : `<span class="badge" style="background: var(--bg-main); color: var(--text-muted);">${window.i18n ? window.i18n.t('archived', 'ARCHIVED') : 'ARCHIVED'}</span>`}
             </td>
             <td><small>${escapeHtml(h.createdBy || 'ADMIN')}</small></td>
           </tr>
@@ -378,19 +378,21 @@
 
     async function handleSaveMasterData(e) {
       e.preventDefault();
-      const groupId = document.getElementById('active-group-select').value || 'bg-001';
+      const groupId = Common.getSelectedGroupId() || 'bg-001';
       const btn = document.getElementById('btn-save-master-data');
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Publishing...';
 
+      const monthlyRate = document.getElementById('md-monthly-interest-rate').valueAsNumber;
       const payload = {
+        ...(monthlyRate !== masterDataBaseline?.monthlyRate && {monthlyLoanInterestRate: monthlyRate}),
         monthlyBachatAmount: parseFloat(document.getElementById('md-share-amount').value),
         defaultLoanEmi: parseFloat(document.getElementById('md-loan-emi').value),
-        loanInterestRate: parseFloat(document.getElementById('md-interest-rate').value),
         loanInterestType: document.getElementById('md-interest-type').value,
         collectionDueDay: parseInt(document.getElementById('md-due-day').value),
         gracePeriodDays: parseInt(document.getElementById('md-grace-period').value),
         latePaymentFee: parseFloat(document.getElementById('md-late-fee').value),
+        loanLatePenalty: document.getElementById('md-loan-penalty').valueAsNumber,
         latePaymentType: 'FIXED',
         maxLoanAmount: parseFloat(document.getElementById('md-max-loan').value),
         maxLoanAmountPerMember: parseFloat(document.getElementById('md-max-member-loan').value),

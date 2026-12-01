@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css?v=loan-status-1">
   <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
@@ -390,126 +390,10 @@
     </div>
   </div>
 
-  <!-- Loan Sanction & Manual Interest Rate Customization Modal -->
-  <div id="sanction-modal" class="modal-overlay">
-    <div class="modal-content-custom" style="max-width: 650px;">
-      <div class="modal-header-custom">
-        <h3 class="modal-title-custom"><i class="bi bi-shield-check text-success me-2"></i> Sanction & Configure Loan</h3>
-        <button type="button" class="modal-close-btn" id="btn-close-sanction-modal" onclick="Common.closeModal('sanction-modal')">&times;</button>
-      </div>
-      <form id="sanction-form">
-        <div class="modal-body-custom">
-          <input type="hidden" id="sanc-appId">
-
-          <!-- Member Request Summary -->
-          <div style="background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.15); border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-              <div>
-                <strong id="sanc-memberName" style="font-size: 1rem; color: var(--text-main);">-</strong>
-                <span class="text-muted" style="font-size: 0.8rem;" id="sanc-memberId">(-)</span>
-              </div>
-              <div style="text-align: right;">
-                <span class="text-muted" style="font-size: 0.75rem;">Requested:</span>
-                <span style="font-weight: 700; color: var(--primary); font-size: 1.05rem;" id="sanc-requestedAmount">₹0</span>
-              </div>
-            </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 1rem;">
-              <span><strong>Purpose:</strong> <span id="sanc-purpose">-</span></span>
-              <span><strong>Requested Tenure:</strong> <span id="sanc-prefDuration">-</span> Months</span>
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label required">Approved Sanction Amount (₹)</label>
-              <div class="input-currency-group">
-                <span class="currency-prefix">₹</span>
-                <input type="number" id="sanc-approvedAmount" class="form-control" required min="1000" step="500" oninput="recalculateSancEMI()">
-              </div>
-              <div class="form-help">Committee approved principal amount.</div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label required">Approved Tenure (Months)</label>
-              <input type="number" id="sanc-durationMonths" class="form-control" required min="1" max="60" value="12" oninput="recalculateSancEMI()">
-              <div class="form-help">Repayment duration in installments.</div>
-            </div>
-          </div>
-
-          <!-- Manual Interest Rate Customization -->
-          <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
-            <div style="font-weight: 700; color: var(--primary); font-size: 0.9rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-              <i class="bi bi-percent"></i> Loan Interest Rate Configuration (व्याज दर बदलण्याची सोय)
-            </div>
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label required">Monthly Interest Rate (% / month)</label>
-                <div class="input-currency-group">
-                  <input type="number" id="sanc-monthlyRate" class="form-control" min="0.1" max="15" step="0.05" placeholder="e.g. 2.0" oninput="syncSancFromMonthly()">
-                </div>
-                <div class="form-help">e.g. 2% / month (२ रुपये शेकडा)</div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label required">Annual Interest Rate (% p.a.)</label>
-                <div class="input-currency-group">
-                  <input type="number" id="sanc-annualRate" class="form-control" required min="1" max="60" step="0.25" placeholder="e.g. 24.0" oninput="syncSancFromAnnual()">
-                </div>
-                <div class="form-help">Annual percentage rate</div>
-              </div>
-            </div>
-
-            <div class="form-group" style="margin-top: 0.5rem;">
-              <label class="form-label required">Interest Calculation Method</label>
-              <select id="sanc-interestType" class="form-select" onchange="recalculateSancEMI()">
-                <option value="REDUCING">Reducing Balance (घटती शिल्लक - Standard)</option>
-                <option value="FLAT">Flat Interest (स्थिर व्याज)</option>
-              </select>
-            </div>
-
-            <!-- Dynamic Live EMI Preview -->
-            <div style="margin-top: 0.75rem; padding: 0.65rem 0.85rem; background: #fff; border: 1px dashed var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
-              <div>
-                <span class="text-muted">Estimated EMI:</span>
-                <strong style="color: var(--primary); font-size: 1rem;" id="sanc-preview-emi">₹0/mo</strong>
-              </div>
-              <div>
-                <span class="text-muted">Total Interest:</span>
-                <strong style="color: #d97706; font-size: 1rem;" id="sanc-preview-interest">₹0</strong>
-              </div>
-              <div>
-                <span class="text-muted">Total Payable:</span>
-                <strong style="color: var(--text-main); font-size: 1rem;" id="sanc-preview-total">₹0</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Admin Approval Notes / Meeting Reference</label>
-            <input type="text" id="sanc-notes" class="form-control" placeholder="e.g. Approved in Monthly Meeting #12 on 1st March">
-          </div>
-
-          <div class="form-group" style="margin-bottom: 0;">
-            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; font-weight: 600;">
-              <input type="checkbox" id="sanc-disburseImmediately" checked style="width: 18px; height: 18px;">
-              <span>Disburse funds immediately to member's account</span>
-            </label>
-            <div class="form-help" style="margin-left: 1.6rem;">If unchecked, loan will remain in APPROVED status until disbursement is executed separately.</div>
-          </div>
-        </div>
-        <div class="modal-footer-custom">
-          <button type="button" class="btn-outline-custom" id="btn-cancel-sanction">Cancel</button>
-          <button type="submit" class="btn-primary-custom" id="btn-submit-sanction">
-            <i class="bi bi-check-circle-fill"></i> Confirm Sanction & Disburse
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let groupLoans = [];
@@ -608,42 +492,6 @@
       const schedModal = document.getElementById('schedule-modal');
       document.getElementById('btn-close-schedule-modal').addEventListener('click', () => Common.closeModal('schedule-modal'));
 
-      // Sanction modal close
-      const sancModal = document.getElementById('sanction-modal');
-      document.getElementById('btn-close-sanction-modal').addEventListener('click', () => Common.closeModal('sanction-modal'));
-      document.getElementById('btn-cancel-sanction').addEventListener('click', () => Common.closeModal('sanction-modal'));
-
-      // Sanction Form Submit
-      document.getElementById('sanction-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const appId = document.getElementById('sanc-appId').value;
-        const btn = document.getElementById('btn-submit-sanction');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
-
-        const payload = {
-          approvedAmount: Number(document.getElementById('sanc-approvedAmount').value),
-          interestRate: Number(document.getElementById('sanc-annualRate').value),
-          durationMonths: Number(document.getElementById('sanc-durationMonths').value),
-          interestType: document.getElementById('sanc-interestType').value,
-          disburseImmediately: document.getElementById('sanc-disburseImmediately').checked,
-          adminNotes: document.getElementById('sanc-notes').value.trim() || 'Approved by administrative committee'
-        };
-
-        try {
-          const res = await api.approveLoanApplication(appId, payload);
-          Common.showToast(`Loan sanctioned successfully! Interest Rate: ${payload.interestRate}% p.a. (${(payload.interestRate/12).toFixed(1)}%/mo)`, 'success');
-          sancModal.classList.remove('active');
-          await loadLoanApprovals(currentGroupId);
-          if (currentTab === 'ALL') await loadLoans(currentGroupId);
-        } catch (err) {
-          Common.showToast(err.message, 'danger');
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Confirm Sanction & Disburse';
-        }
-      });
-
       // Repayment Form Submit
       document.getElementById('repay-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -732,22 +580,22 @@
       }
 
       tbody.innerHTML = loans.map(l => `
-        <tr>
+        <tr class="${Common.isCompletedLoan(l) ? 'loan-completed-row' : ''}">
           <td><a href="/admin/loan-details.html?loanId=${l.id}" title="View Loan Details" style="font-weight: 700; color: var(--primary); text-decoration: underline;"><code style="color: inherit;">${l.loanId}</code></a></td>
           <td>
             <strong>${l.memberName}</strong>
           </td>
           <td class="table-currency">${Common.formatINR(l.principalAmount)}</td>
-          <td>${l.interestRate}%</td>
+          <td>${Common.formatMonthlyLoanRate(l)}</td>
           <td class="table-currency">${Common.formatINR(l.totalPayable)}</td>
           <td class="table-currency text-success">
             ${Common.formatINR(l.totalPaid)}
             <div style="font-size: 0.7rem; color: var(--text-muted);">Prin: ${Common.formatINR(l.principalPaid)} | Int: ${Common.formatINR(l.interestPaid)}</div>
           </td>
-          <td class="table-currency text-danger font-weight-bold" style="font-size: 0.95rem;">${Common.formatINR(l.totalOutstanding)}</td>
+          <td class="table-currency ${Common.isCompletedLoan(l) ? 'text-success' : 'text-danger'} font-weight-bold" style="font-size: 0.95rem;">${Common.formatINR(l.totalOutstanding)}</td>
           <td class="table-currency" style="color: var(--primary); font-weight: 600;">${Common.formatINR(l.monthlyInstallment)}</td>
-          <td>${Common.formatDate(l.nextDueDate)}</td>
-          <td>${Common.getStatusBadge(l.status)}</td>
+          <td>${Common.isCompletedLoan(l) ? "—" : Common.formatDate(l.nextDueDate)}</td>
+          <td>${Common.getLoanStatusBadge(Common.isCompletedLoan(l) && !l.replacementLoanId ? "COMPLETED" : l.status)}</td>
         </tr>
       `).join('');
     }
@@ -820,7 +668,7 @@
             <td class="table-currency">${Common.formatINR(s.totalDue)}</td>
             <td class="table-currency text-success">${Common.formatINR(s.paidAmount)}</td>
             <td class="table-currency">${Common.formatINR(s.outstandingAmount)}</td>
-            <td>${Common.getStatusBadge(s.status)}</td>
+            <td>${Common.getLoanStatusBadge(s.status)}</td>
           </tr>
         `).join('');
       } catch (err) {
@@ -856,7 +704,7 @@
             </td>
             <td><a href="/admin/loan-details.html?loanId=${encodeURIComponent(item.id)}" style="color: var(--primary); text-decoration: underline;"><code>${Common.escapeHtml(item.loanId)}</code></a></td>
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(item.loanAmount)}</td>
-            <td style="text-align: right;">${item.interestRate}% / ${item.durationMonths || 12}M</td>
+            <td style="text-align: right;">${Common.formatMonthlyLoanRate(item)} / ${item.durationMonths || 12}M</td>
             <td style="text-align: right; font-weight: 600; color: var(--primary);">${Common.formatINR(item.emi)}</td>
             <td style="text-align: right; color: var(--success);">${Common.formatINR(item.principalComponent)}</td>
             <td style="text-align: right; color: #d97706;">${Common.formatINR(item.interestComponent)}</td>
@@ -864,7 +712,7 @@
             <td style="text-align: right; font-weight: 700;">${Common.formatINR(item.totalDue)}</td>
             <td style="text-align: right; color: var(--success); font-weight: 600;">${Common.formatINR(item.paidAmount || 0)}</td>
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(item.remainingPrincipal)}</td>
-            <td>${Common.getStatusBadge(item.status)}</td>
+            <td>${Common.getLoanStatusBadge(item.status)}</td>
             <td>
               ${item.repayable && !['PAID', 'SETTLED'].includes(item.status) ? `
                 <button type="button" class="btn-primary-custom" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" data-repay-index="${index}">
@@ -938,113 +786,9 @@
       }
     }
 
-    function syncSancFromMonthly() {
-      const m = parseFloat(document.getElementById('sanc-monthlyRate').value);
-      if (!isNaN(m)) {
-        document.getElementById('sanc-annualRate').value = (m * 12).toFixed(2).replace(/\.00$/, '');
-        recalculateSancEMI();
-      }
-    }
-
-    function syncSancFromAnnual() {
-      const a = parseFloat(document.getElementById('sanc-annualRate').value);
-      if (!isNaN(a)) {
-        document.getElementById('sanc-monthlyRate').value = (a / 12).toFixed(2).replace(/\.00$/, '');
-        recalculateSancEMI();
-      }
-    }
-
-    function recalculateSancEMI() {
-      const P = parseFloat(document.getElementById('sanc-approvedAmount').value || 0);
-      const annualRate = parseFloat(document.getElementById('sanc-annualRate').value || 0);
-      const months = parseInt(document.getElementById('sanc-durationMonths').value || 1, 10);
-      const type = document.getElementById('sanc-interestType').value;
-
-      const emiEl = document.getElementById('sanc-preview-emi');
-      const intEl = document.getElementById('sanc-preview-interest');
-      const totEl = document.getElementById('sanc-preview-total');
-
-      if (P <= 0 || months <= 0) {
-        emiEl.textContent = '₹0/mo';
-        intEl.textContent = '₹0';
-        totEl.textContent = '₹0';
-        return;
-      }
-
-      if (type === 'FLAT') {
-        const totalInt = Math.round(P * (annualRate / 100) * (months / 12));
-        const totalPayable = P + totalInt;
-        const emi = Math.round(totalPayable / months);
-        emiEl.textContent = Common.formatINR(emi) + '/mo';
-        intEl.textContent = Common.formatINR(totalInt);
-        totEl.textContent = Common.formatINR(totalPayable);
-      } else {
-        const r = annualRate / 12 / 100;
-        const round2 = value => Math.round((value + Number.EPSILON) * 100) / 100;
-        let emi = r > 0
-          ? (P * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1)
-          : P / months;
-        emi = Math.round(emi);
-        let opening = round2(P);
-        let totalInt = 0;
-        let totalPayable = 0;
-        for (let i = 1; i <= months; i++) {
-          let interest = round2(opening * r);
-          const due = i === months ? Math.round(opening + interest) : emi;
-          if (i === months) interest = round2(due - opening);
-          totalInt = round2(totalInt + interest);
-          totalPayable = round2(totalPayable + due);
-          opening = round2(Math.max(0, opening - round2(due - interest)));
-        }
-        emiEl.textContent = Common.formatINR(emi) + '/mo';
-        intEl.textContent = Common.formatINR(totalInt);
-        totEl.textContent = Common.formatINR(totalPayable);
-      }
-    }
-
-    async function approveLoanAction(appId, disburseImmediately) {
-      let app = currentGroupApplications.find(x => x.id === appId);
-      if (!app) {
-        try {
-          app = await api.getLoanApplicationById(appId);
-        } catch (e) {
-          console.warn('Could not fetch app by ID:', e);
-        }
-      }
-      if (!app) {
-        Common.showToast('Could not load loan application details', 'danger');
-        return;
-      }
-
-      document.getElementById('sanc-appId').value = app.id;
-      document.getElementById('sanc-memberName').textContent = app.memberName;
-      document.getElementById('sanc-memberId').textContent = `(${app.memberId})`;
-      document.getElementById('sanc-requestedAmount').textContent = Common.formatINR(app.requestedAmount);
-      document.getElementById('sanc-purpose').textContent = app.purpose || 'General Need';
-      document.getElementById('sanc-prefDuration').textContent = app.durationMonths || app.preferredDurationMonths || 12;
-
-      document.getElementById('sanc-approvedAmount').value = app.requestedAmount;
-      document.getElementById('sanc-durationMonths').value = app.durationMonths || app.preferredDurationMonths || 12;
-      document.getElementById('sanc-disburseImmediately').checked = Boolean(disburseImmediately);
-
-      // Fetch group's active master data to prefill the interest rate
-      const groupId = document.getElementById('active-group-select').value || 'bg-001';
-      let defaultRate = 12.0;
-      let defaultType = 'REDUCING';
-      try {
-        const md = await api.getMasterData(groupId);
-        if (md) {
-          if (md.loanInterestRate != null) defaultRate = md.loanInterestRate;
-          if (md.loanInterestType) defaultType = md.loanInterestType.includes('FLAT') ? 'FLAT' : 'REDUCING';
-        }
-      } catch (e) {}
-
-      document.getElementById('sanc-annualRate').value = defaultRate;
-      document.getElementById('sanc-monthlyRate').value = (defaultRate / 12).toFixed(2).replace(/\.00$/, '');
-      document.getElementById('sanc-interestType').value = defaultType;
-
-      recalculateSancEMI();
-      document.getElementById('sanction-modal').classList.add('active');
+    function approveLoanAction(appId, disburseImmediately) {
+      const params = new URLSearchParams({review: appId, disburse: disburseImmediately ? '1' : '0'});
+      location.href = '/admin/loan-applications.html?' + params;
     }
 
     async function rejectLoanAction(appId) {

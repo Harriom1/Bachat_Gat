@@ -242,6 +242,15 @@
               <label class="form-label" for="inp-due-day">Collection Due Day (1–31)</label>
               <input type="number" id="inp-due-day" class="form-control" value="10" min="1" max="31">
             </div>
+
+            <div class="form-group">
+              <label for="inp-monthly-interest" class="form-label required" data-i18n="monthlyLoanInterestLabel">Monthly Loan Interest Rate (% / month)</label>
+              <input type="number" id="inp-monthly-interest" class="form-control" value="1" min="0" step="0.0001" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required" for="inp-loan-penalty" data-i18n="loanOverduePenalty">Overdue EMI Penalty (₹)</label>
+              <input type="number" id="inp-loan-penalty" class="form-control" value="0" min="0" step="0.01" required>
+            </div>
             <div class="form-group">
               <label class="form-label" for="inp-formation-date">Official Group Start Date</label>
               <input type="date" id="inp-formation-date" class="form-control" required>
@@ -971,6 +980,8 @@
         maxOutstandingLoanAmount: Math.max(500000, Number(document.getElementById('inp-max-loan-per-member').value)),
         maxLoanAmountPerMember: Number(document.getElementById('inp-max-loan-per-member').value),
         collectionDueDay: parseInt(document.getElementById('inp-due-day')?.value) || 10,
+        monthlyLoanInterestRate: document.getElementById('inp-monthly-interest').valueAsNumber,
+        loanLatePenalty: document.getElementById('inp-loan-penalty').valueAsNumber,
         formationDate: document.getElementById('inp-formation-date').value || null,
         initialContributionAmount: Number(document.getElementById('inp-initial-contribution').value || 0),
         president: document.getElementById('inp-president-name').value.trim(),

@@ -120,6 +120,7 @@ public class AdminLoanController {
             map.put("memberName", l.getMemberName());
             map.put("loanAmount", l.getPrincipalAmount());
             map.put("interestRate", l.getInterestRate());
+            map.put("interestRateBasis", l.getInterestRateBasis());
             map.put("interestType", l.getInterestType());
             map.put("durationMonths", l.getDurationMonths());
 

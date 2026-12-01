@@ -222,6 +222,8 @@ public class CurrentUserController {
         info.put("rules", masterData);
         info.put("monthlyBachatAmount", masterData.getMonthlyBachatAmount());
         info.put("loanInterestRate", masterData.getLoanInterestRate());
+        info.put("monthlyLoanInterestRate", com.bachatgat.util.FinancialCalculator.monthlyRate(
+                masterData.getMonthlyLoanInterestRate(), masterData.getLoanInterestRate()));
         info.put("loanInterestType", masterData.getLoanInterestType());
         info.put("maxLoanAmount", masterData.getMaxLoanAmount());
         info.put("maxLoanAmountPerMember", masterData.getMaxLoanAmountPerMember());

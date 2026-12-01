@@ -6,6 +6,7 @@ import com.bachatgat.model.Group;
 import com.bachatgat.model.GroupMasterData;
 import com.bachatgat.model.Member;
 import com.bachatgat.repository.FirestoreDataService;
+import com.bachatgat.util.FinancialCalculator;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -39,6 +40,8 @@ public class MasterDataService {
                 BigDecimal.valueOf(4100), group.getDefaultInterestRate(), group.getMaxLoanAmount(),
                 group.getLateFeeAmount(), group.getCollectionDueDay(), group.getGracePeriodDays(), "AUTO_INITIALIZED");
         rules.setLoanInterestType(group.getLoanInterestType());
+        rules.setMonthlyLoanInterestRate(group.getMonthlyLoanInterestRate());
+        rules.setLoanLatePenalty(group.getLoanLatePenalty());
         rules.setMaxLoanAmountPerMember(group.getMaxLoanAmountPerMember());
         rules.setMaxOutstandingLoanAmount(group.getMaxOutstandingLoanAmount());
         rules.setAllowMultipleLoans(group.isAllowMultipleLoans());
@@ -110,6 +113,34 @@ public class MasterDataService {
             throw new IllegalArgumentException("Monthly Bachat changes cannot start before the current configuration");
         }
 
+        BigDecimal penalty = dto.getLoanLatePenalty();
+        BigDecimal previousPenalty = current.getLoanLatePenalty() != null ? current.getLoanLatePenalty()
+                : dataService.findGroupById(groupId).orElseThrow().getLoanLatePenalty();
+        if (penalty != null && (penalty.signum() < 0 || penalty.stripTrailingZeros().scale() > 2)) {
+            throw new IllegalArgumentException("Overdue EMI penalty must be a non-negative amount in whole paise.");
+        }
+        if (penalty != null && penalty.compareTo(previousPenalty) != 0
+                && effectiveFrom.isBefore(MonthlyBachatCalendar.today().plusMonths(1).withDayOfMonth(1))) {
+            throw new IllegalArgumentException("Overdue EMI penalty changes take effect from a future month.");
+        }
+
+        BigDecimal previousRate;
+        if (current.getMonthlyLoanInterestRate() == null && current.getLoanInterestRate() == null) {
+            Group registeredGroup = dataService.findGroupById(groupId).orElseThrow();
+            previousRate = FinancialCalculator.monthlyRate(registeredGroup.getMonthlyLoanInterestRate(), registeredGroup.getDefaultInterestRate());
+        } else {
+            previousRate = FinancialCalculator.monthlyRate(current.getMonthlyLoanInterestRate(), current.getLoanInterestRate());
+        }
+        BigDecimal proposedRate = dto.getMonthlyLoanInterestRate() != null
+                ? FinancialCalculator.validateMonthlyRate(dto.getMonthlyLoanInterestRate())
+                : dto.getLoanInterestRate() != null
+                    ? FinancialCalculator.monthlyRate(null, dto.getLoanInterestRate()) : previousRate;
+        if (proposedRate.signum() < 0) throw new IllegalArgumentException("Loan interest must be non-negative.");
+        if (proposedRate.compareTo(previousRate) != 0
+                && effectiveFrom.isBefore(MonthlyBachatCalendar.today().plusMonths(1).withDayOfMonth(1))) {
+            throw new IllegalArgumentException("Loan interest rate changes take effect from a future month.");
+        }
+
         // Build the replacement before archiving the current version. This keeps
         // one active rule available if persistence of the new version fails.
         GroupMasterData newMd = new GroupMasterData();
@@ -122,7 +153,8 @@ public class MasterDataService {
 
         newMd.setMonthlyBachatAmount(dto.getMonthlyBachatAmount() != null ? dto.getMonthlyBachatAmount() : current.getMonthlyBachatAmount());
         newMd.setDefaultLoanEmiAmount(dto.getDefaultLoanEmiAmount() != null ? dto.getDefaultLoanEmiAmount() : current.getDefaultLoanEmiAmount());
-        newMd.setLoanInterestRate(dto.getLoanInterestRate() != null ? dto.getLoanInterestRate() : current.getLoanInterestRate());
+        newMd.setMonthlyLoanInterestRate(proposedRate);
+        newMd.setLoanInterestRate(proposedRate.multiply(BigDecimal.valueOf(12)));
         newMd.setLoanInterestType(dto.getLoanInterestType() != null ? dto.getLoanInterestType() : current.getLoanInterestType());
         newMd.setDefaultLoanDurationMonths(dto.getDefaultLoanDurationMonths() != null ? dto.getDefaultLoanDurationMonths() : current.getDefaultLoanDurationMonths());
         newMd.setMaxLoanAmount(groupLoanCapacity);
@@ -130,6 +162,7 @@ public class MasterDataService {
         newMd.setMaxOutstandingLoanAmount(dto.getMaxOutstandingLoanAmount() != null ? dto.getMaxOutstandingLoanAmount() : current.getMaxOutstandingLoanAmount());
         newMd.setAllowMultipleLoans(current.isAllowMultipleLoans());
         newMd.setMaxActiveLoans(current.getMaxActiveLoans());
+        newMd.setLoanLatePenalty(penalty != null ? penalty : previousPenalty);
         newMd.setLatePaymentFee(dto.getLatePaymentFee() != null ? dto.getLatePaymentFee() : current.getLatePaymentFee());
         newMd.setCollectionDueDay(dto.getCollectionDueDay() != null ? dto.getCollectionDueDay() : current.getCollectionDueDay());
         newMd.setGracePeriodDays(dto.getGracePeriodDays() != null ? dto.getGracePeriodDays() : current.getGracePeriodDays());
@@ -154,7 +187,6 @@ public class MasterDataService {
         boolean effectiveNow = !effectiveFrom.isAfter(LocalDate.now().withDayOfMonth(1));
         if (group != null && effectiveNow) {
             if (newMd.getMonthlyBachatAmount() != null) group.setMonthlyBachatAmount(newMd.getMonthlyBachatAmount());
-            if (newMd.getLoanInterestRate() != null) group.setDefaultInterestRate(newMd.getLoanInterestRate());
             if (newMd.getLoanInterestType() != null) group.setLoanInterestType(newMd.getLoanInterestType());
             if (newMd.getMaxLoanAmount() != null) group.setMaxLoanAmount(newMd.getMaxLoanAmount());
             if (newMd.getMaxLoanAmountPerMember() != null) group.setMaxLoanAmountPerMember(newMd.getMaxLoanAmountPerMember());
@@ -183,7 +215,7 @@ public class MasterDataService {
                 "MASTER_DATA_CHANGED", "GroupMasterData",
                 saved.getId(), "v" + current.getVersion(),
                 "v" + saved.getVersion() + " (Scope: " + scope + ", Monthly Bachat: ₹" + saved.getMonthlyBachatAmount() +
-                        ", Rate: " + saved.getLoanInterestRate() + "%)",
+                        ", Rate: " + saved.getMonthlyLoanInterestRate() + "% per month)",
                 "127.0.0.1"
         );
 

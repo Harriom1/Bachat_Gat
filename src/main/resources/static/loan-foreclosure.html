@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loan Foreclosure · Bachat Gat</title>
+  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
+  <link rel="stylesheet" href="/css/loan-foreclosure.css">
+</head>
+<body>
+<main class="foreclosure">
+  <header class="foreclosure-header">
+    <a id="fc-back" href="/admin/loans.html" data-i18n="backToLoans">Back to Loans</a>
+    <h1 data-i18n="loanForeclosure">Loan Foreclosure</h1>
+    <label>Statement language
+      <select class="lang-selector" id="fc-language">
+        <option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option>
+      </select>
+    </label>
+  </header>
+  <p id="fc-error" role="alert" hidden></p>
+  <section id="fc-controls" class="fc-panel" hidden>
+    <form id="fc-selection">
+      <fieldset>
+        <legend>Foreclosure method</legend>
+        <div class="fc-methods">
+          <label><input required type="radio" name="method" value="STANDARD_ACTUAL_365">
+            <span><strong>Standard Bank Foreclosure</strong><small>Daily interest using Actual/365.</small></span></label>
+          <label><input required type="radio" name="method" value="CUSTOM_MONTH_WISE">
+            <span><strong>Custom Month-wise Foreclosure</strong><small>A full additional month of interest applies after the 10th, subject to advance interest already settled.</small></span></label>
+        </div>
+      </fieldset>
+      <div class="fc-fields">
+        <label>Payment value date<input required type="date" name="valueDate"></label>
+        <label>Waiver reason, if applicable<input name="waiverReason" maxlength="500"></label>
+      </div>
+      <button class="btn-primary-custom" type="submit">Preview calculation</button>
+    </form>
+    <details id="fc-charge-settings" hidden>
+      <summary>Configure foreclosure charge</summary>
+      <form id="fc-charge">
+        <div class="fc-fields">
+          <label>Charge type<select name="type"><option value="NONE">No charge</option><option value="FIXED">Fixed amount</option><option value="PERCENTAGE">Percentage of principal</option></select></label>
+          <label>Charge value<input type="number" name="value" step="0.0001" min="0" value="0"></label>
+          <label>Loan agreement clause<input name="agreementReference" maxlength="500"></label>
+          <label>Applicable permission basis<input name="permissionBasis" maxlength="500"></label>
+        </div>
+        <button class="btn-outline-custom" type="submit">Save charge policy</button>
+      </form>
+    </details>
+  </section>
+  <article id="fc-statement" aria-live="polite"></article>
+  <div id="fc-actions" class="fc-actions" hidden>
+    <button id="fc-confirm" type="button" class="btn-primary-custom" hidden>Review and confirm</button>
+    <button id="fc-print" type="button" class="btn-outline-custom" data-i18n="printStatement">Print Statement</button>
+  </div>
+  <section id="fc-payment-panel" class="fc-panel" hidden>
+    <h2>Record verified payment</h2>
+    <form id="fc-payment">
+      <div class="fc-fields">
+        <label>Amount received (₹)<input type="number" step="0.01" min="0" name="amount" required></label>
+        <label>Receipt reference<input name="reference" maxlength="500" required></label>
+        <label>Payment method<select name="paymentMethod"><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="BANK_TRANSFER">Bank transfer</option><option value="CHEQUE">Cheque</option></select></label>
+        <label>Receipt value date<input type="date" name="valueDate" required readonly></label>
+      </div>
+      <label class="fc-check"><input type="checkbox" required> I verified that the payment cleared and the receipt matches the approved value date.</label>
+      <p>For a payment on a different date, preview and confirm a new payoff first.</p>
+      <button type="submit" class="btn-primary-custom">Post verified payment</button>
+    </form>
+  </section>
+  <details id="fc-adjustment-panel" class="fc-panel" hidden>
+    <summary>Approve adjustment credit</summary>
+    <form id="fc-adjustment">
+      <div class="fc-fields">
+        <label>Credit reference<input name="reference" required maxlength="500"></label>
+        <label>Credit amount (₹)<input name="amount" type="number" required min="0.01" step="0.01"></label>
+        <label>Credit value date<input name="valueDate" type="date" required></label>
+        <label>Reason<input name="reason" required maxlength="500"></label>
+      </div>
+      <button type="submit" class="btn-primary-custom">Approve credit</button>
+    </form>
+  </details>
+  <details id="fc-reversal-panel" class="fc-panel" hidden>
+    <summary>Reverse latest receipt</summary>
+    <form id="fc-reversal">
+      <div class="fc-fields">
+        <label>Original receipt reference<input name="receiptReference" readonly required></label>
+        <label>Reversal reference<input name="reference" required maxlength="500"></label>
+        <label>Reason<input name="reason" required maxlength="500"></label>
+      </div>
+      <label class="fc-check"><input type="checkbox" required> I verified that this receipt must be reversed.</label>
+      <button type="submit" class="btn-primary-custom">Post audited reversal</button>
+    </form>
+  </details>
+</main>
+<dialog id="fc-review">
+  <form method="dialog">
+    <h2>Confirm foreclosure calculation</h2>
+    <p id="fc-review-summary"></p>
+    <button value="cancel" class="btn-outline-custom">Back</button>
+    <button value="confirm" class="btn-primary-custom">Confirm calculation</button>
+  </form>
+</dialog>
+<script src="/assets/perf-v2/js/api.js"></script>
+<script src="/assets/perf-v2/js/auth.js"></script>
+<script src="/assets/perf-v2/js/common.js"></script>
+<script src="/assets/perf-v2/js/i18n.js"></script>
+<script src="/js/foreclosure-translations.js?v=monthly-loans-1"></script>
+<script src="/js/loan-foreclosure.js?v=monthly-loans-1"></script>
+</body>
+</html>

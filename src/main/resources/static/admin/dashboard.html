@@ -482,7 +482,8 @@
         const share = parseFloat(m.monthlyBachatAmount || 0);
         
         const emi = Number(m.monthlyInstallment || 0);
-        const interest = Math.round(Number(m.outstandingPrincipal || 0) * (Number(m.interestRate || 12) / 1200) * 100) / 100;
+        const monthlyRate = Number(m.monthlyInterestRate ?? 0) / 100;
+        const interest = Math.round(Number(m.outstandingPrincipal || 0) * monthlyRate * 100) / 100;
         const totalDue = share + emi;
         const dueDate = m.nextDueDate ? Common.formatDate(m.nextDueDate) : '—';
 

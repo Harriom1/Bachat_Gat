@@ -144,6 +144,11 @@ public class GroupDTO {
     public void setMonthlyBachatAmount(BigDecimal monthlyBachatAmount) { this.monthlyBachatAmount = monthlyBachatAmount; }
     public BigDecimal getMonthlyShareAmount() { return monthlyBachatAmount; }
     public void setMonthlyShareAmount(BigDecimal monthlyShareAmount) { this.monthlyBachatAmount = monthlyShareAmount; }
+    private BigDecimal monthlyLoanInterestRate;
+
+    public BigDecimal getMonthlyLoanInterestRate() { return monthlyLoanInterestRate; }
+    public void setMonthlyLoanInterestRate(BigDecimal rate) { monthlyLoanInterestRate = rate; }
+
     public BigDecimal getDefaultInterestRate() { return defaultInterestRate; }
     public void setDefaultInterestRate(BigDecimal defaultInterestRate) { this.defaultInterestRate = defaultInterestRate; }
     public String getLoanInterestType() { return loanInterestType; }

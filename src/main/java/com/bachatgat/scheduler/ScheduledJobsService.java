@@ -74,10 +74,10 @@ public class ScheduledJobsService {
     private void evaluateLoan(Group group, Loan cached, LocalDate today) {
         var state = dataService.beginLoanPayment(cached);
         Loan loan = state.loan();
-        if (!LoanScheduleCalculatorSupport.isServicing(loan)) return;
+        if (!LoanScheduleCalculatorSupport.isServicing(loan) || loan.isForeclosurePaymentStarted()) return;
         BigDecimal originalPenalty = java.util.Objects.requireNonNullElse(loan.getOutstandingPenalty(), BigDecimal.ZERO);
         List<LoanRepaymentSchedule> rows = dataService.getLoanScheduleForPayment(state, today);
-        int grace = loan.getStartDate() != null ? 0 : group.getGracePeriodDays() > 0 ? group.getGracePeriodDays() : 5;
+        int grace = 0;
         int overdue = LoanScheduleCalculatorSupport.overdueInstallments(rows, today, grace);
         boolean newlyOverdue = overdue > loan.getOverdueInstallments();
         boolean changed = overdue != loan.getOverdueInstallments()
@@ -85,7 +85,7 @@ public class ScheduledJobsService {
                 || state.originalOutstanding().compareTo(loan.getTotalOutstanding()) != 0;
         for (LoanRepaymentSchedule row : rows) {
             if (row.getStatus() == RepaymentStatus.PAID || row.getTotalDue().compareTo(row.getPaidAmount()) <= 0) continue;
-            if (today.isAfter(row.getDueDate().plusDays(grace))) {
+            if (today.isAfter(row.getDueDate().plusDays(grace)) && row.getStatus() != RepaymentStatus.PARTIAL) {
                 changed |= row.getStatus() != RepaymentStatus.OVERDUE;
                 row.setStatus(RepaymentStatus.OVERDUE);
             } else if (!today.isBefore(row.getDueDate()) && row.getStatus() == RepaymentStatus.UPCOMING) {

@@ -239,7 +239,7 @@
 
   <script src="/assets/perf-v2/js/api.js?v=loan-review-fix"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let memberEligibility = null;
@@ -303,9 +303,8 @@
         document.getElementById('el-max-loan').textContent = Common.formatIndianCurrency(memberLimit);
         document.getElementById('group-max-loan').textContent = Common.formatIndianCurrency(memberLimit);
         const type = el.interestType === 'FLAT' ? 'Flat Interest' : 'Reducing Balance';
-        const rateFormat = new Intl.NumberFormat(Common.getLocale(), {maximumFractionDigits: 2});
         document.getElementById('group-loan-rate').textContent =
-          `${rateFormat.format(el.interestRate / 12)}% / month (${rateFormat.format(el.interestRate)}% p.a. ${type})`;
+          `${Common.formatMonthlyRate(el.monthlyLoanInterestRate ?? (Number(el.interestRate ?? 12) / 12))} (${type})`;
         document.getElementById('el-multi-policy').textContent = el.allowMultipleLoans 
           ? (window.i18n ? window.i18n.t('yesUpTo', `YES (Up to ${el.maxActiveLoans} loans)`).replace('{n}', el.maxActiveLoans) : `YES (Up to ${el.maxActiveLoans} loans)`) 
           : noOneAtATimeText;

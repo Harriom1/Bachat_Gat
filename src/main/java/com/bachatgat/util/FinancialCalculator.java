@@ -127,6 +127,45 @@ public final class FinancialCalculator {
      * Calculates reducing balance monthly interest for a given monthly period:
      * Period Interest = Outstanding Principal * (ratePercent / 1200 or / 100)
      */
+    public static BigDecimal monthlyRate(BigDecimal monthly, BigDecimal legacyAnnual) {
+        if (monthly != null) return monthly;
+        return legacyAnnual != null
+                ? legacyAnnual.divide(BigDecimal.valueOf(12), MathContext.DECIMAL128)
+                : BigDecimal.ONE;
+    }
+
+    public static BigDecimal validateMonthlyRate(BigDecimal rate) {
+        if (rate.signum() < 0 || rate.stripTrailingZeros().scale() > 4) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException(
+                    "Monthly loan interest must be non-negative with at most four decimal places.");
+        }
+        return rate;
+    }
+
+    public static BigDecimal calculateActual365Interest(BigDecimal principal, BigDecimal ratePercent,
+                                                         boolean monthlyRate, java.time.LocalDate from, java.time.LocalDate through) {
+        long days = java.time.temporal.ChronoUnit.DAYS.between(from, through);
+        BigDecimal annualRate = monthlyRate ? ratePercent.multiply(BigDecimal.valueOf(12)) : ratePercent;
+        return principal.multiply(annualRate.movePointLeft(2)).multiply(BigDecimal.valueOf(days))
+                .divide(BigDecimal.valueOf(365), MONEY_SCALE, ROUNDING);
+    }
+
+    public static void priceFirstInstallment(com.bachatgat.model.LoanRepaymentSchedule row, BigDecimal ratePercent,
+                                              boolean monthlyRate, java.time.LocalDate disbursed) {
+        BigDecimal interest = calculateActual365Interest(row.getOpeningPrincipal(), ratePercent, monthlyRate,
+                disbursed, row.getDueDate());
+        BigDecimal delta = interest.subtract(row.getInterestAmount());
+        row.setInterestAmount(interest);
+        row.setEmiAmount(row.getEmiAmount().add(delta));
+        row.setTotalDue(row.getTotalDue().add(delta));
+        row.setOutstandingAmount(row.getOutstandingAmount().add(delta).max(BigDecimal.ZERO));
+        row.setOriginalScheduledEmi(row.getEmiAmount());
+        row.setTotalInterestDue(interest);
+        BigDecimal pending = interest.subtract(row.getPaidInterestAmount()).max(BigDecimal.ZERO);
+        row.setPendingInterest(pending);
+        row.setRemainingPendingInterest(pending);
+    }
+
     public static BigDecimal calculateReducingMonthlyInterest(BigDecimal outstandingPrincipal, BigDecimal annualRatePercent) {
         return calculateReducingMonthlyInterest(outstandingPrincipal, annualRatePercent, false);
     }
@@ -290,6 +329,16 @@ public final class FinancialCalculator {
             java.time.LocalDate startDate,
             java.util.List<com.bachatgat.model.LoanRepaymentSchedule> recordedSchedule,
             java.time.LocalDate firstDueDate, Integer dueDay, java.time.LocalDate asOf) {
+        return generateReducingScheduleWithPayments(principal, ratePercent, isMonthlyRate, durationMonths,
+                startDate, recordedSchedule, firstDueDate, dueDay, asOf, null);
+    }
+
+    public static java.util.List<com.bachatgat.model.LoanRepaymentSchedule> generateReducingScheduleWithPayments(
+            BigDecimal principal, BigDecimal ratePercent, boolean isMonthlyRate, int durationMonths,
+            java.time.LocalDate startDate,
+            java.util.List<com.bachatgat.model.LoanRepaymentSchedule> recordedSchedule,
+            java.time.LocalDate firstDueDate, Integer dueDay, java.time.LocalDate asOf,
+            BigDecimal firstInstallmentInterest) {
         java.util.List<com.bachatgat.model.LoanRepaymentSchedule> forecast =
                 generateAmortizationSchedule(principal, ratePercent, isMonthlyRate, durationMonths, startDate);
         java.util.List<com.bachatgat.model.LoanRepaymentSchedule> result = new java.util.ArrayList<>();
@@ -358,6 +407,8 @@ public final class FinancialCalculator {
             BigDecimal opening = round(actualOpening);
             BigDecimal currentInterest = !actual && opening.compareTo(projected.getOpeningPrincipal()) == 0
                     ? projected.getInterestAmount() : calculateReducingMonthlyInterest(opening, ratePercent, isMonthlyRate);
+            boolean actual365First = installment == 1 && firstInstallmentInterest != null;
+            if (actual365First) currentInterest = firstInstallmentInterest;
             BigDecimal unscheduledPrincipal = opening.subtract(unpaidPrincipal).max(BigDecimal.ZERO);
             BigDecimal scheduledPrincipal = installment == durationMonths ? unscheduledPrincipal
                     : projected.getPrincipalAmount().min(unscheduledPrincipal);
@@ -407,7 +458,8 @@ public final class FinancialCalculator {
             entry.setPendingPrincipal(actual ? round(pendingPrincipal) : round(BigDecimal.ZERO));
             entry.setClosingPrincipal(round(opening.subtract(principalReduction).max(BigDecimal.ZERO)));
             setScheduleCalculationFields(entry, ratePercent, isMonthlyRate,
-                    projected.getEmiAmount(), unpaidInterest, unpaidPrincipal, interestDue, principalDue,
+                    actual365First ? scheduledPrincipal.add(currentInterest) : projected.getEmiAmount(),
+                    unpaidInterest, unpaidPrincipal, interestDue, principalDue,
                     entry.getPendingInterest(), entry.getPendingPrincipal());
             entry.setStatus(actual && outstanding.signum() == 0
                     ? com.bachatgat.model.RepaymentStatus.PAID
@@ -683,4 +735,14 @@ public final class FinancialCalculator {
             BigDecimal principal, BigDecimal ratePercent, int durationMonths, java.time.LocalDate startDate) {
         return generateBachatGatReducingSchedule(principal, ratePercent, false, durationMonths, startDate);
     }
+    public static java.util.List<BigDecimal> splitEqually(BigDecimal amount, int recipients) {
+        if (recipients == 0) return java.util.List.of();
+        BigDecimal count = BigDecimal.valueOf(recipients);
+        BigDecimal regularShare = amount.divide(count, 2, RoundingMode.DOWN);
+        BigDecimal remainder = amount.subtract(regularShare.multiply(count));
+        var shares = new java.util.ArrayList<>(java.util.Collections.nCopies(recipients, regularShare));
+        shares.set(0, regularShare.add(remainder));
+        return shares;
+    }
+
 }

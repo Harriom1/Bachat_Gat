@@ -147,6 +147,11 @@ public class Group {
     public BigDecimal getMonthlyShareAmount() { return monthlyBachatAmount; }
     @JsonIgnore
     public void setMonthlyShareAmount(BigDecimal monthlyShareAmount) { this.monthlyBachatAmount = monthlyShareAmount; }
+    private BigDecimal monthlyLoanInterestRate;
+
+    public BigDecimal getMonthlyLoanInterestRate() { return monthlyLoanInterestRate; }
+    public void setMonthlyLoanInterestRate(BigDecimal rate) { monthlyLoanInterestRate = rate; }
+
     public BigDecimal getDefaultInterestRate() { return defaultInterestRate; }
     public void setDefaultInterestRate(BigDecimal defaultInterestRate) { this.defaultInterestRate = defaultInterestRate; }
     public String getLoanInterestType() { return loanInterestType; }
@@ -218,6 +223,7 @@ public class Group {
         String name = groupName == null ? "" : groupName.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]", "");
         return name.contains("mitrisankpla") ? BigDecimal.valueOf(100) : BigDecimal.ZERO;
     }
+    public BigDecimal registeredLoanLatePenalty() { return loanLatePenalty; }
     public void setLoanLatePenalty(BigDecimal value) { this.loanLatePenalty = value; }
 
     public LocalDate getDefaultLoanStartDate() { return defaultLoanStartDate; }

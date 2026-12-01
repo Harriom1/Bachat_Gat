@@ -40,6 +40,17 @@ const Common = {
     }).format(Number(amount));
   },
 
+  formatMonthlyRate(rate) {
+    if (rate == null || !Number.isFinite(Number(rate))) return '—';
+    return new Intl.NumberFormat(this.getLocale(), {maximumFractionDigits: 4}).format(Number(rate)) + '% / month';
+  },
+
+  formatMonthlyLoanRate(loan) {
+    const rate = loan.interestRate;
+    if (rate == null) return this.formatMonthlyRate(null);
+    return this.formatMonthlyRate(String(loan.interestRateBasis).toUpperCase() === 'MONTHLY' ? rate : Number(rate) / 12);
+  },
+
   /** Human-facing member number, scoped to the member's own group. */
   getGroupScopedMemberRegistrationId(member) {
     const memberId = String(member?.memberId || '');
@@ -164,6 +175,33 @@ const Common = {
       ? 'status-dot-green'
       : 'status-dot-red';
     return `<span class="status-dot ${dotClass}" title="${this.escapeHtml(label)}" aria-label="${this.escapeHtml(label)}"></span>`;
+  },
+
+  getLoanStatusBadge(status, customLabel = null) {
+    const value = String(status || 'UPCOMING').toUpperCase();
+    const statuses = {
+      CLOSED: ['closed', 'Closed', 'complete'],
+      COMPLETED: ['completed', 'Completed', 'complete'],
+      PAID: ['paid', 'Paid', 'complete'],
+      SETTLED: ['loanStatusSettled', 'Settled', 'complete'],
+      ACTIVE: ['active', 'Active', 'current'],
+      OVERDUE: ['overdue', 'Overdue', 'late'],
+      PARTIAL: ['loanStatusPartial', 'Partially paid', 'current'],
+      PARTIALLY_PAID: ['loanStatusPartial', 'Partially paid', 'current'],
+      DUE: ['due', 'Due', 'waiting'],
+      UPCOMING: ['upcoming', 'Upcoming', 'waiting'],
+      PENDING: ['pending', 'Pending', 'waiting'],
+      APPROVED: ['approved', 'Approved', 'current'],
+      CANCELLED: ['loanStatusCancelled', 'Cancelled', 'waiting']
+    };
+    const [key, label, tone] = statuses[value] || ['', value, 'waiting'];
+    const text = this.escapeHtml(customLabel || this.t(key, label));
+    const icon = tone === 'complete' ? '<span aria-hidden="true">✓</span> ' : '';
+    return '<span class="loan-status-label loan-status-' + tone + '">' + icon + text + '</span>';
+  },
+
+  isCompletedLoan(loan) {
+    return ['COMPLETED', 'CLOSED'].includes(loan.status) && Number(loan.totalOutstanding ?? 0) === 0;
   },
 
   getRoleDisplayName(roleOrUser, lang = null) {

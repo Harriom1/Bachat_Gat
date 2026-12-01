@@ -572,7 +572,7 @@
           <div class="mini-card">
             <div class="mini-card-title"><span class="pill pill-green">Step 2</span> Internal Lending</div>
             <p style="font-size: 0.85rem; color: #64748b;">
-              Members apply for loans. Group leaders (President, Secretary, Treasurer) review the request during the monthly meeting, set repayment tenure and interest rate, and disburse funds.
+              Members apply for loans. Group leaders (President, Secretary, Treasurer) review the request during the monthly meeting, set the repayment tenure, confirm the group rate, and disburse funds.
             </p>
           </div>
           <div class="mini-card">
@@ -850,9 +850,9 @@ sequenceDiagram
                 <td>Duly elected office bearers responsible for approvals and signoffs.</td>
               </tr>
               <tr>
-                <td><code>defaultInterestRate</code></td>
+                <td><code>monthlyLoanInterestRate</code></td>
                 <td>BigDecimal</td>
-                <td>Base annual interest rate policy (e.g. <code>24.00</code> for 24% p.a.).</td>
+                <td>Group interest rate per month (e.g. <code>2.00</code> for 2% per month).</td>
               </tr>
               <tr>
                 <td><code>loanInterestType</code></td>
@@ -878,7 +878,7 @@ sequenceDiagram
           <div class="callout callout-success">
             <i class="bi bi-check-circle-fill"></i>
             <div>
-              <strong>Manual Interest Rate Customization:</strong> In response to Bachat Gat operational requirements, interest rates are <em>never fixed or hardcoded</em>. Each group's admin has full manual control to customize the interest rate in both <strong>Monthly (%/month)</strong> and <strong>Annual (% p.a.)</strong> terms, along with the calculation method.
+              <strong>Group monthly loan rate.</strong> The admin sets the rate at registration and schedules future rates in Master Data.
             </div>
           </div>
 
@@ -886,7 +886,7 @@ sequenceDiagram
           <ul style="padding-left: 1.5rem; font-size: 0.9rem;">
             <li><strong>Monthly Bachat (₹):</strong> The fixed monthly savings contribution per member (e.g. ₹2,000, ₹5,000).</li>
             <li><strong>Collection Due Day:</strong> Calendar day each month when dues must be paid (e.g. 10th).</li>
-            <li><strong>Loan Interest Rate (% / month & % p.a.):</strong> Two-way synchronized inputs. E.g., setting 2% per month automatically sets 24% p.a.</li>
+            <li><strong>Loan Interest Rate (% / month).</strong> Enter the monthly percentage and the month it takes effect.</li>
             <li><strong>Loan Calculation Type:</strong>
               <ul>
                 <li><code>REDUCING_BALANCE</code>: EMI decreases interest burden as principal is repaid.</li>
@@ -972,7 +972,7 @@ stateDiagram-v2
           </div>
 
           <p>
-            Provides complete lifecycle automation from loan application by the member, admin committee review, manual interest rate configuration, sanctioning, disbursement, monthly EMI schedule generation, to full loan closure.
+            Provides complete lifecycle automation from loan application by the member, admin committee review, group rate lookup, sanctioning, disbursement, monthly EMI schedule generation, to full loan closure.
           </p>
 
           <h4 class="topic-heading">Complete Loan State Machine</h4>
@@ -990,13 +990,13 @@ stateDiagram-v2
             </pre>
           </div>
 
-          <h4 class="topic-heading">Manual Interest Rate Customization During Sanction</h4>
+          <h4 class="topic-heading">Group Monthly Rate During Sanction</h4>
           <p style="font-size: 0.9rem;">
             When an admin opens the sanction modal in <code>/admin/loans.html</code> or <code>/admin/loan-applications.html</code>, the platform provides:
           </p>
           <ul style="padding-left: 1.5rem; font-size: 0.9rem;">
-            <li><strong>Monthly Interest Rate (% / month):</strong> E.g., <code>1.50%</code> or <code>2.00%</code>.</li>
-            <li><strong>Annual Interest Rate (% p.a.):</strong> Automatically calculates <code>Monthly x 12</code> (e.g. <code>18.00%</code> or <code>24.00%</code>).</li>
+            <li><strong>Monthly Interest Rate (% / month).</strong> Approval uses the group rate in effect on the disbursement date.</li>
+            <li><strong>First EMI interest.</strong> Interest uses the actual days from disbursement to the first due date. Later installments use the monthly rate.</li>
             <li><strong>Live EMI Preview:</strong> Dynamically calculates monthly EMI, total interest, and total payable in real time before sanctioning.</li>
             <li><strong>Disbursement Mode:</strong> Bank transfer reference number or cash voucher note.</li>
           </ul>
@@ -1349,11 +1349,9 @@ erDiagram
         <div class="mini-card" style="margin-bottom: 1.25rem;">
           <h4 class="topic-heading" style="color: #0284c7; margin-top: 0;"><i class="bi bi-1-circle-fill"></i> Runbook 1: How to Change Group Loan Interest Rate</h4>
           <ol style="font-size: 0.9rem; padding-left: 1.5rem;">
-            <li>Log in as Group Admin &rarr; Navigate to <strong>Group Profile</strong> (<code>/admin/groups.html</code>).</li>
-            <li>Click <strong>Edit Group Details</strong> button.</li>
-            <li>Under the <strong>Financial Rules & Policies</strong> section, modify the <strong>Monthly Interest Rate (% / month)</strong>. Notice how the Annual Interest Rate (% p.a.) syncs automatically!</li>
-            <li>Select the preferred <strong>Interest Calculation Method</strong> (<code>Reducing Balance</code> or <code>Flat Rate</code>).</li>
-            <li>Click <strong>Save Changes</strong>. The new rate immediately governs all subsequent loan applications and member rule views.</li>
+            <li>Log in as group admin and open <strong>Master Data</strong>.</li>
+            <li>Enter the <strong>Monthly Loan Interest Rate</strong> and select the future effective month.</li>
+            <li>Publish the update and check Version History. New loans use the rate effective on their disbursement date. Existing loans keep the rate recorded at approval.</li>
           </ol>
         </div>
 

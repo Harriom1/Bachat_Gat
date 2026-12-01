@@ -56,6 +56,9 @@ public final class LoanScheduleCalculatorSupport {
         LoanRepaymentSchedule currentTerms = schedule.stream()
                 .filter(row -> row.getPrincipalPrepayment().signum() > 0)
                 .reduce((earlier, later) -> later).orElse(schedule.getFirst());
+        if (loan.isActual365FirstInstallment() && currentTerms.getInstallmentNo() == 1 && schedule.size() > 1) {
+            currentTerms = schedule.get(1);
+        }
         loan.setMonthlyInstallment(currentTerms.getOriginalScheduledEmi());
         loan.setNextDueDate(schedule.stream().filter(item -> item.getStatus() != RepaymentStatus.PAID
                         && item.getTotalDue().compareTo(item.getPaidAmount()) > 0)
@@ -67,11 +70,33 @@ public final class LoanScheduleCalculatorSupport {
     }
 
     public static List<LoanRepaymentSchedule> rebuild(Loan loan, List<LoanRepaymentSchedule> rows, LocalDate asOf) {
-        if ("FLAT".equalsIgnoreCase(loan.getInterestType())) return rows;
+        LocalDate disbursed = loan.isActual365FirstInstallment() ? loan.getDisbursementDate() : null;
+        if ("FLAT".equalsIgnoreCase(loan.getInterestType())) {
+            if (disbursed != null && !rows.isEmpty()) {
+                FinancialCalculator.priceFirstInstallment(rows.getFirst(), loan.getInterestRate(),
+                        "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()), disbursed);
+            }
+            return rows;
+        }
+        BigDecimal firstInterest = null;
+        if (disbursed != null) {
+            firstInterest = FinancialCalculator.calculateActual365Interest(loan.getPrincipalAmount(), loan.getInterestRate(),
+                    "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()), disbursed, loan.getFirstEmiDueDate());
+        } else if (loan.isActual365FirstInstallment()) {
+            firstInterest = rows.stream().filter(row -> row.getInstallmentNo() == 1)
+                    .findFirst().map(LoanRepaymentSchedule::getInterestAmount).orElse(null);
+        }
         LocalDate start = loan.getStartDate() != null ? loan.getStartDate() : loan.getDisbursementDate();
         return FinancialCalculator.generateReducingScheduleWithPayments(loan.getPrincipalAmount(), loan.getInterestRate(),
                 "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()), Math.max(1, loan.getDurationMonths()),
-                start == null ? asOf : start, rows, loan.getFirstEmiDueDate(), loan.getEmiDueDay(), asOf);
+                start == null ? asOf : start, rows, loan.getFirstEmiDueDate(), loan.getEmiDueDay(), asOf, firstInterest);
+    }
+
+    public static void validateDisbursementDate(LocalDate disbursed, LocalDate firstDue, LocalDate today) {
+        if (disbursed.isAfter(today) || firstDue != null && !disbursed.isBefore(firstDue)) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException(
+                    "The disbursement date must be on or before today and before the first EMI due date.");
+        }
     }
 
     public static boolean isServicing(Loan loan) {
@@ -81,6 +106,14 @@ public final class LoanScheduleCalculatorSupport {
         };
     }
 
+    public static boolean acceptsPaymentsOn(Loan loan, LocalDate date) {
+        LocalDate start = loan.getStartDate();
+        LocalDate disbursement = loan.getDisbursementDate();
+        return isServicing(loan) && !loan.isForeclosurePaymentStarted()
+                && (start == null || !date.isBefore(start))
+                && (disbursement == null || !date.isBefore(disbursement));
+    }
+
     public static int overdueInstallments(List<LoanRepaymentSchedule> rows, LocalDate asOf, int graceDays) {
         return (int) rows.stream().filter(row -> row.getDueDate().plusDays(graceDays).isBefore(asOf)
                 && row.getStatus() != RepaymentStatus.PAID
@@ -88,18 +121,29 @@ public final class LoanScheduleCalculatorSupport {
     }
 
     // Penalties are tracked against their own installment and never earn interest.
-    public static void applyPenalties(Loan loan, List<LoanRepaymentSchedule> rows, LocalDate asOf) {
-        if (loan.getEmiLatePenalty() == null || loan.getStatus() == com.bachatgat.model.LoanStatus.CLOSED) return;
+    public static void applyPenalties(Loan loan, List<LoanRepaymentSchedule> rows, LocalDate asOf,
+                                      java.util.function.Function<LocalDate, BigDecimal> penaltyForDueDate) {
+        if (!isServicing(loan) || loan.isForeclosurePaymentStarted()) return;
         BigDecimal charged = BigDecimal.ZERO;
         BigDecimal paid = BigDecimal.ZERO;
         for (LoanRepaymentSchedule row : rows) {
             BigDecimal emiDue = row.getEmiAmount();
             BigDecimal emiPaid = row.getPaidInterestAmount().add(row.getPaidPrincipalAmount());
             BigDecimal paidPenalty = row.getPaidPenaltyAmount();
+            if ("FLAT".equalsIgnoreCase(loan.getInterestType()) && emiPaid.signum() == 0
+                    && row.getPaidAmount().compareTo(paidPenalty) > 0) {
+                emiPaid = row.getPaidAmount().subtract(paidPenalty).min(emiDue);
+                row.setPaidInterestAmount(emiPaid.min(row.getInterestAmount()));
+                row.setPaidPrincipalAmount(emiPaid.subtract(row.getPaidInterestAmount()));
+            }
             BigDecimal emiOpen = emiDue.subtract(emiPaid).subtract(row.getPostMaturityPrepayment()).max(BigDecimal.ZERO);
             boolean late = row.getDueDate().isBefore(asOf) &&
                     (emiOpen.signum() > 0 || row.getPaidDate() != null && row.getPaidDate().isAfter(row.getDueDate()));
-            BigDecimal fee = late && emiDue.signum() > 0 ? loan.getEmiLatePenalty() : paidPenalty;
+            BigDecimal fee = paidPenalty;
+            if (late && emiDue.signum() > 0) {
+                fee = (row.getPenaltyAmount().signum() > 0 ? row.getPenaltyAmount()
+                        : penaltyForDueDate.apply(row.getDueDate())).max(paidPenalty);
+            }
             boolean wasApplied = row.getTotalDue().compareTo(emiDue.add(row.getPenaltyAmount())) == 0;
             BigDecimal emiOutstanding = "FLAT".equalsIgnoreCase(loan.getInterestType()) ? emiOpen
                     : wasApplied ? row.getOutstandingAmount().subtract(row.getPenaltyAmount().subtract(paidPenalty)).max(BigDecimal.ZERO)
@@ -109,7 +153,7 @@ public final class LoanScheduleCalculatorSupport {
             row.setTotalDue(emiDue.add(fee));
             BigDecimal penaltyOpen = fee.subtract(paidPenalty).max(BigDecimal.ZERO);
             row.setOutstandingAmount(emiOutstanding.add(penaltyOpen));
-            if (penaltyOpen.signum() > 0 && row.getStatus() == RepaymentStatus.PAID) {
+            if (late && emiOpen.add(penaltyOpen).signum() > 0 && row.getStatus() != RepaymentStatus.PARTIAL) {
                 row.setStatus(RepaymentStatus.OVERDUE);
             }
             if (penaltyOpen.signum() == 0 && emiOutstanding.signum() == 0 && emiOpen.signum() == 0

@@ -181,10 +181,14 @@
                    placeholder="Optional cheque / disbursement reference">
           </div>
 
+          <label class="form-group" style="display: block;">
+            <input id="rev-disburse-now" type="checkbox" checked> Disburse immediately
+          </label>
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label required" for="rev-disbursed">Disbursement Date</label>
+              <label id="rev-disbursed-label" class="form-label required" for="rev-disbursed">Disbursement Date</label>
               <input type="date" id="rev-disbursed" class="form-control" required>
+              <div class="form-help" id="rev-disbursed-help"></div>
             </div>
             <div class="form-group">
               <label class="form-label required" for="rev-startDate">Loan Start Date</label>
@@ -222,9 +226,6 @@
             <label class="form-label">Admin Approval Notes / Minutes Reference</label>
             <textarea id="rev-adminNotes" class="form-control" rows="2" placeholder="e.g. Approved in Monthly Meeting #12 on 1st March"></textarea>
           </div>
-          <label class="form-group" style="display: block;">
-            <input id="rev-disburse-now" type="checkbox" checked> Disburse immediately
-          </label>
         </div>
 
         <div class="modal-footer-custom" style="justify-content: space-between;">
@@ -267,7 +268,7 @@
 
       const form = document.getElementById('review-app-form');
       form.addEventListener('input', event => {
-        if (event.target.matches('#rev-approvedAmount, #rev-durationMonths, #rev-disbursed, #rev-startDate, #rev-firstDue, #rev-interestType')) {
+        if (event.target.matches('#rev-approvedAmount, #rev-durationMonths, #rev-disbursed, #rev-startDate, #rev-firstDue, #rev-interestType, #rev-disburse-now')) {
           if (event.target.id === 'rev-firstDue') groupDueDaySelected = false;
           if (event.target.id === 'rev-startDate' && groupDueDaySelected && event.target.value) {
             applyGroupDueDay();
@@ -424,6 +425,14 @@
       document.getElementById('rev-est-total-int').textContent = '—';
       const status = document.getElementById('rev-preview-status');
       const terms = readApprovalTerms();
+      const releaseDate = document.getElementById('rev-disbursed');
+      const startDate = document.getElementById('rev-startDate');
+      document.getElementById('rev-disbursed-label').textContent = terms.disburseImmediately ? 'Disbursement Date' : 'Planned Disbursement Date';
+      document.getElementById('rev-disbursed-help').textContent = terms.disburseImmediately
+        ? 'For a future release, clear Disburse immediately.'
+        : 'This plans the release. Record the actual disbursement separately once funds are handed over.';
+      releaseDate.max = terms.disburseImmediately ? approvalDetails?.today || '' : '';
+      startDate.min = terms.disbursementDate;
       const flat = terms.interestType === 'FLAT';
       document.getElementById('rev-interest-title').textContent = flat ? 'Flat Interest' : 'Reducing Balance';
       document.getElementById('rev-interest-desc').textContent = flat
@@ -434,6 +443,18 @@
       document.getElementById('rev-top-up-timing').hidden =
         !approvalDetails.outstandingPrincipal || !terms.startDate || terms.startDate <= approvalDetails.today;
 
+      if (terms.disburseImmediately && terms.disbursementDate > approvalDetails.today) {
+        status.textContent = 'For a future release, clear Disburse immediately.';
+        return;
+      }
+      if (terms.startDate && terms.disbursementDate > terms.startDate) {
+        status.textContent = 'Loan start date must be on or after the disbursement date.';
+        return;
+      }
+      if (terms.startDate && terms.firstEmiDueDate && terms.firstEmiDueDate <= terms.startDate) {
+        status.textContent = 'The first EMI due date must be after the loan start date.';
+        return;
+      }
       if (!document.getElementById('review-app-form').checkValidity()) {
         status.textContent = 'Enter valid loan terms to see the repayment schedule.';
         return;
@@ -509,7 +530,6 @@
         document.getElementById('rev-default-due').textContent = 'Use group due day (' + details.dueDay + ')';
         const startDate = document.getElementById('rev-startDate');
         const disbursed = document.getElementById('rev-disbursed');
-        disbursed.max = details.today;
         if (!disbursed.value) disbursed.value = details.today;
         const firstDue = document.getElementById('rev-firstDue');
         if (!startDate.value && !firstDue.value && details.defaultLoanStartDate && details.defaultFirstEmiDueDate) {

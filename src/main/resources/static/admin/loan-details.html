@@ -82,7 +82,7 @@
               <h1 class="page-title" style="margin: 0;">Loan Account: <span id="dtl-loan-code">-</span></h1>
               <span id="dtl-status-badge"></span>
             </div>
-            <p class="page-subtitle">Borrower: <strong id="dtl-member-name">-</strong> (<span id="dtl-member-id">-</span>) | <span data-i18n="disbursementDate">Disbursement date</span> <span id="dtl-sanction-date">-</span> | <span data-i18n="loanStartDate">Loan start date</span> <span id="dtl-start-date">-</span></p>
+            <p class="page-subtitle">Borrower: <strong id="dtl-member-name">-</strong> (<span id="dtl-member-id">-</span>) | <span id="dtl-disbursement-label" data-i18n="disbursementDate">Disbursement date</span> <span id="dtl-sanction-date">-</span> | <span data-i18n="loanStartDate">Loan start date</span> <span id="dtl-start-date">-</span></p>
           </div>
           <div class="loan-detail-actions">
             <a id="btn-foreclose-loan" class="btn-outline-custom" href="#" style="display: none">
@@ -140,7 +140,7 @@
                 <span data-i18n="scheduleCalculationHelp">Calculated strictly in Java backend using BigDecimal reducing balance formula</span>
               </p>
               <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.35rem 0 0 0;">
-                Closing principal remains unchanged while scheduled principal is unpaid. Once the pending principal is collected, the balance reduces once and later interest uses the reduced balance.
+                For loans with an Actual/365 first EMI, pending interest and principal are shown from the installment due date. Payments received early appear in the Paid column. Future balances assume scheduled payments are made on time.
               </p>
             </div>
           </div>
@@ -223,7 +223,7 @@
             <span class="currency-prefix">₹</span>
             <input type="number" id="inp-repay-amount" class="form-control" min="0.01" step="0.01" required>
           </div>
-          <div class="form-help"><span data-i18n="scheduledMonthlyEmi">Scheduled Monthly EMI:</span> <strong id="repay-emi-help">₹0</strong></div>
+          <div class="form-help"><span>Next unpaid installment</span> <strong id="repay-emi-help">₹0</strong></div>
         </div>
 
         <div class="form-row mb-3">
@@ -313,7 +313,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=loan-dates-2"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let currentLoan = null;
@@ -337,15 +337,14 @@
 
       document.getElementById('btn-open-repay').addEventListener('click', async () => {
         const schedule = await api.getLoanSchedule(currentLoanId);
-        const currentInstallment = (schedule || []).find(s => {
-          const outstanding = Number(s.outstandingAmount ?? (Number(s.totalDue || s.emiAmount || 0) - Number(s.paidAmount || 0)));
-          return outstanding > 0 && !['PAID', 'COMPLETED'].includes(String(s.status || '').toUpperCase());
-        });
-        const amount = currentInstallment
-          ? Number(currentInstallment.outstandingAmount ?? (Number(currentInstallment.totalDue || currentInstallment.emiAmount || 0) - Number(currentInstallment.paidAmount || 0)))
-          : Number(currentLoan?.monthlyInstallment || schedule?.[0]?.emiAmount || currentLoan?.totalOutstanding || 0);
+        const amount = Common.nextInstallmentBalance(schedule);
+        if (!amount) {
+          Common.showToast('No unpaid installments are available for this loan.', 'warning');
+          return;
+        }
         document.getElementById('inp-repay-amount').value = amount;
-        document.getElementById('repay-emi-help').textContent = Common.formatIndianCurrency(amount);
+        document.getElementById('inp-repay-amount').dataset.installmentBalance = amount;
+        document.getElementById('repay-emi-help').textContent = Common.formatLoanCurrency(amount);
         Common.openModal('modal-repay');
       });
 
@@ -523,7 +522,12 @@
       foreclosureLabel.textContent = Common.t(labelKey, l.foreclosureReference ? 'Foreclosure Statement' : 'Foreclose Loan');
       document.getElementById('dtl-member-name').textContent = l.memberName || l.memberId;
       document.getElementById('dtl-member-id').textContent = l.memberId;
-      document.getElementById('dtl-sanction-date').textContent = Common.formatDate(l.disbursementDate);
+      const planned = !l.disbursementDate && l.plannedDisbursementDate;
+      const disbursementLabel = document.getElementById('dtl-disbursement-label');
+      if (planned) delete disbursementLabel.dataset.i18n;
+      else disbursementLabel.dataset.i18n = 'disbursementDate';
+      disbursementLabel.textContent = planned ? 'Planned disbursement date' : Common.t('disbursementDate', 'Disbursement date');
+      document.getElementById('dtl-sanction-date').textContent = Common.formatDate(l.disbursementDate || planned);
       document.getElementById('dtl-start-date').textContent = Common.formatDate(l.startDate || l.disbursementDate);
 
       const statusBadge = document.getElementById('dtl-status-badge');
@@ -599,6 +603,8 @@
       };
 
       try {
+        const installmentBalance = Number(document.getElementById('inp-repay-amount').dataset.installmentBalance);
+        if (payload.amount > installmentBalance && !confirm('This amount exceeds the next installment. The excess will be applied toward later installments. Continue?')) return;
         await api.recordLoanRepayment(currentLoanId, payload);
         Common.showToast('Repayment recorded and ledger updated!', 'success');
         closeRepayModal();

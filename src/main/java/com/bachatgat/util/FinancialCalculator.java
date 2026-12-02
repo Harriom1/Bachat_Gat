@@ -436,9 +436,11 @@ public final class FinancialCalculator {
             BigDecimal pendingInterest = interestDue.subtract(paidInterest).max(BigDecimal.ZERO);
             BigDecimal pendingPrincipal = principalDue.subtract(paidPrincipal).subtract(postMaturity).max(BigDecimal.ZERO);
             BigDecimal outstanding = actual ? round(pendingInterest.add(pendingPrincipal)) : round(BigDecimal.ZERO);
-            BigDecimal principalReduction = actual
+            // Preserve the carry-forward rules for schedules created before Actual/365.
+            boolean recognizeArrears = firstInstallmentInterest == null ? actual : due;
+            BigDecimal principalReduction = recognizeArrears
                     ? paidPrincipal.subtract(lateOnThisRow).add(latePriorPrincipal).add(postMaturity)
-                    : principalDue;
+                    : principalDue.max(paidPrincipal).add(latePriorPrincipal);
 
             entry.setOpeningPrincipal(opening);
             entry.setPrincipalAmount(round(principalDue));
@@ -454,8 +456,8 @@ public final class FinancialCalculator {
             entry.setPaidPrincipalAmount(round(paidPrincipal));
             entry.setPaidInterestAmount(round(paidInterest));
             entry.setOutstandingAmount(outstanding);
-            entry.setPendingInterest(actual ? round(pendingInterest) : round(BigDecimal.ZERO));
-            entry.setPendingPrincipal(actual ? round(pendingPrincipal) : round(BigDecimal.ZERO));
+            entry.setPendingInterest(recognizeArrears ? round(pendingInterest) : round(BigDecimal.ZERO));
+            entry.setPendingPrincipal(recognizeArrears ? round(pendingPrincipal) : round(BigDecimal.ZERO));
             entry.setClosingPrincipal(round(opening.subtract(principalReduction).max(BigDecimal.ZERO)));
             setScheduleCalculationFields(entry, ratePercent, isMonthlyRate,
                     actual365First ? scheduledPrincipal.add(currentInterest) : projected.getEmiAmount(),
@@ -469,9 +471,10 @@ public final class FinancialCalculator {
                     : com.bachatgat.model.RepaymentStatus.UPCOMING)));
 
             // The first upcoming installment includes arrears. Later installments
-            // project repayment on schedule after that catch-up.
-            unpaidPrincipal = actual ? pendingPrincipal : BigDecimal.ZERO;
-            unpaidInterest = actual ? pendingInterest : BigDecimal.ZERO;
+            // project repayment on schedule after that catch-up. An advance
+            // receipt remains visible on a future row without creating arrears.
+            unpaidPrincipal = recognizeArrears ? pendingPrincipal : BigDecimal.ZERO;
+            unpaidInterest = recognizeArrears ? pendingInterest : BigDecimal.ZERO;
             actualOpening = entry.getClosingPrincipal();
             result.add(entry);
         }

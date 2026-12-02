@@ -40,6 +40,15 @@ const Common = {
     }).format(Number(amount));
   },
 
+  nextInstallmentBalance(schedule) {
+    for (const row of schedule || []) {
+      if (['PAID', 'SETTLED', 'COMPLETED'].includes(String(row.status).toUpperCase())) continue;
+      const balance = Number(row.totalDue ?? row.emiAmount ?? 0) - Number(row.paidAmount ?? 0);
+      if (balance > 0) return Math.round(balance * 100) / 100;
+    }
+    return 0;
+  },
+
   formatMonthlyRate(rate) {
     if (rate == null || !Number.isFinite(Number(rate))) return '—';
     return new Intl.NumberFormat(this.getLocale(), {maximumFractionDigits: 4}).format(Number(rate)) + '% / month';

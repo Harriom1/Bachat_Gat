@@ -59,6 +59,7 @@ public class Loan {
     private BigDecimal totalOutstanding = BigDecimal.ZERO;
     
     private BigDecimal monthlyInstallment = BigDecimal.ZERO;
+    private LocalDate plannedDisbursementDate;
     private LocalDate disbursementDate = LocalDate.now();
     private LocalDate nextDueDate;
     private int overdueInstallments = 0;
@@ -124,6 +125,8 @@ public class Loan {
     public void setTotalOutstanding(BigDecimal totalOutstanding) { this.totalOutstanding = totalOutstanding; }
     public BigDecimal getMonthlyInstallment() { return monthlyInstallment; }
     public void setMonthlyInstallment(BigDecimal monthlyInstallment) { this.monthlyInstallment = monthlyInstallment; }
+    public LocalDate getPlannedDisbursementDate() { return plannedDisbursementDate; }
+    public void setPlannedDisbursementDate(LocalDate value) { plannedDisbursementDate = value; }
     public LocalDate getDisbursementDate() { return disbursementDate; }
     public void setDisbursementDate(LocalDate disbursementDate) { this.disbursementDate = disbursementDate; }
     public LocalDate getNextDueDate() { return nextDueDate; }

@@ -436,6 +436,56 @@ class LoanDatesTopUpIntegrationTest {
     }
 
     @Test
+    void futureReleaseCanBePlannedButCannotBePostedAndStartCannotPrecedeIt() {
+        var application = apply(member, 12_000, null);
+        LocalDate planned = today.plusDays(3);
+        var request = terms(12_000, 3, planned.minusDays(1), planned.plusDays(8), "0");
+        request.setDisbursementDate(planned);
+        assertThrows(InvalidFinancialOperationException.class, () -> applications.previewApproval(application, request));
+        request.setStartDate(planned);
+        assertThrows(InvalidFinancialOperationException.class, () -> applications.approveApplication(application.getId(), request, "admin"));
+        request.setDisburseImmediately(false);
+        applications.previewApproval(application, request);
+        Loan approved = applications.approveApplication(application.getId(), request, "admin");
+        assertEquals(LoanStatus.APPROVED, approved.getStatus());
+        assertNull(approved.getDisbursementDate());
+        assertEquals(planned, approved.getPlannedDisbursementDate());
+        assertThrows(InvalidFinancialOperationException.class, () -> loans.disburseLoan(approved.getId(), planned, "CASH", "future", "admin"));
+    }
+
+    @Test
+    void exactFirstPaymentLeavesSecondInstallmentUnpaidAtItsScheduledAmount() {
+        var loan = approveShortFirstInstallment();
+        loans.recordRepayment(loan.getId(), new LoanRepaymentRequest(new BigDecimal("4481.66"), today, "CASH", "exact-first"), "admin");
+        var rows = loans.getLoanSchedule(loan.getId());
+        assertMoney("144.66", rows.getFirst().getPaidInterestAmount());
+        assertMoney("4337", rows.getFirst().getPaidPrincipalAmount());
+        assertMoney("506.63", rows.get(1).getInterestAmount());
+        assertMoney("0", rows.get(1).getPaidAmount());
+        assertMoney("0", rows.get(1).getPendingInterest());
+    }
+
+    @Test
+    void advanceCreditDoesNotCreateArrearsBeforeSecondInstallmentIsDue() {
+        var loan = approveShortFirstInstallment();
+        loans.recordRepayment(loan.getId(), new LoanRepaymentRequest(new BigDecimal("4887"), today, "CASH", "advance"), "admin");
+        var rows = loans.getLoanSchedule(loan.getId());
+        assertMoney("405.34", rows.get(1).getPaidAmount());
+        assertMoney("4481.66", rows.get(1).getTotalDue().subtract(rows.get(1).getPaidAmount()));
+        assertMoney("0", rows.get(1).getPendingInterest());
+        assertMoney("0", rows.get(1).getPendingPrincipal());
+        assertMoney("46282.63", rows.get(2).getOpeningPrincipal());
+        assertMoney("4887", rows.get(2).getTotalDue());
+        var afterDue = data.getLoanScheduleForSettlement(data.beginLoanPayment(loan), rows.get(1).getDueDate().plusDays(1));
+        assertMoney("101.29", afterDue.get(1).getPendingInterest());
+    }
+
+    private Loan approveShortFirstInstallment() {
+        var app = apply(member, 55_000, null);
+        return applications.approveApplication(app.getId(), terms(55_000, 12, today, today.plusDays(8), "0"), "admin");
+    }
+
+    @Test
     void deferredDisbursementRepricesTheFirstFlatInterestUsingTheActualReleaseDate() {
         LocalDate approvedStart = today.minusDays(12);
         LocalDate firstDue = today.plusDays(10);
@@ -447,8 +497,23 @@ class LoanDatesTopUpIntegrationTest {
         assertNull(approved.getDisbursementDate());
         Loan active = loans.disburseLoan(approved.getId(), today, "CASH", "actual-release", "admin");
         assertEquals(today, active.getDisbursementDate());
+        assertEquals(today, active.getStartDate());
         assertMoney("32.88", loans.getLoanSchedule(active.getId()).getFirst().getInterestAmount());
         assertMoney("132.88", active.getTotalInterest());
+    }
+
+    @Test
+    void delayedReleaseAfterFirstDueMovesItToTheNextRecurringDueDay() {
+        LocalDate oldDue = today.minusDays(2);
+        LocalDate nextDue = oldDue.plusMonths(1);
+        var app = apply(member, 12_000, null);
+        var request = terms(12_000, 3, oldDue.minusDays(2), oldDue, "0");
+        request.setDisburseImmediately(false);
+        Loan approved = applications.approveApplication(app.getId(), request, "admin");
+        Loan active = loans.disburseLoan(approved.getId(), today, "CASH", "delayed-release", "admin");
+        assertEquals(today, active.getStartDate());
+        assertEquals(nextDue, active.getFirstEmiDueDate());
+        assertEquals(nextDue, loans.getLoanSchedule(active.getId()).getFirst().getDueDate());
     }
 
     private Group group(String name) {

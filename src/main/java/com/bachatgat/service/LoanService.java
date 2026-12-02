@@ -292,7 +292,7 @@ public class LoanService {
             throw new InvalidFinancialOperationException("Loan is currently in status: " + loan.getStatus() + ". Only APPROVED loans can be disbursed.");
         }
 
-        LocalDate disbDate = disbursementDate != null ? disbursementDate : LocalDate.now();
+        LocalDate disbDate = disbursementDate != null ? disbursementDate : LoanScheduleCalculatorSupport.today();
         String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod : "BANK_TRANSFER";
         String ref = (referenceNumber != null && !referenceNumber.isBlank()) ? referenceNumber : ("DISB-" + loan.getLoanId());
 

@@ -1426,11 +1426,25 @@ public class FirestoreDataService {
     }
 
     public List<LoanRepaymentSchedule> priceDisbursement(Loan loan, LocalDate disbursed) {
+        LoanScheduleCalculatorSupport.validateDisbursementDate(disbursed, null, LoanScheduleCalculatorSupport.today());
+        if (loan.getStartDate() == null || loan.getStartDate().isBefore(disbursed)) loan.setStartDate(disbursed);
         if (!loan.isActual365FirstInstallment()) return List.of();
-        LoanScheduleCalculatorSupport.validateDisbursementDate(disbursed, loan.getFirstEmiDueDate(), LoanScheduleCalculatorSupport.today());
+
+        LocalDate firstDue = loan.getFirstEmiDueDate();
+        if (!firstDue.isAfter(loan.getStartDate())) {
+            int offset = (int) java.time.temporal.ChronoUnit.MONTHS.between(
+                    java.time.YearMonth.from(firstDue), java.time.YearMonth.from(loan.getStartDate()));
+            LocalDate next = FinancialCalculator.monthlyDueDate(firstDue, loan.getEmiDueDay(), offset);
+            loan.setFirstEmiDueDate(next.isAfter(loan.getStartDate()) ? next
+                    : FinancialCalculator.monthlyDueDate(firstDue, loan.getEmiDueDay(), offset + 1));
+        }
         var rows = getLoanScheduleForSettlement(beginLoanPayment(loan), disbursed);
-        FinancialCalculator.priceFirstInstallment(rows.getFirst(), loan.getInterestRate(),
-                "MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()), disbursed);
+        if ("FLAT".equalsIgnoreCase(loan.getInterestType())) {
+            rows.forEach(row -> row.setDueDate(FinancialCalculator.monthlyDueDate(
+                    loan.getFirstEmiDueDate(), loan.getEmiDueDay(), row.getInstallmentNo() - 1)));
+        }
+        loan.setDisbursementDate(disbursed);
+        rows = LoanScheduleCalculatorSupport.rebuild(loan, rows, disbursed);
         BigDecimal interest = rows.stream().map(LoanRepaymentSchedule::getInterestAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         loan.setTotalInterest(interest);

@@ -393,7 +393,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=loan-dates-2"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let groupLoans = [];
@@ -510,6 +510,8 @@
         };
 
         try {
+          const installmentBalance = Number(document.getElementById('repay-amount').dataset.installmentBalance);
+          if (payload.amount > installmentBalance && !confirm('This amount exceeds the next installment. The excess will be applied toward later installments. Continue?')) return;
           await api.recordLoanRepayment(encodeURIComponent(loanId), payload);
           Common.showToast(`Repayment of ₹${payload.amount} saved successfully! Interest allocated to all members!`, 'success');
           Common.closeModal(repayModal);
@@ -607,26 +609,18 @@
       try {
         const schedule = await api.getLoanSchedule(encodeURIComponent(loan.id));
         if (!button.isConnected || currentTab !== 'STATUS') return;
-        const amountDue = item => {
-          const scheduledBalance = Math.max(0, Number(item.totalDue || 0) - Number(item.paidAmount || 0));
-          // Upcoming installments have no overdue balance yet.
-          return item.status === 'UPCOMING'
-            ? scheduledBalance
-            : Number(item.outstandingAmount ?? scheduledBalance);
-        };
-        const installment = (schedule || []).find(item =>
-          !['PAID', 'SETTLED', 'COMPLETED'].includes(item.status) && amountDue(item) > 0);
-        if (!installment) {
+        const amount = Common.nextInstallmentBalance(schedule);
+        if (!amount) {
           Common.showToast('No unpaid installments are available for this loan.', 'warning');
           return;
         }
-        const amount = amountDue(installment);
         document.getElementById('repay-loanId').value = loan.id;
         document.getElementById('repay-borrowerName').textContent = loan.memberName + ' (' + loan.memberId + ')';
         document.getElementById('repay-loanCode').textContent = loan.loanId;
         document.getElementById('repay-currentOutstanding').textContent = Common.formatINR(loan.totalOutstanding);
-        document.getElementById('repay-suggestedEmi').textContent = Common.formatINR(amount);
+        document.getElementById('repay-suggestedEmi').textContent = Common.formatLoanCurrency(amount);
         document.getElementById('repay-amount').value = amount;
+        document.getElementById('repay-amount').dataset.installmentBalance = amount;
         document.getElementById('repay-ref').value = '';
         Common.openModal('repay-modal');
       } catch (err) {
@@ -804,14 +798,11 @@
     }
 
     async function disburseLoanAction(loanId) {
-      if (!confirm(`Disburse principal of Loan ${loanId} now? Group available cash will decrease and the loan will become active with reducing balance.`)) {
+      if (!confirm(`Disburse principal of Loan ${loanId} now? This records today as the actual release date. If it falls after the approved start, the start moves to today. A first due date already reached moves to the next scheduled due day.`)) {
         return;
       }
       try {
-        await api.disburseLoan(loanId, {
-          disbursementDate: new Date().toISOString().split('T')[0],
-          paymentMethod: 'BANK_TRANSFER'
-        });
+        await api.disburseLoan(loanId, {paymentMethod: 'BANK_TRANSFER'});
         Common.showToast(`Loan ${loanId} disbursed successfully! Group fund ledger updated.`, 'success');
         await loadLoanApprovals(document.getElementById('active-group-select').value);
       } catch (err) {

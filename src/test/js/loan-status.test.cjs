@@ -19,3 +19,11 @@ test('loan badges show full status labels and highlight settled loans', () => {
   assert.ok(!common.isCompletedLoan({ status: 'ACTIVE', totalOutstanding: 0 }));
   assert.ok(!common.isCompletedLoan({ status: 'COMPLETED', totalOutstanding: 50 }));
 });
+
+test('record repayment suggests the outstanding installment instead of the regular monthly EMI', () => {
+  const first = { status: 'UPCOMING', totalDue: 4481.66, outstandingAmount: 0, paidAmount: 0 };
+  const second = { status: 'UPCOMING', totalDue: 4887, outstandingAmount: 0, paidAmount: 0 };
+  assert.equal(common.nextInstallmentBalance([first, second]), 4481.66);
+  assert.equal(common.nextInstallmentBalance([{ ...first, status: 'PAID', paidAmount: 4481.66 },
+    { ...second, status: 'PARTIAL', paidAmount: 405.34 }]), 4481.66);
+});

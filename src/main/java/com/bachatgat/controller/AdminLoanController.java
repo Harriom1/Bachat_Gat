@@ -215,7 +215,7 @@ public class AdminLoanController {
         Loan loan = loanService.getLoanById(id);
         groupSecurityService.validateGroupAccess(principal, loan.getGroupId());
 
-        java.time.LocalDate date = java.time.LocalDate.now();
+        java.time.LocalDate date = null;
         String method = "BANK_TRANSFER";
         String ref = "DISB-" + loan.getLoanId();
 
@@ -229,7 +229,9 @@ public class AdminLoanController {
             if (body.get("disbursementDate") != null && !body.get("disbursementDate").isBlank()) {
                 try {
                     date = java.time.LocalDate.parse(body.get("disbursementDate"));
-                } catch (Exception ignored) {}
+                } catch (java.time.format.DateTimeParseException ex) {
+                    throw new IllegalArgumentException("Enter a valid disbursement date.");
+                }
             }
         }
 

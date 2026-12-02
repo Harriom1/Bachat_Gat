@@ -206,6 +206,7 @@ public class LoanApplicationService {
         loan.setEmiLatePenalty(terms.penalty());
         loan.setCreatedBy(adminUsername);
         loan.setStatus(disburseNow ? LoanStatus.ACTIVE : LoanStatus.APPROVED);
+        if (!disburseNow) loan.setPlannedDisbursementDate(disbursementDate);
         loan.setDisbursementDate(disburseNow ? disbursementDate : null);
 
         app.setApprovedAmount(terms.additional());
@@ -345,7 +346,12 @@ public class LoanApplicationService {
         LocalDate today = LoanScheduleCalculatorSupport.today();
         LocalDate disbursed = request.getDisbursementDate() != null ? request.getDisbursementDate()
                 : start.isAfter(today) ? today : start;
-        LoanScheduleCalculatorSupport.validateDisbursementDate(disbursed, firstDue, today);
+        if (disbursed.isAfter(start)) {
+            throw new InvalidFinancialOperationException("Loan start date must be on or after the disbursement date.");
+        }
+        if (request.getDisburseImmediately()) {
+            LoanScheduleCalculatorSupport.validateDisbursementDate(disbursed, firstDue, today);
+        }
         var effectiveRules = dataService.getLoanRulesForDate(context.group().getId(), disbursed).orElse(null);
         BigDecimal rate = defaultMonthlyRate(context.group(), effectiveRules);
         int dueDay = request.getEmiDueDay() == null ? firstDue.getDayOfMonth() : request.getEmiDueDay();
@@ -587,7 +593,7 @@ public class LoanApplicationService {
             throw new InvalidFinancialOperationException("Loan is already in status: " + loan.getStatus() + ". Only APPROVED loans can be disbursed.");
         }
 
-        LocalDate disbDate = disbursementDate != null ? disbursementDate : LocalDate.now();
+        LocalDate disbDate = disbursementDate != null ? disbursementDate : LoanScheduleCalculatorSupport.today();
         validateAvailableFund(loan.getGroupId(), loan.getPrincipalAmount());
         String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod : "BANK_TRANSFER";
         String ref = (referenceNumber != null && !referenceNumber.isBlank()) ? referenceNumber : ("DISB-" + loan.getLoanId());

@@ -1,0 +1,27 @@
+.subscriber-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.25rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid #99f6e4;
+  border-radius: 1rem;
+  background: #ecfdf5;
+  color: #134e4a;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.subscriber-count[hidden] {
+  display: none;
+}
+
+.subscriber-count strong {
+  color: #115e59;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}

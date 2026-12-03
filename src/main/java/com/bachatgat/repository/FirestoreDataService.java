@@ -19,6 +19,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -390,6 +393,25 @@ public class FirestoreDataService {
                 .filter(this::isVisibleGroup)
                 .sorted(Comparator.comparing(Group::getId))
                 .collect(Collectors.toList());
+    }
+
+    public long countActiveGroups() {
+        if (firestore == null) {
+            return groups.values().stream().filter(group -> "ACTIVE".equalsIgnoreCase(group.getStatus())).count();
+        }
+
+        // Read only status from Firestore so counts reflect changes made by any server instance.
+        try {
+            return firestore.collection("groups").select("status").get().get(4, TimeUnit.SECONDS)
+                    .getDocuments().stream()
+                    .filter(document -> document.get("status") instanceof String status && "ACTIVE".equalsIgnoreCase(status))
+                    .count();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Active group count was interrupted.", ex);
+        } catch (ExecutionException | TimeoutException ex) {
+            throw new IllegalStateException("Could not read active group count.", ex);
+        }
     }
 
     /** Super-admin recovery view; archived groups are intentionally retained. */

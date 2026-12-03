@@ -10,6 +10,7 @@
   <!-- Root is intentionally public. Authentication and role redirects happen
        only after the user submits the primary login form. -->
   <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v2/css/subscriber-count.css">
   <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"></noscript>
@@ -223,6 +224,11 @@
     <p class="hero-desc">
       A digital financial platform designed for Bachat Gats to automate monthly savings collections, member loan applications, approvals, repayment schedules, and cloud accounting.
     </p>
+    <div class="subscriber-count" data-subscriber-count role="status" hidden>
+      <strong data-subscriber-number></strong>
+      <span data-subscriber-label></span>
+    </div>
+
     <div class="hero-actions">
       <a href="/login.html" class="btn-primary-custom" style="font-size: 1rem; padding: 0.75rem 1.75rem;">
         <i class="bi bi-person-check-fill"></i> Access Portal
@@ -284,5 +290,6 @@
   </footer>
 
   <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v2/js/subscriber-count.js" defer></script>
 </body>
 </html>

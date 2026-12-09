@@ -698,7 +698,7 @@
             </td>
             <td><a href="/admin/loan-details.html?loanId=${encodeURIComponent(item.id)}" style="color: var(--primary); text-decoration: underline;"><code>${Common.escapeHtml(item.loanId)}</code></a></td>
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(item.loanAmount)}</td>
-            <td style="text-align: right;">${Common.formatMonthlyLoanRate(item)} / ${item.durationMonths || 12}M</td>
+            <td style="text-align: right;">${Common.formatMonthlyLoanRate(item)}${item.loanCalculationMode === 'CUSTOMIZE' ? '' : ' / ' + (item.durationMonths || 12) + 'M'}</td>
             <td style="text-align: right; font-weight: 600; color: var(--primary);">${Common.formatINR(item.emi)}</td>
             <td style="text-align: right; color: var(--success);">${Common.formatINR(item.principalComponent)}</td>
             <td style="text-align: right; color: #d97706;">${Common.formatINR(item.interestComponent)}</td>

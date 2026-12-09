@@ -4,6 +4,7 @@ import com.bachatgat.model.Loan;
 import com.bachatgat.model.LoanRepaymentSchedule;
 import com.bachatgat.model.RepaymentStatus;
 import com.bachatgat.util.FinancialCalculator;
+import com.bachatgat.service.CustomizeLoanCalculator;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,6 +20,10 @@ public final class LoanScheduleCalculatorSupport {
 
     public static void reconcileReducingLoanSummary(Loan loan, List<LoanRepaymentSchedule> schedule) {
         if (loan == null || schedule == null || schedule.isEmpty()) return;
+        if (CustomizeLoanCalculator.appliesTo(loan)) {
+            CustomizeLoanCalculator.reconcile(loan, schedule);
+            return;
+        }
         BigDecimal principal = loan.getPrincipalAmount() != null ? loan.getPrincipalAmount() : BigDecimal.ZERO;
         // Use the recalculated schedule's current-month interest. If a
         // principal installment was missed, the next month's interest is
@@ -70,6 +75,11 @@ public final class LoanScheduleCalculatorSupport {
     }
 
     public static List<LoanRepaymentSchedule> rebuild(Loan loan, List<LoanRepaymentSchedule> rows, LocalDate asOf) {
+        if (CustomizeLoanCalculator.appliesTo(loan)) {
+            if (loan.getStatus() == com.bachatgat.model.LoanStatus.CLOSED) return rows;
+            return CustomizeLoanCalculator.schedule(loan.getSlabConfigurationSnapshot(),
+                    loan.getFirstEmiDueDate(), loan.getEmiDueDay(), rows, asOf);
+        }
         LocalDate disbursed = loan.isActual365FirstInstallment() ? loan.getDisbursementDate() : null;
         if ("FLAT".equalsIgnoreCase(loan.getInterestType())) {
             if (disbursed != null && !rows.isEmpty()) {

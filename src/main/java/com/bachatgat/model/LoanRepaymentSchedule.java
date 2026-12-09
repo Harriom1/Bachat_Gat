@@ -158,4 +158,11 @@ public class LoanRepaymentSchedule {
 
     public BigDecimal getPaidPenaltyAmount() { return paidPenaltyAmount == null ? BigDecimal.ZERO : paidPenaltyAmount; }
     public void setPaidPenaltyAmount(BigDecimal value) { this.paidPenaltyAmount = value; }
+    private boolean finalPrincipalPayment;
+    private java.util.Map<String, BigDecimal> customizePrepaymentReceipts;
+
+    public boolean isFinalPrincipalPayment() { return finalPrincipalPayment; }
+    public void setFinalPrincipalPayment(boolean value) { finalPrincipalPayment = value; }
+    public java.util.Map<String, BigDecimal> getCustomizePrepaymentReceipts() { return customizePrepaymentReceipts; }
+    public void setCustomizePrepaymentReceipts(java.util.Map<String, BigDecimal> value) { customizePrepaymentReceipts = value; }
 }

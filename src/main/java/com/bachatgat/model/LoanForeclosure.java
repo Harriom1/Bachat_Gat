@@ -8,7 +8,7 @@ import java.util.List;
 public final class LoanForeclosure {
     private LoanForeclosure() {}
 
-    public enum Method { STANDARD_ACTUAL_365, CUSTOM_MONTH_WISE }
+    public enum Method { STANDARD_ACTUAL_365, CUSTOM_MONTH_WISE, CUSTOMIZE_FIXED_PRINCIPAL }
     public enum ChargeType { NONE, FIXED, PERCENTAGE }
     public enum Status { CONFIRMED, PARTIALLY_PAID, CLOSED }
 
@@ -19,7 +19,16 @@ public final class LoanForeclosure {
     public record Due(int installment, LocalDate dueDate, BigDecimal emi, BigDecimal interest,
                       BigDecimal principal, BigDecimal openingPrincipal, BigDecimal paid,
                       BigDecimal unpaidInterest, BigDecimal unpaidPrincipal, BigDecimal remaining,
-                      long overdueDays, BigDecimal penalty) {}
+                      long overdueDays, BigDecimal penalty,
+                      @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) BigDecimal actualPrincipalPaid,
+                      @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) BigDecimal fixedMonthlyPrincipal) {
+        public Due(int installment, LocalDate dueDate, BigDecimal emi, BigDecimal interest, BigDecimal principal,
+                   BigDecimal openingPrincipal, BigDecimal paid, BigDecimal unpaidInterest, BigDecimal unpaidPrincipal,
+                   BigDecimal remaining, long overdueDays, BigDecimal penalty) {
+            this(installment, dueDate, emi, interest, principal, openingPrincipal, paid, unpaidInterest, unpaidPrincipal,
+                    remaining, overdueDays, penalty, null, null);
+        }
+    }
     public record Accrual(LocalDate from, LocalDate through, long days, BigDecimal principal) {}
     public record Quote(Method method, LocalDate valueDate, String loanId, String memberName, String groupName,
                         BigDecimal originalPrincipal, LocalDate disbursementDate, LocalDate startDate,

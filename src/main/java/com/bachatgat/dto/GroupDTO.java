@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import java.math.BigDecimal;
+import com.bachatgat.model.LoanCalculationMode;
 import java.time.LocalDate;
 
 public class GroupDTO {
@@ -206,4 +207,11 @@ public class GroupDTO {
     public void setLoanDueDay(Integer value) { this.loanDueDay = value; }
     public BigDecimal getLoanLatePenalty() { return loanLatePenalty; }
     public void setLoanLatePenalty(BigDecimal value) { this.loanLatePenalty = value; }
+    private LoanCalculationMode loanCalculationMode;
+    private BigDecimal customizeMonthlyInterestPercent;
+
+    public LoanCalculationMode getLoanCalculationMode() { return loanCalculationMode; }
+    public void setLoanCalculationMode(LoanCalculationMode mode) { this.loanCalculationMode = mode; }
+    public BigDecimal getCustomizeMonthlyInterestPercent() { return customizeMonthlyInterestPercent; }
+    public void setCustomizeMonthlyInterestPercent(BigDecimal value) { customizeMonthlyInterestPercent = value; }
 }

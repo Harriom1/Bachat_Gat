@@ -193,6 +193,58 @@ class FirestorePersistenceTest {
         assertEquals(0, BigDecimal.valueOf(65).compareTo(other.loanPenaltyForDueDate(group, future)));
     }
 
+
+    @Test
+    void customizeSlabVersionsAndLoanSnapshotSurviveRestartAndForeclosure() {
+        Group group = new Group();
+        group.setGroupName("Customize persistence test");
+        group.setLoanCalculationMode(com.bachatgat.model.LoanCalculationMode.CUSTOMIZE);
+        group.setCustomizeMonthlyInterestPercent(BigDecimal.ONE);
+        dataService.saveGroup(group);
+        Member member = new Member();
+        member.setMemberId("CUSTOM-" + UUID.randomUUID());
+        member.setFullName("Example member");
+        member.setGroupId(group.getId());
+        member.setTotalSavingsBalance(BigDecimal.valueOf(50000));
+        dataService.saveMember(member);
+        var original = dataService.saveLoanSlabs(group.getId(), java.util.List.of(
+                new com.bachatgat.model.LoanSlabConfiguration.Slab(BigDecimal.ZERO,
+                        BigDecimal.valueOf(50000), BigDecimal.valueOf(1000))), 0, "admin");
+        var origin = loanApplicationService(dataService);
+        var request = new LoanApplicationRequest();
+        request.setPurpose("Test");
+        request.setRequestedAmount(BigDecimal.valueOf(12000));
+        var app = origin.submitApplication(member.getMemberId(), request);
+        LocalDate today = LoanScheduleCalculatorSupport.today();
+        var terms = terms(12000, today);
+        terms.setDurationMonths(null);
+        Loan loan = origin.approveApplication(app.getId(), terms, "admin");
+
+        FirestoreDataService fresh = new FirestoreDataService(firestore, passwordEncoder, objectMapper);
+        fresh.saveLoanSlabs(group.getId(), java.util.List.of(
+                new com.bachatgat.model.LoanSlabConfiguration.Slab(BigDecimal.ZERO,
+                        BigDecimal.valueOf(50000), BigDecimal.valueOf(2000))), 1, "admin");
+        assertEquals(java.util.List.of(2L, 1L), fresh.loanSlabHistory(group.getId()).stream()
+                .map(com.bachatgat.model.LoanSlabConfiguration::configurationVersion).toList());
+        Loan saved = fresh.findLoanById(loan.getId()).orElseThrow();
+        assertEquals(original.configurationVersion(), saved.getSlabConfigurationSnapshot().configuration().configurationVersion());
+        assertEquals(0, BigDecimal.valueOf(1120).compareTo(fresh.getLoanSchedule(saved.getId()).getFirst().getEmiAmount()));
+
+        var operator = new UserPrincipal("president", "president", "", Role.PRESIDENT, group.getId(), null);
+        var foreclosure = new LoanForeclosureService(fresh, new GroupSecurityService(), objectMapper);
+        var quoteRequest = new QuoteRequest(Method.STANDARD_ACTUAL_365, today, null);
+        var preview = foreclosure.preview(saved.getId(), quoteRequest, operator);
+        assertEquals(Method.CUSTOMIZE_FIXED_PRINCIPAL, preview.quote().method());
+        assertEquals(0, BigDecimal.valueOf(12120).compareTo(preview.quote().payable()));
+        var confirmed = foreclosure.confirm(saved.getId(), new Confirmation(quoteRequest, preview.token()), operator);
+        var payment = new Payment(confirmed.reference(), "custom-close", "CASH", today, confirmed.remaining());
+        var closed = foreclosure.recordPayment(saved.getId(), payment, operator);
+        assertEquals(Status.CLOSED, closed.status());
+        assertEquals(closed.receipts(), foreclosure.recordPayment(saved.getId(), payment, operator).receipts());
+        assertTrue(fresh.getLoanSchedule(saved.getId()).stream()
+                .noneMatch(row -> row.getStatus() == com.bachatgat.model.RepaymentStatus.UPCOMING));
+    }
+
     private LoanApplicationService loanApplicationService(FirestoreDataService repository) {
         return new LoanApplicationService(repository, new TransactionService(repository), new NotificationService(repository),
                 new AuditService(repository), new GroupFundService(repository));

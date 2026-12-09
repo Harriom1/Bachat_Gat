@@ -30,17 +30,29 @@ public class LoanService {
     private final AuditService auditService;
     private final DistributionService distributionService;
     private final CollectionService collectionService;
+    private final GroupFundService groupFundService;
 
     public LoanService(FirestoreDataService dataService, TransactionService transactionService,
                        NotificationService notificationService, AuditService auditService,
                        @org.springframework.context.annotation.Lazy DistributionService distributionService,
                        @org.springframework.context.annotation.Lazy CollectionService collectionService) {
+        this(dataService, transactionService, notificationService, auditService, distributionService,
+                collectionService, new GroupFundService(dataService));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public LoanService(FirestoreDataService dataService, TransactionService transactionService,
+                       NotificationService notificationService, AuditService auditService,
+                       @org.springframework.context.annotation.Lazy DistributionService distributionService,
+                       @org.springframework.context.annotation.Lazy CollectionService collectionService,
+                       GroupFundService groupFundService) {
         this.dataService = dataService;
         this.transactionService = transactionService;
         this.notificationService = notificationService;
         this.auditService = auditService;
         this.distributionService = distributionService;
         this.collectionService = collectionService;
+        this.groupFundService = groupFundService;
     }
 
     public List<Loan> getLoansByGroupId(String groupId) {
@@ -105,6 +117,7 @@ public class LoanService {
         BigDecimal previousOutstanding = loan.getTotalOutstanding();
         if (loanPayment.signum() > 0) {
             validateLoanPayment(loan, paymentDate);
+            validateCustomizePaymentOrder(loan, schedule, paymentDate);
             if (instructed.signum() > 0) {
                 if (requestedInterest.compareTo(loan.getOutstandingInterest()) > 0
                         || requestedPrincipal.compareTo(loan.getOutstandingPrincipal()) > 0) {
@@ -296,6 +309,26 @@ public class LoanService {
         String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod : "BANK_TRANSFER";
         String ref = (referenceNumber != null && !referenceNumber.isBlank()) ? referenceNumber : ("DISB-" + loan.getLoanId());
 
+        if (CustomizeLoanCalculator.appliesTo(loan)) {
+            var state = dataService.beginLoanPayment(loan);
+            Loan approved = state.loan();
+            if (approved.getStatus() != LoanStatus.APPROVED) {
+                throw new InvalidFinancialOperationException("The loan was already disbursed.");
+            }
+            if (approved.getPrincipalAmount().compareTo(groupFundService.getCurrentLendingCapacity(approved.getGroupId())) > 0) {
+                throw new InvalidFinancialOperationException("The group does not have sufficient cash to disburse this loan.");
+            }
+            var priced = dataService.priceDisbursement(approved, disbDate);
+            approved.setStatus(LoanStatus.ACTIVE);
+            approved.setDisbursementDate(disbDate);
+            approved.setNextDueDate(approved.getFirstEmiDueDate());
+            Transaction entry = loanPaymentEntry(approved, TransactionType.LOAN_DISBURSEMENT, approved.getPrincipalAmount(),
+                    approved.getPrincipalAmount(), BigDecimal.ZERO, disbDate, ref, "Disbursement for sanctioned loan",
+                    method, adminUsername);
+            var audit = new AuditLog(approved.getGroupId(), adminUsername, adminUsername, "LOAN_DISBURSED", "LOAN",
+                    approved.getLoanId(), "APPROVED", "Disbursed " + approved.getPrincipalAmount(), "127.0.0.1");
+            return dataService.saveLoanDisbursement(state, priced, entry, audit);
+        }
         var schedule = dataService.priceDisbursement(loan, disbDate);
         loan.setStatus(LoanStatus.ACTIVE);
         loan.setDisbursementDate(disbDate);
@@ -365,6 +398,7 @@ public class LoanService {
         }
 
         List<LoanRepaymentSchedule> schedule = dataService.getLoanScheduleForPayment(state, date);
+        validateCustomizePaymentOrder(loan, schedule, date);
         BigDecimal previousOutstanding = loan.getTotalOutstanding();
         if (paymentAmount.signum() <= 0 || paymentAmount.compareTo(previousOutstanding) > 0) {
             throw new InvalidFinancialOperationException("Payment must be positive and within the total outstanding balance.");
@@ -509,12 +543,29 @@ public class LoanService {
         validateLoanPayment(loan, date);
         BigDecimal extraAmount = money(request.getAmount());
         List<LoanRepaymentSchedule> schedule = dataService.getLoanScheduleForPayment(state, date);
+        validateCustomizePaymentOrder(loan, schedule, date);
         boolean reducing = !"FLAT".equalsIgnoreCase(loan.getInterestType());
         BigDecimal previousTotalOutstanding = loan.getTotalOutstanding();
         if (extraAmount.signum() <= 0 || extraAmount.compareTo(loan.getOutstandingPrincipal()) > 0) {
             throw new InvalidFinancialOperationException("Extra payment must be positive and within outstanding principal.");
         }
-        if (reducing) {
+        if (CustomizeLoanCalculator.appliesTo(loan)) {
+            var due = schedule.stream().filter(row -> !row.getDueDate().isAfter(date)
+                    || row.getPaidAmount().signum() > 0).toList();
+            BigDecimal scheduled = due.stream()
+                    .map(row -> row.getScheduledPrincipalAmount().subtract(row.getPaidPrincipalAmount()).max(BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).min(extraAmount);
+            if (scheduled.signum() > 0) applyPartialSchedulePayment(due, scheduled, BigDecimal.ZERO, date);
+            if (extraAmount.compareTo(scheduled) > 0) {
+                var row = schedule.stream().filter(item -> !item.getDueDate().isBefore(date)).findFirst().orElse(schedule.getLast());
+                var receipts = row.getCustomizePrepaymentReceipts() == null
+                        ? new LinkedHashMap<String, BigDecimal>() : new LinkedHashMap<>(row.getCustomizePrepaymentReceipts());
+                receipts.merge(date.toString(), extraAmount.subtract(scheduled), BigDecimal::add);
+                row.setCustomizePrepaymentReceipts(receipts);
+            }
+            schedule = rebuildReducingSchedule(loan, schedule);
+            LoanScheduleCalculatorSupport.reconcileReducingLoanSummary(loan, schedule);
+        } else if (reducing) {
             LoanRepaymentSchedule next = schedule.stream()
                     .filter(row -> !row.getDueDate().isBefore(date) && row.getPaidAmount().signum() == 0)
                     .findFirst().orElse(null);
@@ -571,6 +622,17 @@ public class LoanService {
                 loan.getLoanId(), null, "Extra prepayment of ₹" + extraAmount + " recorded", "127.0.0.1");
 
         return savedLoan;
+    }
+
+    private void validateCustomizePaymentOrder(Loan loan, List<LoanRepaymentSchedule> schedule, LocalDate date) {
+        if (!CustomizeLoanCalculator.appliesTo(loan)) return;
+        for (LoanRepaymentSchedule row : schedule) {
+            if (row.getPaidDate() != null && row.getPaidDate().isAfter(date)
+                    || row.getCustomizePrepaymentReceipts() != null
+                    && row.getCustomizePrepaymentReceipts().keySet().stream().anyMatch(day -> LocalDate.parse(day).isAfter(date))) {
+                throw new InvalidFinancialOperationException("A CUSTOMIZE payment cannot precede an existing loan receipt.");
+            }
+        }
     }
 
     private void validateLoanPayment(Loan loan, LocalDate date) {

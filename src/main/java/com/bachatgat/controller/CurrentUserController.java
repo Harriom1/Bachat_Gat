@@ -182,7 +182,7 @@ public class CurrentUserController {
     public ResponseEntity<ApiResponse<LoanRepaymentPreview>> previewLoanRepayment(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam BigDecimal amount,
-            @RequestParam int durationMonths,
+            @RequestParam(defaultValue = "0") int durationMonths,
             @RequestParam(required = false) String topUpLoanId) {
         return ResponseEntity.ok(ApiResponse.ok(loanApplicationService.previewRepayment(
                 requireMemberId(principal), principal.getGroupId(), amount, durationMonths, topUpLoanId)));

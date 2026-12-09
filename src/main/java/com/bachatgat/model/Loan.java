@@ -161,4 +161,13 @@ public class Loan {
 
     public Integer getEmiDueDay() { return emiDueDay; }
     public void setEmiDueDay(Integer value) { this.emiDueDay = value; }
+    private LoanCalculationMode loanCalculationMode;
+    private LoanSlabConfiguration.Snapshot slabConfigurationSnapshot;
+
+    public LoanCalculationMode getLoanCalculationMode() {
+        return loanCalculationMode == null ? LoanCalculationMode.STANDARD : loanCalculationMode;
+    }
+    public void setLoanCalculationMode(LoanCalculationMode value) { loanCalculationMode = value; }
+    public LoanSlabConfiguration.Snapshot getSlabConfigurationSnapshot() { return slabConfigurationSnapshot; }
+    public void setSlabConfigurationSnapshot(LoanSlabConfiguration.Snapshot value) { slabConfigurationSnapshot = value; }
 }

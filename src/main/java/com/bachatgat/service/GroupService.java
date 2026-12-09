@@ -6,6 +6,7 @@ import com.bachatgat.dto.OfficeBearerDTO;
 import com.bachatgat.exception.DuplicateRecordException;
 import com.bachatgat.exception.ResourceNotFoundException;
 import com.bachatgat.model.Group;
+import com.bachatgat.model.LoanCalculationMode;
 import com.bachatgat.model.Member;
 import com.bachatgat.model.MemberStatus;
 import com.bachatgat.model.Role;
@@ -430,6 +431,18 @@ public class GroupService {
         group.setIfsc(dto.getIfsc());
         group.setUpiDetails(dto.getUpiDetails());
         if (dto.getStatus() != null) group.setStatus(dto.getStatus());
+        if (dto.getLoanCalculationMode() != null || dto.getCustomizeMonthlyInterestPercent() != null) {
+            LoanCalculationMode mode = dto.getLoanCalculationMode() == null
+                    ? group.getLoanCalculationMode() : dto.getLoanCalculationMode();
+            if (mode == LoanCalculationMode.CUSTOMIZE) {
+                BigDecimal rate = dto.getCustomizeMonthlyInterestPercent() == null
+                        ? group.getCustomizeMonthlyInterestPercent() : dto.getCustomizeMonthlyInterestPercent();
+                group.setCustomizeMonthlyInterestPercent(CustomizeLoanCalculator.validateRate(rate));
+            } else {
+                group.setCustomizeMonthlyInterestPercent(null);
+            }
+            group.setLoanCalculationMode(mode);
+        }
     }
 
     private void validateLoanLimits(Group group) {

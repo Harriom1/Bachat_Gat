@@ -240,7 +240,7 @@
   <script src="/assets/perf-v2/js/api.js?v=loan-review-fix"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
   <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
   <script>
     let memberEligibility = null;
     let cachedApplications = [];
@@ -271,6 +271,11 @@
       try {
         const el = await api.getLoanEligibility();
         memberEligibility = el;
+        const tenure = document.getElementById('app-duration');
+        const customize = el.loanCalculationMode === 'CUSTOMIZE';
+        tenure.closest('.form-group').hidden = customize;
+        tenure.required = !customize;
+        tenure.disabled = customize;
 
         const badgeEl = document.getElementById('el-badge-status');
         const selector = document.getElementById('app-top-up-loan');
@@ -374,11 +379,12 @@
         document.getElementById(id).textContent = '—';
       }
       status.textContent = '';
+      const customize = memberEligibility?.loanCalculationMode === "CUSTOMIZE";
       if (!canApply() || !amount.value || !amount.validity.valid ||
-          !duration.value || !duration.validity.valid) return;
+          (!customize && (!duration.value || !duration.validity.valid))) return;
 
       const principal = amount.valueAsNumber;
-      const months = duration.valueAsNumber;
+      const months = customize ? 0 : duration.valueAsNumber;
       const topUpLoanId = selectedTopUp()?.id;
       status.textContent = window.i18n?.t('calculatingRepayment', 'Calculating repayment…') || 'Calculating repayment…';
       previewTimer = setTimeout(async () => {
@@ -394,10 +400,17 @@
             finalRow.hidden = false;
             finalRow.style.display = 'flex';
           }
-          status.textContent = '';
+          const slab = quote.customize?.applicableSlab;
+          status.textContent = slab
+            ? Common.t('loanPrincipalSlab', 'Principal slab') + ' ' + Common.formatLoanCurrency(slab.minimum) + ' – '
+              + Common.formatLoanCurrency(slab.maximum) + ' · ' + Common.t('loanFixedPrincipal', 'Fixed monthly principal')
+              + ' ' + Common.formatLoanCurrency(slab.monthlyPrincipal) + '. '
+              + Common.t('loanEmiDecreases', 'The EMI decreases as principal is repaid.')
+            : '';
         } catch (err) {
           if (requestId !== previewRequestId) return;
-          status.textContent = err.message ||
+          status.textContent = err.message === 'No principal slab is defined for this amount.'
+            ? Common.t('loanNoSlab', err.message) : err.message ||
             window.i18n?.t('repaymentPreviewUnavailable', 'Repayment preview unavailable.') || 'Repayment preview unavailable.';
         }
       }, 250);
@@ -433,7 +446,8 @@
           badge = `<span class="status-badge badge-danger"><i class="bi bi-x-circle"></i> ${rejectedTxt}</span>`;
         }
 
-        const monthsLabel = window.i18n ? window.i18n.t('monthsCount', `${a.repaymentPeriodMonths} Months`).replace('{n}', a.repaymentPeriodMonths) : `${a.repaymentPeriodMonths} Months`;
+        const monthsLabel = !a.repaymentPeriodMonths ? Common.t("loanNoDuration", "Duration is not required.")
+          : Common.t("monthsCount", a.repaymentPeriodMonths + " Months").replace("{n}", a.repaymentPeriodMonths);
 
         return `
           <tr>
@@ -474,7 +488,7 @@
           requestedAmount: amount,
           topUpLoanId: selectedTopUp()?.id,
           purpose: purpose,
-          preferredDurationMonths: duration,
+          preferredDurationMonths: memberEligibility?.loanCalculationMode === "CUSTOMIZE" ? null : duration,
           optionalMessage: message
         });
 

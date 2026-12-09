@@ -28,6 +28,8 @@
             <span><strong>Standard Bank Foreclosure</strong><small>Daily interest using Actual/365.</small></span></label>
           <label><input required type="radio" name="method" value="CUSTOM_MONTH_WISE">
             <span><strong>Custom Month-wise Foreclosure</strong><small>A full additional month of interest applies after the 10th, subject to advance interest already settled.</small></span></label>
+          <label id="fc-fixed-principal-method" hidden><input disabled type="radio" name="method" value="CUSTOMIZE_FIXED_PRINCIPAL">
+            <span data-i18n="loanCustomizeForeclosure">Customize monthly foreclosure</span></label>
         </div>
       </fieldset>
       <div class="fc-fields">
@@ -104,8 +106,8 @@
 <script src="/assets/perf-v2/js/api.js"></script>
 <script src="/assets/perf-v2/js/auth.js"></script>
 <script src="/assets/perf-v2/js/common.js"></script>
-<script src="/assets/perf-v2/js/i18n.js"></script>
+<script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
 <script src="/js/foreclosure-translations.js?v=monthly-loans-1"></script>
-<script src="/js/loan-foreclosure.js?v=monthly-loans-1"></script>
+<script src="/js/loan-foreclosure.js?v=customize-loans-1"></script>
 </body>
 </html>

@@ -66,8 +66,13 @@ public class LoanApplicationService {
         LendingContext context = lendingContext(memberId, groupId);
         Loan source = topUpLoanId == null ? null : topUpSource(context, topUpLoanId);
         BigDecimal additional = positiveAmount(amount);
-        validateDuration(durationMonths);
         validateLoanAmount(additional, context, source);
+        var snapshot = calculationSnapshot(context.group(), additional.add(sourcePrincipal(source)));
+        if (snapshot != null) {
+            LocalDate today = LoanScheduleCalculatorSupport.today();
+            return customizePlan(snapshot, today.plusMonths(1), today.getDayOfMonth(), today).preview();
+        }
+        validateDuration(durationMonths);
         return calculateRepayment(additional.add(sourcePrincipal(source)), defaultMonthlyRate(context.group(), context.rules()),
                 true, durationMonths, interestType(context, source), LoanScheduleCalculatorSupport.today(), null, null, null).preview();
     }
@@ -84,10 +89,11 @@ public class LoanApplicationService {
         Member member = context.member();
         Group group = context.group();
         BigDecimal additional = positiveAmount(request.getRequestedAmount());
-        validateDuration(request.getPreferredDurationMonths());
+        if (group.getLoanCalculationMode() == LoanCalculationMode.STANDARD) validateDuration(request.getPreferredDurationMonths());
         Loan source = request.getTopUpLoanId() == null ? null : topUpSource(context, request.getTopUpLoanId());
         validateBorrower(context, source);
         validateLoanAmount(additional, context, source);
+        calculationSnapshot(group, additional.add(sourcePrincipal(source)));
         validateAvailableFund(group.getId(), additional);
 
         if (dataService.getLoanApplicationsByMemberId(memberId).stream()
@@ -105,7 +111,7 @@ public class LoanApplicationService {
         app.setRequestedAmount(additional);
         if (source != null) app.setTopUpLoanId(source.getId());
         app.setPurpose(request.getPurpose());
-        app.setPreferredDurationMonths(request.getPreferredDurationMonths());
+        app.setPreferredDurationMonths(group.getLoanCalculationMode() == LoanCalculationMode.CUSTOMIZE ? 0 : request.getPreferredDurationMonths());
         app.setOptionalMessage(request.getOptionalMessage());
         app.setSupportingDocPath(request.getSupportingDocPath());
         app.setStatus(LoanApplicationStatus.PENDING);
@@ -161,6 +167,10 @@ public class LoanApplicationService {
             }
         }
         ApprovalTerms terms = approvalTerms(context, previous, request);
+        if (request.getExpectedCustomize() != null && (terms.customize() == null
+                || !matchesCustomizePreview(request.getExpectedCustomize(), terms.customize()))) {
+            throw new InvalidFinancialOperationException("The calculation settings changed. Refresh the repayment preview before approval.");
+        }
         LocalDate disbursementDate = terms.disbursed();
         if (previous != null && dataService.getGroupTransactionsForLending(app.getGroupId()).stream()
                 .anyMatch(entry -> previous.getLoanId().equals(entry.getLoanId()) && entry.getDate() != null
@@ -190,15 +200,19 @@ public class LoanApplicationService {
         loan.setInterestRate(terms.rate());
         loan.setInterestRateBasis("MONTHLY");
         loan.setDurationMonths(terms.months());
+        if (terms.customize() != null) {
+            loan.setLoanCalculationMode(LoanCalculationMode.CUSTOMIZE);
+            loan.setSlabConfigurationSnapshot(terms.customize());
+        }
         loan.setInterestType(terms.type());
         loan.setTotalInterest(plan.preview().totalInterest());
         loan.setTotalPayable(plan.preview().totalRepayment());
         loan.setOutstandingPrincipal(terms.principal());
         loan.setOutstandingInterest(plan.preview().totalInterest());
         loan.setTotalOutstanding(plan.preview().totalRepayment());
-        var recurring = plan.schedules().get(Math.min(1, plan.schedules().size() - 1));
+        var recurring = plan.schedules().get(terms.customize() != null ? 0 : Math.min(1, plan.schedules().size() - 1));
         loan.setMonthlyInstallment(recurring.getEmiAmount());
-        loan.setActual365FirstInstallment(true);
+        loan.setActual365FirstInstallment(terms.customize() == null);
         loan.setStartDate(terms.start());
         loan.setFirstEmiDueDate(terms.firstDue());
         loan.setEmiDueDay(terms.dueDay());
@@ -307,6 +321,10 @@ public class LoanApplicationService {
                 "monthlyLoanInterestRate", defaultMonthlyRate(group, context.rules()), "interestType", interestType(context, source),
                 "dueDay", group.getLoanDueDay(), "penalty", group.getLoanLatePenalty(),
                 "today", LoanScheduleCalculatorSupport.today().toString()));
+        details.put("loanCalculationMode", group.getLoanCalculationMode());
+        if (group.getLoanCalculationMode() == LoanCalculationMode.CUSTOMIZE) {
+            details.put("monthlyLoanInterestRate", group.getCustomizeMonthlyInterestPercent());
+        }
         if (group.getDefaultLoanStartDate() != null && group.getDefaultFirstEmiDueDate() != null) {
             details.put("defaultLoanStartDate", group.getDefaultLoanStartDate().toString());
             details.put("defaultFirstEmiDueDate", group.getDefaultFirstEmiDueDate().toString());
@@ -332,12 +350,14 @@ public class LoanApplicationService {
     }
 
     private record ApprovalTerms(BigDecimal additional, BigDecimal principal, BigDecimal rate,
-                                 int months, String type, LocalDate start, LocalDate firstDue, int dueDay, BigDecimal penalty, LocalDate disbursed) {}
+                                 int months, String type, LocalDate start, LocalDate firstDue, int dueDay, BigDecimal penalty, LocalDate disbursed,
+                                 LoanSlabConfiguration.Snapshot customize) {}
 
     private ApprovalTerms approvalTerms(LendingContext context, Loan source, LoanApprovalRequest request) {
         BigDecimal additional = positiveAmount(request.getApprovedAmount());
         validateLoanAmount(additional, context, source);
-        validateDuration(request.getDurationMonths());
+        var customize = calculationSnapshot(context.group(), additional.add(sourcePrincipal(source)));
+        if (customize == null) validateDuration(request.getDurationMonths());
         LocalDate start = request.getStartDate();
         LocalDate firstDue = request.getFirstEmiDueDate();
         if (start == null || firstDue == null || !firstDue.isAfter(start)) {
@@ -365,11 +385,40 @@ public class LoanApplicationService {
         BigDecimal penalty = dataService.loanPenaltyForDueDate(context.group(), firstDue);
         String type = source != null || request.getInterestType() == null || request.getInterestType().isBlank()
                 ? interestType(context, source) : normalizeInterestType(request.getInterestType());
-        return new ApprovalTerms(additional, additional.add(sourcePrincipal(source)), rate,
-                request.getDurationMonths(), type, start, firstDue, dueDay, penalty, disbursed);
+        return new ApprovalTerms(additional, additional.add(sourcePrincipal(source)),
+                customize == null ? rate : customize.monthlyInterestPercent(),
+                customize == null ? request.getDurationMonths() : 0, customize == null ? type : "REDUCING",
+                start, firstDue, dueDay, penalty, disbursed, customize);
+    }
+
+    private LoanSlabConfiguration.Snapshot calculationSnapshot(Group group, BigDecimal principal) {
+        if (group.getLoanCalculationMode() != LoanCalculationMode.CUSTOMIZE) return null;
+        return CustomizeLoanCalculator.snapshot(principal, group.getCustomizeMonthlyInterestPercent(),
+                dataService.applicableLoanSlabs(group.getId()), LocalDateTime.now());
+    }
+
+    private boolean matchesCustomizePreview(LoanRepaymentPreview.CustomizeTerms expected, LoanSlabConfiguration.Snapshot saved) {
+        return expected.monthlyInterestPercent() != null
+                && saved.monthlyInterestPercent().compareTo(expected.monthlyInterestPercent()) == 0
+                && saved.configuration().scope().equals(expected.scope())
+                && saved.configuration().configurationVersion() == expected.configurationVersion();
+    }
+
+    private RepaymentPlan customizePlan(LoanSlabConfiguration.Snapshot snapshot, LocalDate firstDue, int dueDay, LocalDate asOf) {
+        var schedule = CustomizeLoanCalculator.schedule(snapshot, firstDue, dueDay, List.of(), asOf);
+        BigDecimal interest = schedule.stream().map(LoanRepaymentSchedule::getInterestAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        var preview = new LoanRepaymentPreview(schedule.getFirst().getEmiAmount(), schedule.getLast().getEmiAmount(),
+                interest, snapshot.originalLoanAmount().add(interest),
+                new LoanRepaymentPreview.CustomizeTerms(snapshot.monthlyInterestPercent(), snapshot.applicableSlab(),
+                        snapshot.configuration().scope(), snapshot.configuration().configurationVersion()));
+        return new RepaymentPlan(preview, schedule);
     }
 
     private RepaymentPlan repaymentPlan(ApprovalTerms terms) {
+        if (terms.customize() != null) {
+            return customizePlan(terms.customize(), terms.firstDue(), terms.dueDay(), terms.start());
+        }
         return calculateRepayment(terms.principal(), terms.rate(), true, terms.months(), terms.type(),
                 terms.start(), terms.firstDue(), terms.dueDay(), terms.disbursed());
     }
@@ -699,6 +748,10 @@ public class LoanApplicationService {
                             "eligible", topUp.eligible(), "reason", topUp.reason());
                 }).toList();
         Map<String, Object> result = new java.util.HashMap<>();
+        result.put("loanCalculationMode", context.group().getLoanCalculationMode());
+        if (context.group().getLoanCalculationMode() == LoanCalculationMode.CUSTOMIZE) {
+            result.put("customizeMonthlyInterestPercent", context.group().getCustomizeMonthlyInterestPercent());
+        }
         result.put("eligible", newLoan.eligible());
         result.put("reason", newLoan.reason());
         result.put("activeLoanCount", active.size());
@@ -719,11 +772,12 @@ public class LoanApplicationService {
         result.put("useAvailableCashForGroupLoanLimit", context.group().getUseAvailableCashForGroupLoanLimit());
         BigDecimal rate = defaultMonthlyRate(context.group(), context.rules());
         String type = interestType(context, null);
-        result.put("monthlyLoanInterestRate", rate);
+        result.put("monthlyLoanInterestRate", context.group().getLoanCalculationMode() == LoanCalculationMode.CUSTOMIZE
+                ? context.group().getCustomizeMonthlyInterestPercent() : rate);
         result.put("defaultInterestRate", rate.multiply(BigDecimal.valueOf(12)));
         result.put("interestRate", rate.multiply(BigDecimal.valueOf(12)));
         result.put("loanInterestType", type);
-        result.put("interestType", type);
+        result.put("interestType", context.group().getLoanCalculationMode() == LoanCalculationMode.CUSTOMIZE ? "REDUCING" : type);
         return result;
     }
 }

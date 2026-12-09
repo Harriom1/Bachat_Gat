@@ -121,6 +121,11 @@ final class LoanForeclosureCalculator {
             periods = List.of(new Accrual(through, date, days, before.principal()));
             increment = before.principal().multiply(basis.annualRate().movePointLeft(2))
                     .multiply(BigDecimal.valueOf(days)).divide(DAYS, PRECISION);
+        } else if (basis.method() == Method.CUSTOMIZE_FIXED_PRINCIPAL) {
+            var accrual = CustomizeLoanCalculator.foreclosureContinuation(loan, before.principal(), basis.interestThrough(), date);
+            through = accrual.through();
+            months = accrual.months();
+            increment = accrual.interest();
         } else if (basis.method() == Method.CUSTOM_MONTH_WISE && before.principal().signum() > 0) {
             // The monthly charge is earned once when the value-date interval crosses the 11th.
             LocalDate cutoff = through.withDayOfMonth(basis.cutoffDay() + 1);

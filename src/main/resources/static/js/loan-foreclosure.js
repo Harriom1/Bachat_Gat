@@ -9,13 +9,26 @@ const fcEscape = value => String(value ?? '—').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const fcMethods = {
   STANDARD_ACTUAL_365: 'Standard Bank Foreclosure',
-  CUSTOM_MONTH_WISE: 'Custom Month-wise Foreclosure'
+  CUSTOM_MONTH_WISE: 'Custom Month-wise Foreclosure',
+  CUSTOMIZE_FIXED_PRINCIPAL: 'Customize monthly foreclosure'
 };
 const fcPaymentMethods = { CASH: 'Cash', UPI: 'UPI', BANK_TRANSFER: 'Bank transfer', CHEQUE: 'Cheque' };
 const fcRoles = { ADMIN: 'Administrator', SUPER_ADMIN: 'Super Administrator', PRESIDENT: 'President', SECRETARY: 'Secretary' };
 
 function foreclosureStatement(quote, settlement, lang = 'en', history = settlement) {
-  const t = label => fcText(label, lang);
+  const customTranslations = {
+    'Customize monthly foreclosure': 'loanCustomizeForeclosure',
+    'Foreclosure breakdown': 'loanForeclosureBreakdown',
+    'Current month interest': 'loanCurrentMonthInterest',
+    'Remaining principal': 'loanRemainingPrincipal',
+    'Next month interest': 'loanNextMonthInterest',
+    'Total foreclosure amount': 'loanTotalForeclosure',
+    'The due date has passed. Next month’s interest applies.': 'loanNextInterestApplied',
+    'No additional month of interest is due.': 'loanNextInterestNotApplied'
+  };
+  const t = label => customTranslations[label] && typeof window !== 'undefined'
+    ? window.i18n?.t(customTranslations[label], label) || label : fcText(label, lang);
+  const custom = quote.method === 'CUSTOMIZE_FIXED_PRINCIPAL';
   const escape = fcEscape;
   const money = value => fcMoney(value, lang);
   const number = value => new Intl.NumberFormat(fcLocales[lang], { maximumFractionDigits: 8 }).format(value);
@@ -45,7 +58,7 @@ function foreclosureStatement(quote, settlement, lang = 'en', history = settleme
   output += section('Loan information', facts([
     ['Loan ID', quote.loanId], ['Member', quote.memberName], ['Group', quote.groupName],
     ['Original principal', money(quote.originalPrincipal)], ['Disbursement', date(quote.disbursementDate)],
-    ['Start date', date(quote.startDate)], ['Tenure', number(quote.tenure) + ' ' + t('months')], ['EMI', money(quote.emi)],
+    ['Start date', date(quote.startDate)], ...(!custom ? [['Tenure', number(quote.tenure) + ' ' + t('months')]] : []), ['EMI', money(quote.emi)],
     ['Value date', date(quote.valueDate)], ['Method', t(fcMethods[quote.method])]
   ]));
   output += section('Payment history', facts([
@@ -74,10 +87,25 @@ function foreclosureStatement(quote, settlement, lang = 'en', history = settleme
   if (quote.accrualPeriods.length) interest += table(['From (exclusive)', 'Through (inclusive)', 'Days', 'Principal'],
     quote.accrualPeriods.map(p => [date(p.from), date(p.through), number(p.days), money(p.principal)]));
   output += section('Interest calculation', interest);
+  if (custom) {
+    const current = quote.dues.findLast(row => row.dueDate.slice(0, 7) <= quote.valueDate.slice(0, 7)) || quote.dues.at(-1);
+    output += section('Foreclosure breakdown', facts([
+      ['Opening principal', money(current?.openingPrincipal ?? quote.principal)],
+      ['Fixed monthly principal', money(current?.fixedMonthlyPrincipal)],
+      ['Paid principal', money(current?.actualPrincipalPaid)],
+      ['Current month interest', money(current?.interest)],
+      ['Paid', money(current?.paid)],
+      ['Remaining principal', money(quote.principal)],
+      ['Unpaid interest', money(quote.unpaidInterest)],
+      ['Next month interest', money(quote.additionalInterest)],
+      ['Total foreclosure amount', money(quote.payable)]
+    ]) + '<p>' + escape(t(quote.monthApplied
+      ? 'The due date has passed. Next month’s interest applies.' : 'No additional month of interest is due.')) + '</p>');
+  }
 
   const historical = history?.receipts?.length
     ? '<p>' + escape(t('Installment details are from the initial payoff. The current balance reflects subsequent receipts and credits.')) + '</p>' : '';
-  output += section('Unpaid installments', historical + (quote.dues.length
+  output += section(custom ? 'Installments' : 'Unpaid installments', historical + (quote.dues.length
     ? '<p class="fc-warning">' + escape(t('Scheduled principal is included in the payoff principal. Only unpaid interest and overdue charges add to the payoff.')) + '</p>' +
     table(['Due date', 'EMI', 'Principal', 'Interest', 'Opening principal', 'Paid', 'Unpaid principal', 'Unpaid interest',
       'Remaining incl. charges', 'Overdue days', 'Overdue charge'], quote.dues.map(d => [
@@ -243,6 +271,14 @@ async function initForeclosure() {
       if (!servicing && approved?.status !== 'CLOSED') {
         showError(new Error('Only servicing loans can be foreclosed.'));
         return;
+      }
+      if (loan.loanCalculationMode === 'CUSTOMIZE') {
+        byId('fixed-principal-method').hidden = false;
+        for (const input of selection.querySelectorAll('input[name="method"]')) {
+          input.disabled = input.value !== 'CUSTOMIZE_FIXED_PRINCIPAL';
+          input.closest('label').hidden = input.disabled;
+        }
+        selection.elements.method.value = 'CUSTOMIZE_FIXED_PRINCIPAL';
       }
       const policy = loan.foreclosureChargePolicy;
       if (policy) {

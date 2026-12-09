@@ -17,6 +17,10 @@ public class LoanApprovalRequest {
     public void setDisbursementDate(LocalDate value) { disbursementDate = value; }
     private BigDecimal emiLatePenalty;
     private BigDecimal expectedOutstandingPrincipal;
+    private LoanRepaymentPreview.CustomizeTerms expectedCustomize;
+
+    public LoanRepaymentPreview.CustomizeTerms getExpectedCustomize() { return expectedCustomize; }
+    public void setExpectedCustomize(LoanRepaymentPreview.CustomizeTerms value) { expectedCustomize = value; }
     @NotNull(message = "Approved amount is required")
     @Positive(message = "Approved amount must be greater than zero")
     private BigDecimal approvedAmount;
@@ -24,7 +28,6 @@ public class LoanApprovalRequest {
     // Accepted for legacy clients. Approval always applies the group policy.
     private BigDecimal interestRate;
 
-    @NotNull(message = "Duration in months is required")
     @Min(value = 1, message = "Duration must be at least 1 month")
     @Max(value = LoanRepaymentPreview.MAX_DURATION_MONTHS)
     private Integer durationMonths = 12;

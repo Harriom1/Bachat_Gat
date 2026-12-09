@@ -246,7 +246,7 @@
   <script src="/assets/perf-v2/js/api.js?v=loan-review-fix"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
   <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
   <script>
     let currentApplications = [];
 
@@ -303,6 +303,7 @@
         const payload = {
           ...readApprovalTerms(),
           expectedOutstandingPrincipal: currentQuote.outstandingPrincipal,
+          expectedCustomize: currentQuote.summary.customize || null,
           chequeNumber: document.getElementById('rev-chequeNumber').value.trim() || null,
           adminNotes: document.getElementById('rev-adminNotes').value
         };
@@ -362,7 +363,7 @@
           <td><code>${Common.escapeHtml(a.memberId)}</code></td>
           <td><strong>${Common.escapeHtml(a.memberName)}</strong>${a.topUpLoanId ? '<br><small>Top-up</small>' : ''}</td>
           <td class="table-currency" style="color: var(--primary); font-weight: 700;">${Common.formatINR(a.requestedAmount)}</td>
-          <td>${a.preferredDurationMonths} mos</td>
+          <td>${a.preferredDurationMonths ? a.preferredDurationMonths + " mos" : Common.t("loanNoDuration", "Duration is not required.")}</td>
           <td class="table-currency text-success">${a.approvedAmount ? Common.formatINR(a.approvedAmount) : '-'}</td>
           <td>${Common.getStatusBadge(a.status)}</td>
           <td>
@@ -388,7 +389,7 @@
       return {
         disburseImmediately: document.getElementById('rev-disburse-now').checked,
         approvedAmount: document.getElementById('rev-approvedAmount').valueAsNumber,
-        durationMonths: document.getElementById('rev-durationMonths').valueAsNumber,
+        durationMonths: approvalDetails?.loanCalculationMode === 'CUSTOMIZE' ? null : document.getElementById('rev-durationMonths').valueAsNumber,
         interestType: document.getElementById('rev-interestType').value,
         disbursementDate: document.getElementById('rev-disbursed').value,
         startDate: document.getElementById('rev-startDate').value,
@@ -434,8 +435,10 @@
       releaseDate.max = terms.disburseImmediately ? approvalDetails?.today || '' : '';
       startDate.min = terms.disbursementDate;
       const flat = terms.interestType === 'FLAT';
-      document.getElementById('rev-interest-title').textContent = flat ? 'Flat Interest' : 'Reducing Balance';
-      document.getElementById('rev-interest-desc').textContent = flat
+      const customize = approvalDetails?.loanCalculationMode === 'CUSTOMIZE';
+      document.getElementById('rev-interest-title').textContent = customize ? Common.t('loanCalcCustomize', 'Customize') : flat ? 'Flat Interest' : 'Reducing Balance';
+      document.getElementById('rev-interest-desc').textContent = customize
+        ? Common.t('loanEmiDecreases', 'The EMI decreases as principal is repaid.') : flat
         ? 'First EMI interest uses the actual days from disbursement (Actual/365). Later interest uses the original principal.'
         : 'First EMI interest uses the actual days from disbursement (Actual/365). Later interest uses the remaining principal.';
       document.getElementById('rev-default-due').disabled = !terms.startDate || !approvalDetails;
@@ -482,9 +485,15 @@
           ).join('');
           document.getElementById('rev-schedule').hidden = false;
           document.getElementById('btn-approve-app').disabled = false;
-          status.textContent = '';
+          const slab = quote.summary.customize?.applicableSlab;
+          status.textContent = slab
+            ? Common.t('loanPrincipalSlab', 'Principal slab') + ' ' + Common.formatLoanCurrency(slab.minimum) + ' – '
+              + Common.formatLoanCurrency(slab.maximum) + ' · ' + Common.t('loanFixedPrincipal', 'Fixed monthly principal')
+              + ' ' + Common.formatLoanCurrency(slab.monthlyPrincipal)
+            : '';
         } catch (error) {
-          if (revision === previewRevision) status.textContent = error.message;
+          if (revision === previewRevision) status.textContent = error.message === 'No principal slab is defined for this amount.'
+            ? Common.t('loanNoSlab', error.message) : error.message;
         }
       }, 250);
     }
@@ -507,7 +516,7 @@
       document.getElementById('rev-memberName').textContent = app.memberName + ' (' + app.memberId + ')';
       document.getElementById('rev-requestedAmt').textContent = Common.formatINR(app.requestedAmount);
       document.getElementById('rev-purpose').textContent = (isTopUp ? 'Loan top-up · ' : '') + (app.purpose || '');
-      document.getElementById('rev-duration').textContent = app.preferredDurationMonths + ' Months';
+      document.getElementById('rev-duration').textContent = app.preferredDurationMonths ? app.preferredDurationMonths + ' Months' : Common.t('loanNoDuration', 'Duration is not required.');
       const approvedAmount = document.getElementById('rev-approvedAmount');
       approvedAmount.value = app.requestedAmount;
       approvedAmount.removeAttribute('max');
@@ -525,6 +534,12 @@
         const details = await api.getLoanApprovalDetails(appId);
         if (document.getElementById('rev-appId').value !== appId) return;
         approvalDetails = details;
+        const customize = details.loanCalculationMode === 'CUSTOMIZE';
+        const duration = document.getElementById('rev-durationMonths');
+        duration.closest('.form-group').hidden = customize;
+        duration.disabled = customize;
+        duration.required = !customize;
+        document.getElementById('rev-interestType').disabled = customize;
         document.getElementById('rev-monthlyInterestRate').value = Math.round(details.monthlyLoanInterestRate * 10000) / 10000;
         updateApprovalLimit(details.maxAdditional);
         document.getElementById('rev-default-due').textContent = 'Use group due day (' + details.dueDay + ')';

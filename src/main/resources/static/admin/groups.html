@@ -529,6 +529,21 @@
               </small>
             </div>
           </div>
+          <div class="form-row" id="cg-calculation-settings">
+            <div class="form-group">
+              <label class="form-label" for="cg-calculation-mode" data-i18n="loanCalculationMode">Loan calculation mode</label>
+              <select id="cg-calculation-mode" class="form-select">
+                <option value="STANDARD" data-i18n="loanCalcStandard">Standard</option>
+                <option value="CUSTOMIZE" data-i18n="loanCalcCustomize">Customize</option>
+              </select>
+              <small data-i18n="loanChangesNewOnly">Changes apply only to new loans.</small>
+            </div>
+            <div class="form-group" id="cg-custom-rate-row" hidden>
+              <label class="form-label" for="cg-custom-rate" data-i18n="loanCustomRate">Monthly interest percentage</label>
+              <input type="number" class="form-control" id="cg-custom-rate" min="0.000001" max="100" step="0.000001">
+              <small data-i18n="loanCustomRateNote">Enter 1 for 1% per month.</small>
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-outline-custom" id="btn-cancel-create-group">Cancel</button>
@@ -933,6 +948,21 @@
               </div>
             </div>
           </div>
+          <div class="form-row" id="edit-calculation-settings">
+            <div class="form-group">
+              <label class="form-label" for="edit-calculation-mode" data-i18n="loanCalculationMode">Loan calculation mode</label>
+              <select id="edit-calculation-mode" class="form-select">
+                <option value="STANDARD" data-i18n="loanCalcStandard">Standard</option>
+                <option value="CUSTOMIZE" data-i18n="loanCalcCustomize">Customize</option>
+              </select>
+              <small data-i18n="loanChangesNewOnly">Changes apply only to new loans.</small>
+            </div>
+            <div class="form-group" id="edit-custom-rate-row" hidden>
+              <label class="form-label" for="edit-custom-rate" data-i18n="loanCustomRate">Monthly interest percentage</label>
+              <input type="number" class="form-control" id="edit-custom-rate" min="0.000001" max="100" step="0.000001">
+              <small data-i18n="loanCustomRateNote">Enter 1 for 1% per month.</small>
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-outline-custom" onclick="closeEditModal()">Cancel</button>
@@ -1022,7 +1052,7 @@
   <script src="/assets/perf-v2/js/api.js?v=loan-terms-20261123"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
   <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
   <script src="/assets/perf-v2/js/bank-directory.js"></script>
   <script>
     let currentGroup = null;
@@ -1030,7 +1060,32 @@
     let groupMembers = [];
     let systemMembers = [];
 
+    function syncCalculationFields(prefix, group) {
+      const mode = document.getElementById(prefix + '-calculation-mode');
+      const rate = document.getElementById(prefix + '-custom-rate');
+      if (group) {
+        mode.value = group.loanCalculationMode || 'STANDARD';
+        rate.value = group.customizeMonthlyInterestPercent ?? '';
+      }
+      const active = mode.value === 'CUSTOMIZE';
+      document.getElementById(prefix + '-custom-rate-row').hidden = !active;
+      rate.required = active;
+      rate.disabled = !active;
+    }
+
+    function calculationPayload(prefix) {
+      const mode = document.getElementById(prefix + '-calculation-mode').value;
+      return mode === 'CUSTOMIZE'
+        ? { loanCalculationMode: mode, customizeMonthlyInterestPercent: document.getElementById(prefix + '-custom-rate').value }
+        : { loanCalculationMode: mode };
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
+      for (const prefix of ['cg', 'edit']) {
+        document.getElementById(prefix + '-calculation-mode').addEventListener('change', () => syncCalculationFields(prefix));
+        syncCalculationFields(prefix);
+      }
+      document.getElementById('form-create-group').addEventListener('reset', () => setTimeout(() => syncCalculationFields('cg')));
       try {
         if (window.Auth && typeof Auth.requireAdmin === 'function') {
           Auth.requireAdmin();
@@ -1482,7 +1537,9 @@
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Creating Group...';
 
+      if (!document.getElementById('cg-custom-rate').reportValidity()) { submitBtn.disabled = false; submitBtn.textContent = 'Create Group'; return; }
       const payload = {
+        ...calculationPayload('cg'),
         groupName: document.getElementById('cg-groupName').value.trim(),
         groupNameMr: (document.getElementById('cg-groupNameMr') ? document.getElementById('cg-groupNameMr').value.trim() : ''),
         groupNameHi: (document.getElementById('cg-groupNameHi') ? document.getElementById('cg-groupNameHi').value.trim() : ''),
@@ -1811,6 +1868,9 @@
       setVal('edit-monthly-interest-rate', Math.round(monthlyRate * 10000) / 10000);
       setVal('edit-interest-type', interestType);
       setVal('edit-max-loan', maxLoan);
+      document.getElementById('edit-calculation-settings').hidden = !Auth.isPresident();
+      syncCalculationFields('edit', currentGroup);
+      if (!Auth.isPresident()) document.getElementById('edit-custom-rate').disabled = true;
       setVal('edit-loan-due-day', currentGroup.loanDueDay ?? 10);
       setVal('edit-loan-penalty', currentGroup.loanLatePenalty ?? 0);
       setVal('edit-late-fee', lateFee);
@@ -1856,6 +1916,7 @@
       const maxOutstandingLoanAmount = configuredOutstanding;
 
       const updatedData = {
+        ...(Auth.isPresident() ? calculationPayload('edit') : {}),
         groupName: document.getElementById('edit-name').value,
         monthlyBachatAmount: parseFloat(document.getElementById('edit-monthly-share').value),
         loanInterestType: interestType,

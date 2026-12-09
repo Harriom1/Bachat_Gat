@@ -161,6 +161,36 @@
             </div>
           </div>
         </div>
+
+        <section id="loan-slabs-panel" class="content-card" style="margin-top: 1.5rem; padding: 1.5rem;" hidden>
+          <h2 data-i18n="loanSlabConfiguration">Slab configuration</h2>
+          <p data-i18n="loanChangesNewOnly">Changes apply only to new loans.</p>
+          <p data-i18n="loanSlabGapHelp">Uncovered amounts, including any gaps between slabs, cannot be approved.</p>
+          <form id="loan-slabs-form">
+            <label for="loan-slabs-scope" data-i18n="loanSlabScope">Scope</label>
+            <select id="loan-slabs-scope" class="form-select">
+              <option value="group" data-i18n="loanGroupSlabs">Group slabs</option>
+              <option value="global" data-i18n="loanGlobalSlabs">Global slabs</option>
+            </select>
+            <label for="loan-slabs-version" data-i18n="loanConfigVersion">Configuration version</label>
+            <select id="loan-slabs-version" class="form-select"></select>
+            <p id="loan-slabs-updated" class="form-help"></p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr>
+                  <th data-i18n="loanSlabMinimum">Minimum loan amount</th>
+                  <th data-i18n="loanSlabMaximum">Maximum loan amount</th>
+                  <th data-i18n="loanFixedPrincipal">Fixed monthly principal</th>
+                  <th data-i18n="actions">Actions</th>
+                </tr></thead>
+                <tbody id="loan-slabs-body"></tbody>
+              </table>
+            </div>
+            <button type="button" id="loan-slabs-add" class="btn-outline-custom" data-i18n="loanAddSlab">Add slab</button>
+            <button type="submit" id="loan-slabs-save" class="btn-primary-custom" data-i18n="loanSaveSlabs">Save slabs</button>
+            <p id="loan-slabs-status" class="form-help" aria-live="polite"></p>
+          </form>
+        </section>
       </div>
     </main>
   </div>
@@ -168,7 +198,8 @@
   <script src="/assets/perf-v2/js/api.js?v=loan-review-fix"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
   <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
+  <script src="/assets/perf-v2/js/loan-slabs.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       Auth.requireAdmin();

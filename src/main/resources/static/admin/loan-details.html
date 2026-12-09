@@ -314,7 +314,7 @@
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
   <script src="/assets/perf-v2/js/common.js?v=loan-dates-2"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
   <script>
     let currentLoan = null;
     let currentLoanId = null;
@@ -549,7 +549,8 @@
       document.getElementById('dtl-total-outstanding').textContent = Common.formatLoanCurrency(totalOut);
 
       document.getElementById('dtl-monthly-emi').textContent = Common.formatLoanCurrency(l.monthlyInstallment);
-      document.getElementById('dtl-tenure').textContent = `${l.durationMonths || 12} Months`;
+      document.getElementById('dtl-tenure').textContent = l.loanCalculationMode === 'CUSTOMIZE'
+        ? Common.t('loanNoDuration', 'Duration is not required.') : (l.durationMonths || 12) + ' Months';
       document.getElementById('dtl-interest-accrued').textContent = Common.formatLoanCurrency(l.totalInterest);
       document.getElementById('dtl-interest-paid').textContent = Common.formatLoanCurrency(l.interestPaid);
       document.getElementById('dtl-remaining-interest').textContent = Common.formatLoanCurrency(l.outstandingInterest);
@@ -602,7 +603,7 @@
             <td style="text-align: right; color: var(--danger);">${Common.formatLoanCurrency(s.pendingPrincipal ?? 0)}</td>
             <td style="text-align: right; color: var(--danger); font-weight: 600;">${Common.formatLoanCurrency(s.outstandingAmount || 0)}</td>
             <td style="text-align: right; font-weight: 600;">${Common.formatLoanCurrency(s.closingPrincipal)}</td>
-            <td>${installmentBadge(s)}</td>
+            <td>${installmentBadge(s)}${s.finalPrincipalPayment ? '<small class="d-block">' + Common.escapeHtml(Common.t('loanFinalPrincipal', 'Final principal payment')) + '</small>' : ''}</td>
           </tr>
         `).join('');
       } catch (err) {

@@ -106,6 +106,10 @@ public class AdminGroupController {
             @Valid @RequestBody GroupDTO dto,
             @AuthenticationPrincipal UserPrincipal principal) {
         groupSecurityService.validateGroupAccess(principal, id);
+        if ((dto.getLoanCalculationMode() != null || dto.getCustomizeMonthlyInterestPercent() != null)
+                && principal.getRole() != Role.SUPER_ADMIN && principal.getRole() != Role.ADMIN && principal.getRole() != Role.PRESIDENT) {
+            throw new com.bachatgat.exception.ForbiddenException("Only authorized group administrators may change loan calculation settings.");
+        }
         Group updated = groupService.updateGroup(id, dto, principal.getUsername());
         return ResponseEntity.ok(ApiResponse.ok("Group updated successfully", updated));
     }

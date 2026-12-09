@@ -434,7 +434,11 @@ public class LoanForeclosureService {
                         && rows.stream().noneMatch(r -> r.getPaidDate() != null && r.getPaidDate().isAfter(date)),
                 "The value date precedes a posted loan payment.");
         Charge charge = calculateCharge(loan, request, user, approvedCharge);
-        Quote quote = LoanForeclosureCalculator.calculate(loan, rows, paymentEntries, request, charge);
+        require(CustomizeLoanCalculator.appliesTo(loan) || request.method() != Method.CUSTOMIZE_FIXED_PRINCIPAL,
+                "Fixed-principal foreclosure is only available for CUSTOMIZE loans.");
+        Quote quote = CustomizeLoanCalculator.appliesTo(loan)
+                ? CustomizeLoanCalculator.foreclosure(loan, rows, date, charge)
+                : LoanForeclosureCalculator.calculate(loan, rows, paymentEntries, request, charge);
         Preview priced = withCredits(loan, quote, settlement, List.of());
         return new Preview(priced.quote(), token(priced.token(), paymentEntries.stream().map(Transaction::getId).sorted().toList()),
                 priced.adjustments());

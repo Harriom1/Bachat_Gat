@@ -2,6 +2,8 @@ package com.bachatgat.repository;
 
 import com.bachatgat.model.*;
 import com.bachatgat.util.FinancialCalculator;
+import com.bachatgat.service.CustomizeLoanCalculator;
+import com.bachatgat.service.DefaultLoanSlabs;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -393,6 +395,81 @@ public class FirestoreDataService {
                 .filter(this::isVisibleGroup)
                 .sorted(Comparator.comparing(Group::getId))
                 .collect(Collectors.toList());
+    }
+
+
+    private final Map<String, LoanSlabConfiguration> loanSlabs = new ConcurrentHashMap<>();
+    private final Map<String, LoanSlabConfiguration> slabVersions = new ConcurrentHashMap<>();
+
+    private com.google.cloud.firestore.DocumentReference slabDocument(String groupId) {
+        return groupId == null ? firestore.collection("loanCalculationConfig").document("global")
+                : firestore.collection("loanCalculationConfig").document("groups").collection("settings").document(groupId);
+    }
+
+    private String slabScope(String groupId) { return groupId == null ? "global" : "group:" + groupId; }
+
+    private LoanSlabConfiguration readSlabs(DocumentSnapshot snapshot) {
+        return objectMapper.convertValue(snapshot.getData(), LoanSlabConfiguration.class);
+    }
+
+    public LoanSlabConfiguration applicableLoanSlabs(String groupId) {
+        if (groupId != null) {
+            var groupConfig = currentLoanSlabs(groupId);
+            if (groupConfig != null) return groupConfig;
+        }
+        var global = currentLoanSlabs(null);
+        return global == null ? DefaultLoanSlabs.GLOBAL : global;
+    }
+
+    private LoanSlabConfiguration currentLoanSlabs(String groupId) {
+        if (firestore == null) return loanSlabs.get(slabScope(groupId));
+        var snapshot = awaitLoanRead(slabDocument(groupId).get());
+        return snapshot.exists() ? readSlabs(snapshot) : null;
+    }
+
+    public List<LoanSlabConfiguration> loanSlabHistory(String groupId) {
+        String scope = slabScope(groupId);
+        var versions = firestore == null ? slabVersions.values().stream().filter(version -> scope.equals(version.scope())).toList()
+                : awaitLoanRead(slabDocument(groupId).collection("versions").get()).getDocuments().stream()
+                    .map(this::readSlabs).toList();
+        if (groupId == null && versions.isEmpty()) return List.of(DefaultLoanSlabs.GLOBAL);
+        return versions.stream().sorted(Comparator.comparingLong(LoanSlabConfiguration::configurationVersion).reversed()).toList();
+    }
+
+    public synchronized LoanSlabConfiguration saveLoanSlabs(String groupId, List<LoanSlabConfiguration.Slab> requested,
+            long expectedVersion, String actor) {
+        List<LoanSlabConfiguration.Slab> slabs = CustomizeLoanCalculator.validateSlabs(requested);
+        String scope = slabScope(groupId);
+        LocalDateTime now = LocalDateTime.now();
+        if (firestore == null) {
+            var previous = loanSlabs.get(scope);
+            if (previous == null && groupId == null) previous = DefaultLoanSlabs.GLOBAL;
+            long version = nextSlabVersion(previous, expectedVersion);
+            var result = new LoanSlabConfiguration(scope, version, now, actor, slabs);
+            if (previous != null) slabVersions.putIfAbsent(scope + "/" + previous.configurationVersion(), previous);
+            slabVersions.put(scope + "/" + version, result);
+            loanSlabs.put(scope, result);
+            return result;
+        }
+        var document = slabDocument(groupId);
+        return awaitLoanRead(firestore.runTransaction(transaction -> {
+            var saved = transaction.get(document).get();
+            var previous = saved.exists() ? readSlabs(saved) : groupId == null ? DefaultLoanSlabs.GLOBAL : null;
+            long version = nextSlabVersion(previous, expectedVersion);
+            var result = new LoanSlabConfiguration(scope, version, now, actor, slabs);
+            if (!saved.exists() && previous != null) {
+                transaction.create(document.collection("versions").document("1"), loanDocument(previous));
+            }
+            transaction.create(document.collection("versions").document(Long.toString(version)), loanDocument(result));
+            transaction.set(document, loanDocument(result));
+            return result;
+        }));
+    }
+
+    private long nextSlabVersion(LoanSlabConfiguration previous, long expectedVersion) {
+        long current = previous == null ? 0 : previous.configurationVersion();
+        if (current != expectedVersion) throw new IllegalArgumentException("Slabs changed since they were loaded. Reload the settings before saving.");
+        return current + 1;
     }
 
     public long countActiveGroups() {
@@ -952,6 +1029,19 @@ public class FirestoreDataService {
             Optional<Loan> storedLoan = findLoanById(loanId);
             if (storedLoan.isPresent() && !"FLAT".equalsIgnoreCase(storedLoan.get().getInterestType())) {
                 Loan l = storedLoan.get();
+                if (CustomizeLoanCalculator.appliesTo(l) && l.getStatus() == LoanStatus.CLOSED && l.getReplacementLoanId() == null) {
+                    List<LoanRepaymentSchedule> history = objectMapper.convertValue(s, new TypeReference<>() {});
+                    for (LoanRepaymentSchedule row : history) {
+                        if (row.getStatus() == RepaymentStatus.PAID) continue;
+                        row.setStatus(RepaymentStatus.SETTLED);
+                        row.setOutstandingAmount(BigDecimal.ZERO);
+                        row.setPendingPrincipal(BigDecimal.ZERO);
+                        row.setPendingInterest(BigDecimal.ZERO);
+                        row.setRemainingPendingPrincipal(BigDecimal.ZERO);
+                        row.setRemainingPendingInterest(BigDecimal.ZERO);
+                    }
+                    return history;
+                }
                 if (l.getReplacementLoanId() != null || l.getStatus() == LoanStatus.CLOSED || l.isForeclosurePaymentStarted()) return s;
                 if (l.getStartDate() != null) l = objectMapper.convertValue(l, Loan.class);
                 LocalDate asOf = l.getStartDate() == null ? LocalDate.now() : LoanScheduleCalculatorSupport.today();
@@ -997,6 +1087,7 @@ public class FirestoreDataService {
             // page disagree with the loan's totalInterest value.
             BigDecimal principal = l.getPrincipalAmount() != null ? l.getPrincipalAmount() : BigDecimal.ZERO;
             BigDecimal rate = l.getInterestRate() != null ? l.getInterestRate() : BigDecimal.valueOf(12.0);
+            if (CustomizeLoanCalculator.appliesTo(l)) return getLoanScheduleForSettlement(beginLoanPayment(l), LoanScheduleCalculatorSupport.today());
             int duration = l.getDurationMonths() > 0 ? l.getDurationMonths() : 12;
             LocalDate startDate = l.getDisbursementDate() != null ? l.getDisbursementDate() : LocalDate.now();
             boolean flatInterest = "FLAT".equalsIgnoreCase(l.getInterestType());
@@ -1365,8 +1456,11 @@ public class FirestoreDataService {
         } else {
             rows = List.of();
         }
-        if (stored == null || rows.isEmpty()) {
+        if (!CustomizeLoanCalculator.appliesTo(loan) && (stored == null || rows.isEmpty())) {
             rows = legacyPayments(loan, rows, asOf);
+        }
+        if (CustomizeLoanCalculator.appliesTo(loan) && rows.isEmpty() && loan.getTotalPaid().signum() > 0) {
+            throw new IllegalStateException("The CUSTOMIZE payment schedule is missing for a loan with recorded repayments.");
         }
         rows = LoanScheduleCalculatorSupport.rebuild(loan, rows, asOf);
         if (!"FLAT".equalsIgnoreCase(loan.getInterestType())) reconcileReducingLoanSummary(loan, rows);
@@ -1450,7 +1544,7 @@ public class FirestoreDataService {
     public List<LoanRepaymentSchedule> priceDisbursement(Loan loan, LocalDate disbursed) {
         LoanScheduleCalculatorSupport.validateDisbursementDate(disbursed, null, LoanScheduleCalculatorSupport.today());
         if (loan.getStartDate() == null || loan.getStartDate().isBefore(disbursed)) loan.setStartDate(disbursed);
-        if (!loan.isActual365FirstInstallment()) return List.of();
+        if (!loan.isActual365FirstInstallment() && !CustomizeLoanCalculator.appliesTo(loan)) return List.of();
 
         LocalDate firstDue = loan.getFirstEmiDueDate();
         if (!firstDue.isAfter(loan.getStartDate())) {
@@ -1473,7 +1567,7 @@ public class FirestoreDataService {
         loan.setOutstandingInterest(interest);
         loan.setTotalPayable(loan.getPrincipalAmount().add(interest));
         loan.setTotalOutstanding(loan.getTotalPayable());
-        if (rows.size() == 1) loan.setMonthlyInstallment(rows.getFirst().getEmiAmount());
+        if (rows.size() == 1 || CustomizeLoanCalculator.appliesTo(loan)) loan.setMonthlyInstallment(rows.getFirst().getEmiAmount());
         return rows;
     }
 
@@ -1483,6 +1577,10 @@ public class FirestoreDataService {
 
     public Loan saveLoanPayment(LoanPaymentState state, List<LoanRepaymentSchedule> schedule, Transaction entry) {
         return saveLoanPayments(state, schedule, List.of(entry));
+    }
+
+    public Loan saveLoanDisbursement(LoanPaymentState state, List<LoanRepaymentSchedule> schedule, Transaction entry, AuditLog audit) {
+        return commitLoanAndSchedule(state, schedule, List.of(entry), null, false, audit);
     }
 
     public Loan saveLoanPayments(LoanPaymentState state, List<LoanRepaymentSchedule> schedule, List<Transaction> entries) {
@@ -1524,6 +1622,9 @@ public class FirestoreDataService {
         Loan loan = state.loan();
         loan.setUpdatedAt(LocalDateTime.now());
         BigDecimal delta = loan.getTotalOutstanding().subtract(state.originalOutstanding());
+        boolean customizeDisbursement = CustomizeLoanCalculator.appliesTo(loan)
+                && entries.stream().anyMatch(entry -> entry.getType() == TransactionType.LOAN_DISBURSEMENT);
+        if (customizeDisbursement) delta = loan.getTotalOutstanding();
         boolean updateAggregates = settlement == null ? schedule != null && loan.getStartDate() != null : !create && (!entries.isEmpty() || settlement.status() == LoanForeclosure.Status.CLOSED || audit != null && "FORECLOSURE_RECEIPT_REVERSED".equals(audit.getAction()));
         BigDecimal receivedInterest = entries.stream().map(Transaction::getInterestAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         Member member = updateAggregates ? getMemberForLending(loan.getMemberId(), loan.getGroupId()) : null;
@@ -1581,7 +1682,7 @@ public class FirestoreDataService {
                                 loanDocument(share.entry()));
                     }
                 }
-                if (reversal && member.getActiveLoanId() == null) update.put("activeLoanId", loan.getLoanId());
+                if (customizeDisbursement || reversal && member.getActiveLoanId() == null) update.put("activeLoanId", loan.getLoanId());
                 batch.update(memberDoc.getReference(), update, loanVersion(memberDoc));
                 var groupDoc = awaitLoanRead(firestore.collection("groups").document(group.getId()).get());
                 group = fromSnapshot(groupDoc, Group.class, FirestoreDataService::loadGroup);
@@ -1614,7 +1715,7 @@ public class FirestoreDataService {
             if (loan.getLoanId().equals(member.getActiveLoanId())) {
                 if (loan.getStatus() == LoanStatus.COMPLETED || loan.getStatus() == LoanStatus.CLOSED) member.setActiveLoanId(otherActiveLoanId(loan));
             }
-            if (reversal && member.getActiveLoanId() == null) member.setActiveLoanId(loan.getLoanId());
+            if (customizeDisbursement || reversal && member.getActiveLoanId() == null) member.setActiveLoanId(loan.getLoanId());
             member.setTotalLoanInterestPaid(aggregateAfter(member.getTotalLoanInterestPaid(), receivedInterest));
             group.setTotalLoanOutstanding(aggregateAfter(group.getTotalLoanOutstanding(), delta));
             if (dividend != null) {

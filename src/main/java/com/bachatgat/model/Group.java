@@ -233,4 +233,11 @@ public class Group {
 
     public boolean getUseAvailableCashForGroupLoanLimit() { return useAvailableCashForGroupLoanLimit; }
     public void setUseAvailableCashForGroupLoanLimit(boolean value) { this.useAvailableCashForGroupLoanLimit = value; }
+    private LoanCalculationMode loanCalculationMode;
+    private BigDecimal customizeMonthlyInterestPercent;
+
+    public LoanCalculationMode getLoanCalculationMode() { return loanCalculationMode == null ? LoanCalculationMode.STANDARD : loanCalculationMode; }
+    public void setLoanCalculationMode(LoanCalculationMode mode) { this.loanCalculationMode = mode; }
+    public BigDecimal getCustomizeMonthlyInterestPercent() { return customizeMonthlyInterestPercent; }
+    public void setCustomizeMonthlyInterestPercent(BigDecimal value) { customizeMonthlyInterestPercent = value; }
 }

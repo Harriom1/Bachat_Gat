@@ -123,6 +123,7 @@ public class AdminLoanController {
             map.put("interestRateBasis", l.getInterestRateBasis());
             map.put("interestType", l.getInterestType());
             map.put("durationMonths", l.getDurationMonths());
+            map.put("loanCalculationMode", l.getLoanCalculationMode());
 
             java.math.BigDecimal emi = (matching != null && matching.getEmiAmount() != null) ? matching.getEmiAmount() : l.getMonthlyInstallment();
             java.math.BigDecimal principalPart = (matching != null) ? matching.getPrincipalAmount() : java.math.BigDecimal.ZERO;

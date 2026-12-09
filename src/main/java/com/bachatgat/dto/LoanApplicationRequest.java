@@ -16,7 +16,6 @@ public class LoanApplicationRequest {
     @NotBlank(message = "Loan purpose is required")
     private String purpose;
 
-    @NotNull(message = "Preferred duration is required")
     @Min(value = 1, message = "Duration must be at least 1 month")
     @Max(value = LoanRepaymentPreview.MAX_DURATION_MONTHS)
     private Integer preferredDurationMonths;

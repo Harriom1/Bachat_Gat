@@ -567,6 +567,27 @@
           return;
         }
 
+        const dateParts = new Intl.DateTimeFormat('en', {
+          timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(new Date());
+        const date = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
+        const currentMonth = date.year + '-' + date.month;
+        const today = currentMonth + '-' + date.day;
+        const acceptsRepayment = ['ACTIVE', 'PARTIALLY_PAID', 'OVERDUE'].includes(currentLoan.status)
+          && !currentLoan.foreclosurePaymentStarted
+          && (!currentLoan.startDate || currentLoan.startDate <= today)
+          && (!currentLoan.disbursementDate || currentLoan.disbursementDate <= today);
+
+        function installmentBadge(row) {
+          const payableThisMonth = acceptsRepayment
+            && ['UPCOMING', 'DUE'].includes(row.status)
+            && row.dueDate?.slice(0, 7) === currentMonth
+            && Common.nextInstallmentBalance([row]) > 0;
+          return payableThisMonth
+            ? Common.getLoanStatusBadge('ACTIVE', Common.t('payNow', 'Pay Now'))
+            : Common.getLoanStatusBadge(row.status);
+        }
+
         tbody.innerHTML = schedule.map(s => `
           <tr>
             <td><strong>${s.installmentNo}</strong></td>
@@ -581,7 +602,7 @@
             <td style="text-align: right; color: var(--danger);">${Common.formatLoanCurrency(s.pendingPrincipal ?? 0)}</td>
             <td style="text-align: right; color: var(--danger); font-weight: 600;">${Common.formatLoanCurrency(s.outstandingAmount || 0)}</td>
             <td style="text-align: right; font-weight: 600;">${Common.formatLoanCurrency(s.closingPrincipal)}</td>
-            <td>${Common.getLoanStatusBadge(s.status)}</td>
+            <td>${installmentBadge(s)}</td>
           </tr>
         `).join('');
       } catch (err) {

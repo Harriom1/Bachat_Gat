@@ -211,6 +211,43 @@ class MonthlyBachatCalendarTest {
     }
 
     @Test
+    void dashboardCountsEligibleSavingsBeforeCollectionRecordsExist() {
+        LocalDate today = MonthlyBachatCalendar.today();
+        YearMonth period = YearMonth.from(today);
+        Group group = group(period.atDay(1), 10);
+        BigDecimal contribution = BigDecimal.valueOf(3300);
+        group.setMonthlyShareAmount(contribution);
+        data.saveGroup(group);
+
+        for (int i = 0; i < 25; i++) {
+            Member borrower = member(group);
+            if (i >= 14) continue;
+            CollectionRecord paid = new CollectionRecord(group.getId(), borrower.getMemberId(), borrower.getFullName(),
+                    period.getMonthValue(), period.getYear(), contribution);
+            paid.setPaidAmount(contribution);
+            paid.setPendingAmount(BigDecimal.ZERO);
+            paid.setStatus(CollectionStatus.PAID);
+            data.saveCollection(paid);
+        }
+        Member future = member(group);
+        future.setBachatStartDate(period.plusMonths(1).atDay(1));
+        data.saveMember(future);
+        Member inactive = member(group);
+        inactive.setStatus(com.bachatgat.model.MemberStatus.INACTIVE);
+        data.saveMember(inactive);
+
+        var dashboardData = dashboard.getAdminDashboard(group.getId());
+        assertEquals(0, BigDecimal.valueOf(82_500).compareTo(dashboardData.getMonthlyExpectedCollection()));
+        assertEquals(0, BigDecimal.valueOf(46_200).compareTo(dashboardData.getMonthlyCollected()));
+        assertEquals(0, BigDecimal.valueOf(36_300).compareTo(dashboardData.getMonthlyPending()));
+        assertEquals(56.0, dashboardData.getCollectionPercentage());
+        assertEquals(11, dashboardData.getPendingShareCount());
+        assertEquals(0, dashboardData.getMonthlyPending().compareTo(dashboardData.getPendingShareTotal()));
+        assertEquals(11, collections.getPendingSavingsMembers(group.getId(), period, today).size());
+        assertEquals(14, data.getCollectionsByGroupId(group.getId()).size());
+    }
+
+    @Test
     void profileDueDayUpdateReusesExistingMasterDataAndRejectsOutOfRangeValues() {
         Group group = group(LocalDate.of(2026, 1, 1), 10);
         var rules = new com.bachatgat.model.GroupMasterData();

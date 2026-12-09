@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,8 +44,8 @@ public class DashboardService {
         dto.setTotalActiveMembers((int) activeCount);
 
         LocalDate today = MonthlyBachatCalendar.today();
-        List<CollectionRecord> currentMonthRecords = collectionService.getGroupCollectionsForPeriod(
-                targetGroupId, today, YearMonth.from(today));
+        List<CollectionRecord> currentMonthRecords = collectionService.getDashboardMonthlyCollections(
+                targetGroupId, today, groupMembers);
 
         BigDecimal expected = currentMonthRecords.stream()
                 .map(CollectionRecord::getExpectedAmount)

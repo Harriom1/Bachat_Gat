@@ -113,6 +113,31 @@ public class CollectionService {
                 && record.getYear() == period.getYear());
     }
 
+    List<CollectionRecord> getDashboardMonthlyCollections(String groupId, LocalDate today, List<Member> members) {
+        YearMonth period = YearMonth.from(today);
+        var records = new ArrayList<>(getGroupCollectionsForPeriod(groupId, today, period));
+        if (groupId == null) return records;
+        Group group = group(groupId);
+        if (!MonthlyBachatCalendar.eligible(group, null, period)) return records;
+
+        var recordedMemberIds = records.stream().map(CollectionRecord::getMemberId)
+                .filter(java.util.Objects::nonNull).map(id -> id.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        GroupMasterData rules = rules(groupId, period, today);
+        BigDecimal monthlyBachat = resolveMonthlyBachat(groupId, period.atDay(1), rules);
+        if (monthlyBachat.signum() <= 0) return records;
+
+        for (Member member : members) {
+            if (member.getStatus() != MemberStatus.ACTIVE || member.getMemberId() == null
+                    || !MonthlyBachatCalendar.eligible(group, member, period)
+                    || !recordedMemberIds.add(member.getMemberId().toLowerCase(Locale.ROOT))) continue;
+            // These expected shares are a dashboard projection only.
+            records.add(new CollectionRecord(groupId, member.getMemberId(), member.getFullName(),
+                    period.getMonthValue(), period.getYear(), monthlyBachat));
+        }
+        return records;
+    }
+
     private List<CollectionRecord> getGroupCollections(String groupId, LocalDate today,
                                                        Predicate<CollectionRecord> includes) {
         if (groupId == null) return List.of();

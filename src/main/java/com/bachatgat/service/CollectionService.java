@@ -440,6 +440,12 @@ public class CollectionService {
      * 3. Distribution rule: Sum of components MUST strictly equal total amount received.
      */
     public CollectionRecord recordPayment(String groupId, CollectionPaymentRequest request, String recordedBy) {
+        LoanService.validateOptionalExtraPaymentMinimum(request.getExtraLoanPaymentAmount());
+        return recordVerifiedPayment(groupId, request, recordedBy);
+    }
+
+    // Existing gateway orders retain their verified allocation when posted.
+    CollectionRecord recordVerifiedPayment(String groupId, CollectionPaymentRequest request, String recordedBy) {
         validateMoney("amount", request.getAmount(), true);
         validateMoney("monthlyBachatAmount", request.getMonthlyBachatAmount(), false);
         validateMoney("loanPrincipalAmount", request.getLoanPrincipalAmount(), false);

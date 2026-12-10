@@ -530,6 +530,13 @@ public class LoanService {
      * Records an extra prepayment towards principal outstanding.
      * Applies directly to reducing principal and outstanding schedule.
      */
+    static void validateOptionalExtraPaymentMinimum(BigDecimal amount) {
+        if (amount != null && amount.signum() > 0
+                && amount.compareTo(new BigDecimal(LoanExtraPaymentRequest.MINIMUM_AMOUNT)) < 0) {
+            throw new InvalidFinancialOperationException(LoanExtraPaymentRequest.MINIMUM_MESSAGE);
+        }
+    }
+
     public synchronized Loan recordExtraPayment(String loanId, LoanExtraPaymentRequest request, String adminUsername) {
         var state = dataService.beginLoanPayment(getStoredLoanById(loanId));
         Loan loan = state.loan();

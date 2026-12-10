@@ -1,13 +1,16 @@
 package com.bachatgat.dto;
 
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.DecimalMin;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class LoanExtraPaymentRequest {
+    public static final String MINIMUM_AMOUNT = "100";
+    public static final String MINIMUM_MESSAGE = "Extra principal payment must be at least ₹" + MINIMUM_AMOUNT + ".";
+
     @NotNull(message = "Extra payment amount is required")
-    @Positive(message = "Amount must be greater than zero")
+    @DecimalMin(value = MINIMUM_AMOUNT, message = MINIMUM_MESSAGE)
     private BigDecimal amount;
 
     private LocalDate paymentDate = LocalDate.now();

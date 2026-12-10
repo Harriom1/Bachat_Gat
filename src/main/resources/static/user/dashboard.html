@@ -315,10 +315,10 @@
               </div>
 
               <div id="extra-loan-payment-wrap" class="form-group mb-3" style="display:none;">
-                <label class="form-label">Extra Principal Payment</label>
+                <label class="form-label" for="extra-loan-payment">Extra Principal Payment (optional, minimum ₹100)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
-                  <input type="number" id="extra-loan-payment" class="form-control" min="0" step="1" value="0" placeholder="e.g. 1000">
+                  <input type="number" id="extra-loan-payment" class="form-control" min="0" step="0.01" value="0" placeholder="e.g. 100">
                 </div>
                 <small class="text-muted">This reduces principal immediately. Future interest and EMI schedule will be recalculated on the reduced balance.</small>
               </div>
@@ -853,6 +853,10 @@
           const extraLoanAmt = rawExtra === '' ? 0 : Number(rawExtra);
           if (!Number.isFinite(extraLoanAmt) || extraLoanAmt < 0 || (rawExtra !== '' && !/^\d+(\.\d{1,2})?$/.test(rawExtra))) {
             Common.showToast('Other must be a valid non-negative amount with at most 2 decimals.', 'danger');
+            return;
+          }
+          if (extraLoanAmt > 0 && extraLoanAmt < 100) {
+            Common.showToast('Extra principal payment must be at least ₹100.', 'danger');
             return;
           }
           ctx.extraLoanAmt = extraLoanAmt;

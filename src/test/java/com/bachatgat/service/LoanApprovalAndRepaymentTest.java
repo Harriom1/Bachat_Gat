@@ -30,6 +30,9 @@ class LoanApprovalAndRepaymentTest {
     @Autowired
     private FirestoreDataService dataService;
 
+    @Autowired
+    private jakarta.validation.Validator validator;
+
     @Test
     @DisplayName("Complete Loan Lifecycle: Application -> Admin Sanction -> Schedule -> Repayment -> Extra Prepayment")
     void testCompleteLoanLifecycle() {
@@ -135,18 +138,26 @@ class LoanApprovalAndRepaymentTest {
         LocalDate today = LocalDate.now();
         Loan loan = reducingLoan("PREPAY", today.minusDays(5));
         LoanExtraPaymentRequest request = new LoanExtraPaymentRequest();
-        request.setAmount(new BigDecimal("10000.00"));
+        request.setAmount(new BigDecimal("99.99"));
+        assertFalse(validator.validate(request).isEmpty());
+        assertThrows(com.bachatgat.exception.InvalidFinancialOperationException.class,
+                () -> LoanService.validateOptionalExtraPaymentMinimum(request.getAmount()));
+        assertDoesNotThrow(() -> LoanService.validateOptionalExtraPaymentMinimum(BigDecimal.ZERO));
+
+        request.setAmount(new BigDecimal("100.00"));
+        assertTrue(validator.validate(request).isEmpty());
+        assertDoesNotThrow(() -> LoanService.validateOptionalExtraPaymentMinimum(request.getAmount()));
         request.setPaymentDate(today);
         request.setPaymentMethod("BANK_TRANSFER");
         request.setReferenceNumber("TEST-PREPAY");
 
         Loan saved = loanService.recordExtraPayment(loan.getId(), request, "admin");
-        assertEquals(new BigDecimal("10000.00"), saved.getPrincipalPaid());
-        assertEquals(new BigDecimal("50000.00"), saved.getOutstandingPrincipal());
+        assertEquals(new BigDecimal("100.00"), saved.getPrincipalPaid());
+        assertEquals(new BigDecimal("59900.00"), saved.getOutstandingPrincipal());
         var freshSchedule = loanService.getLoanSchedule(loan.getId());
-        assertEquals(new BigDecimal("50000.00"), freshSchedule.getFirst().getOpeningPrincipal());
-        assertEquals(new BigDecimal("500.00"), freshSchedule.getFirst().getInterestAmount());
-        assertEquals(new BigDecimal("50000.00"), loanService.getLoanById(loan.getId()).getOutstandingPrincipal());
+        assertEquals(new BigDecimal("59900.00"), freshSchedule.getFirst().getOpeningPrincipal());
+        assertEquals(new BigDecimal("599.00"), freshSchedule.getFirst().getInterestAmount());
+        assertEquals(new BigDecimal("59900.00"), loanService.getLoanById(loan.getId()).getOutstandingPrincipal());
         assertThrows(com.bachatgat.exception.InvalidFinancialOperationException.class,
                 () -> loanService.recordExtraPayment(loan.getId(), request, "admin"));
         assertEquals(1, dataService.getTransactionsByMemberId(loan.getMemberId()).stream()

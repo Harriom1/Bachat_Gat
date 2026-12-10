@@ -104,6 +104,7 @@ public class PaymentService {
         BigDecimal loanPrincipal = request.getLoanPrincipalAmount() != null ? request.getLoanPrincipalAmount() : BigDecimal.ZERO;
         BigDecimal loanInterest = request.getLoanInterestAmount() != null ? request.getLoanInterestAmount() : BigDecimal.ZERO;
         BigDecimal extraLoanPayment = request.getExtraLoanPaymentAmount() != null ? request.getExtraLoanPaymentAmount() : BigDecimal.ZERO;
+        LoanService.validateOptionalExtraPaymentMinimum(extraLoanPayment);
         BigDecimal lateFee = request.getLateFeeAmount() != null ? request.getLateFeeAmount() : BigDecimal.ZERO;
         BigDecimal otherAmount = request.getOtherAmount() != null ? request.getOtherAmount() : BigDecimal.ZERO;
 
@@ -319,7 +320,7 @@ public class PaymentService {
         colReq.setPaymentDate(LocalDate.now());
         colReq.setNotes("Online Gateway Payment - Order ID: " + order.getOrderId() + " | Receipt: " + receiptNumber);
 
-        collectionService.recordPayment(order.getGroupId(), colReq, principal.getUsername());
+        collectionService.recordVerifiedPayment(order.getGroupId(), colReq, principal.getUsername());
         dataService.savePaymentOrder(order);
 
         auditService.log(order.getGroupId(), principal.getUsername(), principal.getUsername(),

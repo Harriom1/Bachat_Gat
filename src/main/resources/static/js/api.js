@@ -562,8 +562,9 @@ class ApiClient {
     return this.request(`/admin/members/${id}/login-status`);
   }
 
-  createMemberLogin(id, loginData) {
-    return this.request(`/admin/members/${id}/create-login`, {
+  createMemberLogin(id, loginData, personal = false) {
+    const action = personal ? 'create-personal-login' : 'create-login';
+    return this.request(`/admin/members/${id}/${action}`, {
       method: 'POST',
       body: loginData
     });

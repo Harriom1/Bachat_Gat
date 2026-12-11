@@ -20,6 +20,15 @@ const Common = {
     }).format(num);
   },
 
+  memberSavingsBalance(member) {
+    if (!member) return null;
+    const stored = Number(member.totalSavingsBalance ?? member.totalSavings ?? 0);
+    if (member.status === 'EXITED') return stored;
+    return member.currentShareBalance != null
+      ? Number(member.currentShareBalance)
+      : stored + Number(member.totalOtherIncomeDistributed ?? 0);
+  },
+
   formatIndianCurrency(amount) {
     return this.formatINR(amount);
   },

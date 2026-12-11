@@ -329,6 +329,9 @@ public class GroupService {
         User user = (memberId == null ? dataService.findUserByUsername(username)
                 : dataService.findUserByMemberId(memberId).or(() -> dataService.findUserByUsername(username)))
                 .orElseGet(User::new);
+        if (user.isPersonalMemberLogin()) {
+            throw new DuplicateRecordException("A personal member login cannot be assigned an office role.");
+        }
         if (user.getId() != null && (!group.getId().equals(user.getGroupId())
                 || (user.getMemberId() != null && !user.getMemberId().equalsIgnoreCase(memberId))
                 || (user.getRole() != Role.MEMBER && user.getRole() != Role.USER && user.getRole() != role))) {

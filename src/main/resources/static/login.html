@@ -257,6 +257,7 @@
         </div>
       </div>
 
+      <button type="button" class="switch-mode-btn" id="open-password-reset">Forgot password?</button>
       <button type="submit" id="btn-login-submit" class="btn-primary-custom" style="width: 100%; justify-content: center; padding: 0.75rem; margin-top: 0.5rem; font-size: 0.95rem; font-weight: 700;">
         <i class="bi bi-box-arrow-in-right"></i> <span data-i18n="login">Login to Portal</span>
       </button>
@@ -266,6 +267,33 @@
           <i class="bi bi-shield-lock-fill"></i> First time logging in? Activate account & set password
         </a>
       </div>
+    </form>
+
+    <form id="password-reset-form" hidden>
+      <h2>Reset password</h2>
+      <p>Enter your login details and confirm your registered mobile number.</p>
+      <div class="form-group mb-3">
+        <label class="form-label" for="reset-identifier">Username / Mobile / Login ID</label>
+        <input id="reset-identifier" class="form-control" autocomplete="username" maxlength="150" required>
+      </div>
+      <div class="form-group mb-3">
+        <label class="form-label" for="reset-mobile">Registered mobile number</label>
+        <input id="reset-mobile" class="form-control" type="tel" inputmode="numeric" autocomplete="tel-national"
+          pattern="[6-9][0-9]{9}" maxlength="10" data-verify-mobile data-otp-identifier="reset-identifier" required>
+      </div>
+      <fieldset id="reset-password-fields" hidden disabled>
+        <div class="form-group mb-3">
+          <label class="form-label" for="reset-new-password">New password</label>
+          <input id="reset-new-password" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label" for="reset-confirm-password">Confirm new password</label>
+          <input id="reset-confirm-password" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        </div>
+        <button type="submit" class="btn-primary-custom" id="save-new-password">Save new password</button>
+      </fieldset>
+      <p id="reset-password-status" class="small mt-2" aria-live="polite"></p>
+      <button type="button" class="switch-mode-btn" id="close-password-reset">Back to sign in</button>
     </form>
 
     <!-- Quick Demo Accounts (Linked to Dropdowns) -->
@@ -299,10 +327,14 @@
   <script src="/assets/perf-v2/js/common.js"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/subscriber-count.js" defer></script>
+  <script src="/assets/perf-v2/js/mobile-otp.js?v=local-otp-1"></script>
+  <script src="/assets/perf-v2/js/password-recovery.js?v=local-otp-1"></script>
   <script>
     let publicGroups = [];
     let groupMembersMap = {};
     let isDirectMode = false;
+    let recoveredAccount;
+    document.addEventListener('password-recovered', event => { recoveredAccount = event.detail; });
 
     document.addEventListener('DOMContentLoaded', async () => {
       // Always render the login screen first. This prevents stale browser
@@ -431,8 +463,11 @@
         const groupId = groupSelect ? groupSelect.value : null;
         const personSelect = document.getElementById('login-person-select');
         const isSuper = username.toLowerCase() === 'superadmin';
-        const memberId = (!isDirectMode && !isSuper && personSelect && personSelect.value !== 'superadmin') ? personSelect.value : null;
-        const cleanGroupId = (isDirectMode || isSuper || groupId === '__DIRECT__' || groupId === '__SUPER_ADMIN__') ? null : (groupId || null);
+        const recovered = recoveredAccount?.username === username ? recoveredAccount : null;
+        const memberId = recovered ? (recovered.memberId || null)
+          : ((!isDirectMode && !isSuper && personSelect && personSelect.value !== 'superadmin') ? personSelect.value : null);
+        const cleanGroupId = recovered ? (recovered.groupId || null)
+          : ((isDirectMode || isSuper || groupId === '__DIRECT__' || groupId === '__SUPER_ADMIN__') ? null : (groupId || null));
         const btn = document.getElementById('btn-login-submit');
 
   if (!isDirectMode && !isSuper && !cleanGroupId) {
@@ -465,6 +500,7 @@
             cleanGroupId,
             memberId
           );
+          recoveredAccount = null;
           handleLoginSuccess(res);
         } catch (err) {
           showAlert(err.message || 'Login failed. Please check your credentials.', 'danger');
@@ -649,7 +685,7 @@
       const icon = role === 'PRESIDENT' ? '👑' : (role === 'SECRETARY' ? '📋' : (role === 'TREASURER' ? '💰' : '👤'));
 
       const opt = document.createElement('option');
-      opt.value = m.memberId || m.id || m.username;
+      opt.value = m.personalMemberLogin ? m.id : (m.memberId || m.id || m.username);
       opt.setAttribute('data-username', m.username || m.mobileNumber || m.memberId || '');
       opt.setAttribute('data-role', role);
       opt.setAttribute('data-roletitle', roleTitle);

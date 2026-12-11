@@ -16,6 +16,7 @@ public class User {
     private String memberId;
     private boolean active = true;
     private boolean firstLogin = false;
+    private boolean personalMemberLogin;
     private String fullNameMr;
     private String fullNameHi;
     private String preferredLanguage = "en";
@@ -67,6 +68,8 @@ public class User {
     public void setActive(boolean active) { this.active = active; }
     public boolean isFirstLogin() { return firstLogin; }
     public void setFirstLogin(boolean firstLogin) { this.firstLogin = firstLogin; }
+    public boolean isPersonalMemberLogin() { return personalMemberLogin; }
+    public void setPersonalMemberLogin(boolean value) { this.personalMemberLogin = value; }
     public String getPreferredLanguage() { return preferredLanguage; }
     public void setPreferredLanguage(String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
     public String getDesignation() { return designation; }

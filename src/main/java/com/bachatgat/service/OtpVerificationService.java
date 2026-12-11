@@ -6,7 +6,6 @@ import com.bachatgat.repository.FirestoreDataService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -50,6 +49,43 @@ public class OtpVerificationService {
         String configured = configuredFromAddress == null ? "" : configuredFromAddress.trim();
         String smtpLogin = smtpUsername == null ? "" : smtpUsername.trim();
         this.fromAddress = configured.isBlank() ? smtpLogin : configured;
+    }
+
+    public void consumeMemberMobileProof(String idToken, String phoneNumber) {
+        MobileProof proof = verifyFreshMobile(idToken, phoneNumber);
+        if (!dataService.claimMemberMobileProof(proof.id(), proof.expiresAt())) {
+            throw new InvalidFinancialOperationException("This mobile verification has already been used. Request a new code.");
+        }
+    }
+
+    public record MobileProof(String id, Instant expiresAt) {}
+
+    public MobileProof verifyFreshMobile(String idToken, String phoneNumber) {
+        FirebaseAuth auth = firebaseAuthProvider.getIfAvailable();
+        if (auth == null || idToken == null || idToken.isBlank() || idToken.length() > 8192) {
+            throw new InvalidFinancialOperationException("Verify the member mobile number before saving.");
+        }
+        FirebaseToken token;
+        try {
+            token = auth.verifyIdToken(idToken);
+        } catch (com.google.firebase.auth.FirebaseAuthException | IllegalArgumentException ex) {
+            throw new InvalidFinancialOperationException("Mobile verification is invalid or expired. Request a new code.");
+        }
+        Map<String, Object> claims = token.getClaims();
+        if (!(claims.get("firebase") instanceof Map<?, ?> firebase)
+                || !"phone".equals(firebase.get("sign_in_provider"))
+                || !(claims.get("phone_number") instanceof String verifiedPhone)
+                || !normalizePhone(phoneNumber).equals(verifiedPhone)
+                || !(claims.get("auth_time") instanceof Number authenticatedAt)) {
+            throw new InvalidFinancialOperationException("The verified phone number does not match the member mobile number.");
+        }
+        Instant now = Instant.now();
+        Instant verifiedAt = Instant.ofEpochSecond(authenticatedAt.longValue());
+        Instant expiresAt = verifiedAt.plus(OTP_TTL);
+        if (!expiresAt.isAfter(now) || verifiedAt.isAfter(now.plusSeconds(30))) {
+            throw new InvalidFinancialOperationException("Mobile verification expired. Request a new code.");
+        }
+        return new MobileProof("mobile-proof-" + hash(token.getUid() + ":" + verifiedAt.getEpochSecond()), expiresAt);
     }
 
     public Map<String, Object> verifyFirebaseMobile(String sessionId, String phoneNumber, String idToken) {
@@ -193,7 +229,7 @@ public class OtpVerificationService {
         return value.trim().toLowerCase();
     }
 
-    private String normalizePhone(String value) {
+    static String normalizePhone(String value) {
         if (value == null) throw new InvalidFinancialOperationException("A valid mobile number is required.");
         String digits = value.replaceAll("[^0-9]", "");
         if (digits.length() == 10) digits = "91" + digits;

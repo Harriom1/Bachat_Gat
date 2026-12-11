@@ -670,7 +670,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label required">Mobile Number</label>
-                <input type="tel" id="new-mobileNumber" class="form-control" placeholder="10-digit mobile" maxlength="10" required>
+                <input type="tel" data-verify-mobile data-otp-submit="btn-submit-enroll-new" id="new-mobileNumber" class="form-control" placeholder="10-digit mobile" maxlength="10" required>
               </div>
               <div class="form-group">
                 <label class="form-label required">Village / Town</label>
@@ -1051,9 +1051,10 @@
 
   <script src="/assets/perf-v2/js/api.js?v=loan-terms-20261123"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
   <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
   <script src="/assets/perf-v2/js/bank-directory.js"></script>
+  <script src="/assets/perf-v2/js/mobile-otp.js?v=local-otp-1"></script>
   <script>
     let currentGroup = null;
     let allGroups = [];
@@ -1330,7 +1331,7 @@
       // excluded from the group's member savings total.
       const totalSavings = members
         .filter(m => String(m.status || '').toUpperCase() !== 'EXITED')
-        .reduce((sum, m) => sum + (parseFloat(m.totalSavingsBalance) || 0), 0);
+        .reduce((sum, m) => sum + Common.memberSavingsBalance(m), 0);
       document.getElementById('grp-stat-savings').textContent = Common.formatIndianCurrency(totalSavings);
 
       const noLoans = members.filter(m => !m.activeLoanId || parseFloat(m.currentLoanOutstanding || 0) <= 0);
@@ -1349,8 +1350,8 @@
 
       tbody.innerHTML = members.map((m, index) => {
         const monthlyBachat = parseFloat(currentGroup && currentGroup.monthlyBachatAmount || m.monthlyBachatAmount || 500);
-        const totalSavings = parseFloat(m.totalSavingsBalance || 0);
-        const paidAmount = totalSavings;
+        const totalSavings = Common.memberSavingsBalance(m);
+        const paidAmount = Number(m.totalSavingsBalance ?? 0);
         const pendingAmount = parseFloat(m.pendingSavings || 0);
         const nextDueDate = m.nextDueDate ? Common.formatDate(m.nextDueDate) : '—';
         const memberDisplayName = Common.getLocalizedMemberName(m, currentLang);
@@ -1746,6 +1747,12 @@
         return;
       }
 
+      const mobileVerificationToken = document.getElementById('new-mobileNumber').verifiedMobileToken();
+      if (!mobileVerificationToken) {
+        Common.showToast('Verify the member mobile number before saving.', 'warning');
+        return;
+      }
+
       const submitBtn = document.getElementById('btn-submit-enroll-new');
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Registering Member...';
@@ -1757,6 +1764,7 @@
         gender: document.getElementById('new-gender').value,
         dob: document.getElementById('new-dob').value,
         mobileNumber: document.getElementById('new-mobileNumber').value.trim(),
+        mobileVerificationToken,
         address: document.getElementById('new-address').value.trim(),
         village: document.getElementById('new-village').value.trim(),
         taluka: document.getElementById('new-taluka').value.trim(),

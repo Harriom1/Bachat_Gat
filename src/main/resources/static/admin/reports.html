@@ -448,7 +448,7 @@
             <h3 style="color: #dc2626; text-align: center; margin-bottom: 1rem;">All Members — Savings &amp; Loan Position</h3>
             <div class="table-responsive">
               <table class="data-table compact-report-table" data-export-name="Member Savings and Loans">
-                <thead><tr><th class="serial-number-column">Sr.No.</th><th>Member</th><th>Monthly Bachat</th><th>Total Savings</th><th>Loan Outstanding</th></tr></thead>
+                <thead><tr><th class="serial-number-column">Sr.No.</th><th>Member</th><th>Monthly Bachat</th><th>Current Total Savings</th><th>Loan Outstanding</th></tr></thead>
                 <tbody id="monthly-member-ledger"><tr><td colspan="5" class="text-center text-muted">Load a report to view members.</td></tr></tbody>
               </table>
             </div>
@@ -980,7 +980,7 @@
       const members = data.memberLoanLedger || [];
       document.getElementById('monthly-member-ledger').innerHTML = members.map((m, i) => `
         <tr><td class="serial-number-column">${i + 1}</td><td>${escapeHtml(m.memberName || '-')}</td>
-        <td>${Common.formatIndianCurrency(m.monthlyBachat || 0)}</td><td>${Common.formatIndianCurrency(m.totalSavings || 0)}</td>
+        <td>${Common.formatIndianCurrency(m.monthlyBachat || 0)}</td><td>${Common.formatIndianCurrency(m.currentTotalSavings ?? m.totalSavings ?? 0)}</td>
         <td>${Common.formatIndianCurrency(m.loanOutstanding || 0)}</td></tr>
       `).join('') || '<tr><td colspan="5">No active members.</td></tr>';
 

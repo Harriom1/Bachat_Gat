@@ -12,6 +12,10 @@ public class MemberDropdownDTO {
     private String role;
     private String designation;
     private String username;
+    private boolean personalMemberLogin;
+
+    public boolean isPersonalMemberLogin() { return personalMemberLogin; }
+    public void setPersonalMemberLogin(boolean value) { this.personalMemberLogin = value; }
 
     public MemberDropdownDTO() {}
 

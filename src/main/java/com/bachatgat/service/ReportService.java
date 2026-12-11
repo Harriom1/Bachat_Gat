@@ -285,6 +285,7 @@ public class ReportService {
                             ? nz(selectedCollection.getExpectedAmount())
                             : nz(m.getMonthlyBachatAmount()));
                     row.put("totalSavings", monthToDateSavings);
+                    row.put("currentTotalSavings", m.overallSavingsBalance());
                     row.put("loanOutstanding", m.getCurrentLoanOutstanding());
                     row.put("loanId", m.getActiveLoanId());
                     return row;
@@ -312,7 +313,7 @@ public class ReportService {
             memberReport.put("loanReports", loanReports);
             memberReport.put("transactions", memberTransactions);
             memberReport.put("adjustments", dataService.getAdjustmentsByMemberId(member.getMemberId()));
-            memberReport.put("totalSavings", nz(member.getTotalSavingsBalance()));
+            memberReport.put("totalSavings", member.overallSavingsBalance());
             memberReport.put("loanOutstanding", nz(member.getCurrentLoanOutstanding()));
             memberReport.put("monthlyBachat", nz(member.getMonthlyBachatAmount()));
             return memberReport;

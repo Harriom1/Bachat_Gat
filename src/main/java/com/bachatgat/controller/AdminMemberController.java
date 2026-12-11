@@ -10,6 +10,7 @@ import com.bachatgat.model.MemberRefund;
 import com.bachatgat.security.GroupSecurityService;
 import com.bachatgat.security.UserPrincipal;
 import com.bachatgat.service.MemberService;
+import com.bachatgat.service.OtpVerificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,11 +30,14 @@ public class AdminMemberController {
     private final GroupSecurityService groupSecurityService;
     private final com.bachatgat.service.MemberExitService memberExitService;
 
+    private final OtpVerificationService otpService;
+
     public AdminMemberController(MemberService memberService, GroupSecurityService groupSecurityService,
-                                 com.bachatgat.service.MemberExitService memberExitService) {
+                                 com.bachatgat.service.MemberExitService memberExitService, OtpVerificationService otpService) {
         this.memberService = memberService;
         this.groupSecurityService = groupSecurityService;
         this.memberExitService = memberExitService;
+        this.otpService = otpService;
     }
 
     @GetMapping("/members")
@@ -60,6 +64,7 @@ public class AdminMemberController {
             @AuthenticationPrincipal UserPrincipal principal) {
         groupSecurityService.validateGroupAccess(principal, groupId);
         dto.setGroupId(groupId);
+        otpService.consumeMemberMobileProof(dto.getMobileVerificationToken(), dto.getMobileNumber());
         Member created = memberService.createMember(dto, principal.getUsername());
         return ResponseEntity.ok(ApiResponse.ok("Member registered successfully", created));
     }
@@ -217,6 +222,22 @@ public class AdminMemberController {
         Map<String, Object> result = memberService.createMemberLogin(
                 id, request.getUsername(), request.getTemporaryPassword(), principal.getUsername());
         return ResponseEntity.ok(ApiResponse.ok("Member login account created successfully", result));
+    }
+
+    @PostMapping("/members/{id}/create-personal-login")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'PRESIDENT')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> createPersonalMemberLogin(
+            @PathVariable String id,
+            @Valid @RequestBody CreateMemberLoginRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        Member member = memberService.getMemberById(id);
+        groupSecurityService.validateGroupAccess(principal, member.getGroupId());
+        if (principal.getRole() != Role.ADMIN && principal.getRole() != Role.PRESIDENT && principal.getRole() != Role.SUPER_ADMIN) {
+            throw new com.bachatgat.exception.ForbiddenException("Only the President or an administrator can create a personal member login.");
+        }
+        Map<String, Object> result = memberService.createPersonalMemberLogin(
+                id, request.getUsername(), request.getTemporaryPassword(), principal.getUsername());
+        return ResponseEntity.ok(ApiResponse.ok("Personal member login created", result));
     }
 
     @PostMapping("/members/{id}/reset-password")

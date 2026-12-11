@@ -250,6 +250,26 @@ public class AuthService {
             list.add(dto);
         }
 
+        for (User personal : userRepository.findAll()) {
+            if (!personal.isPersonalMemberLogin() || !personal.isActive() || !groupId.equals(personal.getGroupId())) continue;
+            members.stream().filter(member -> member.getMemberId().equalsIgnoreCase(personal.getMemberId()))
+                    .findFirst().ifPresent(member -> {
+                        MemberDropdownDTO dto = new MemberDropdownDTO();
+                        dto.setId(personal.getId());
+                        dto.setMemberId(member.getMemberId());
+                        dto.setRegistrationId(member.getRegistrationId());
+                        dto.setFullName(member.getFullName());
+                        dto.setFullNameMr(member.getFullNameMr());
+                        dto.setFullNameHi(member.getFullNameHi());
+                        dto.setHasLoginAccount(true);
+                        dto.setRole("MEMBER");
+                        dto.setDesignation("MEMBER");
+                        dto.setUsername(personal.getUsername());
+                        dto.setPersonalMemberLogin(true);
+                        list.add(dto);
+                    });
+        }
+
         // Sort: President (1), Secretary (2), Treasurer (3), Members (4)
         list.sort((a, b) -> {
             int scoreA = getRoleRank(a.getRole());
@@ -333,6 +353,10 @@ public class AuthService {
             throw new UnauthorizedException("Selected user does not belong to this Bachat Gat");
         }
 
+        if (user.isPersonalMemberLogin() && (!user.getId().equals(request.getMemberId())
+                || !user.getUsername().equalsIgnoreCase(request.getUsername()))) {
+            throw new UnauthorizedException("Choose the personal member login and use its username.");
+        }
         if (!user.isActive()) {
             throw new UnauthorizedException("User account is inactive. Please contact your group administrator.");
         }
@@ -475,6 +499,11 @@ public class AuthService {
 
         if (!groupId.equals(member.getGroupId())) {
             throw new UnauthorizedException("Selected member does not belong to this Bachat Gat");
+        }
+
+        if (userRepository.findAll().stream().anyMatch(user -> user.isPersonalMemberLogin()
+                && groupId.equals(user.getGroupId()) && member.getMemberId().equalsIgnoreCase(user.getMemberId()))) {
+            throw new UnauthorizedException("Sign in with the temporary password to activate the personal member login.");
         }
 
         // Look up existing user account or create if none exists

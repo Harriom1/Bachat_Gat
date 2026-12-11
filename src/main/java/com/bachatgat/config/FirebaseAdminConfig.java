@@ -1,6 +1,10 @@
 package com.bachatgat.config;
 
 import com.google.auth.oauth2.GoogleCredentials;
+import com.google.auth.oauth2.AccessToken;
+
+import java.time.Instant;
+import java.util.Date;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
@@ -18,10 +22,12 @@ public class FirebaseAdminConfig {
     private String projectId;
 
     @Bean
-    public FirebaseApp firebaseApp() throws IOException {
+    public FirebaseApp firebaseApp(FirebaseAuthEnvironment environment) throws IOException {
         if (!FirebaseApp.getApps().isEmpty()) return FirebaseApp.getInstance();
         FirebaseOptions options = FirebaseOptions.builder()
-                .setCredentials(GoogleCredentials.getApplicationDefault())
+                .setCredentials(environment.emulated()
+                        ? GoogleCredentials.create(new AccessToken("owner", Date.from(Instant.now().plusSeconds(3600))))
+                        : GoogleCredentials.getApplicationDefault())
                 .setProjectId(projectId)
                 .build();
         return FirebaseApp.initializeApp(options);

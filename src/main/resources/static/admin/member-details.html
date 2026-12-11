@@ -279,7 +279,7 @@
 
   <script src="/assets/perf-v2/js/api.js?v=loan-review-fix"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let currentMemberData = null;
@@ -342,7 +342,7 @@
         document.getElementById('m-member-id').textContent = Common.getGroupScopedMemberRegistrationId(m);
         document.getElementById('m-group-name').textContent = m.groupName || 'Bachat Gat';
         document.getElementById('m-status-badge').textContent = m.status || m.membershipStatus || 'ACTIVE';
-        document.getElementById('m-savings').textContent = Common.formatIndianCurrency(m.totalSavingsBalance);
+        document.getElementById('m-savings').textContent = Common.formatIndianCurrency(Common.memberSavingsBalance(m));
         if (document.getElementById('m-monthly-share-top')) {
           document.getElementById('m-monthly-share-top').textContent = Common.formatIndianCurrency(m.monthlyBachatAmount || 500);
         }

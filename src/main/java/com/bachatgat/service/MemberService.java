@@ -132,6 +132,13 @@ public class MemberService {
             }
         }
 
+        String username = (dto.getLoginUsername() != null && !dto.getLoginUsername().isBlank())
+                ? dto.getLoginUsername().trim() : dto.getMobileNumber().trim();
+        Optional<User> existingUser = dataService.findUserByUsername(username);
+        if (dto.getMobileVerificationToken() != null && existingUser.isPresent()) {
+            throw new DuplicateRecordException("That login is already in use. Use the existing member enrollment workflow or choose another login.");
+        }
+
         // Auto-generate Member Registration ID if not provided
         if (dto.getRegistrationId() == null || dto.getRegistrationId().isBlank()) {
             dto.setRegistrationId(memberRepository.generateNextRegistrationId(dto.getGroupId()));
@@ -194,12 +201,7 @@ public class MemberService {
                 throw new com.bachatgat.exception.InvalidFinancialOperationException("Member password must be at least 6 characters long");
             }
 
-            String username = (dto.getLoginUsername() != null && !dto.getLoginUsername().isBlank())
-                    ? dto.getLoginUsername().trim()
-                    : saved.getMobileNumber();
-
             boolean isExplicitPassword = dto.getPassword() != null && !dto.getPassword().isBlank();
-            Optional<User> existingUser = dataService.findUserByUsername(username);
             User user;
             if (existingUser.isPresent()) {
                 user = existingUser.get();
@@ -430,9 +432,54 @@ public class MemberService {
         return updated;
     }
 
+    private List<User> linkedMemberLogins(Member member) {
+        return dataService.getAllUsers().stream()
+                .filter(user -> member.getGroupId().equals(user.getGroupId())
+                        && member.getMemberId().equalsIgnoreCase(user.getMemberId()))
+                .toList();
+    }
+
+    private boolean officeLogin(User user) {
+        return user.getRole() == Role.SECRETARY || user.getRole() == Role.TREASURER
+                || user.getRole() == Role.PRESIDENT || user.getRole() == Role.ADMIN;
+    }
+
+    public synchronized Map<String, Object> createPersonalMemberLogin(
+            String idOrMemberId, String username, String temporaryPassword, String adminUsername) {
+        Member member = getMemberById(idOrMemberId);
+        List<User> accounts = linkedMemberLogins(member);
+        if (member.getStatus() != MemberStatus.ACTIVE || accounts.stream().noneMatch(this::officeLogin)
+                || accounts.stream().anyMatch(user -> user.getRole() == Role.MEMBER || user.getRole() == Role.USER)) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException("This profile is not eligible for an additional member login.");
+        }
+        String login = username.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!login.matches("[a-z][a-z0-9._-]{4,63}")) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException("Use a distinct username starting with a letter.");
+        }
+        if (temporaryPassword.length() < 8 || temporaryPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException("Use a temporary password of at least 8 characters and at most 72 bytes.");
+        }
+        if (dataService.findUserByUsername(login).isPresent()) {
+            throw new DuplicateRecordException("This username is already in use.");
+        }
+        User personal = new User(login, passwordEncoder.encode(temporaryPassword), null,
+                member.getFullName(), Role.MEMBER, member.getGroupId(), member.getMemberId());
+        personal.setFullNameMr(member.getFullNameMr());
+        personal.setFullNameHi(member.getFullNameHi());
+        personal.setDesignation("MEMBER");
+        personal.setPersonalMemberLogin(true);
+        personal.setFirstLogin(true);
+        dataService.createPersonalMemberUser(personal, member.getId());
+        auditService.log(member.getGroupId(), adminUsername, adminUsername, "PERSONAL_MEMBER_LOGIN_CREATED",
+                "USER", personal.getId(), null, member.getMemberId(), "127.0.0.1");
+        return Map.of("username", personal.getUsername(), "firstLogin", true);
+    }
+
     public Map<String, Object> getMemberLoginStatus(String idOrMemberId) {
         Member member = getMemberById(idOrMemberId);
-        Optional<User> userOpt = dataService.findUserByMemberId(member.getMemberId())
+        List<User> accounts = linkedMemberLogins(member);
+        Optional<User> personal = accounts.stream().filter(User::isPersonalMemberLogin).findFirst();
+        Optional<User> userOpt = personal.or(() -> dataService.findUserByMemberId(member.getMemberId()))
                 .or(() -> dataService.findUserByUsername(member.getMobileNumber()))
                 .or(() -> (member.getLoginUsername() != null && !member.getLoginUsername().isBlank())
                         ? dataService.findUserByUsername(member.getLoginUsername())
@@ -441,6 +488,10 @@ public class MemberService {
         Map<String, Object> status = new HashMap<>();
         status.put("memberId", member.getMemberId());
         status.put("fullName", member.getFullName());
+        status.put("isPersonalMemberLogin", personal.isPresent());
+        status.put("canCreatePersonalLogin", member.getStatus() == MemberStatus.ACTIVE
+                && accounts.stream().anyMatch(this::officeLogin)
+                && accounts.stream().noneMatch(user -> user.getRole() == Role.MEMBER || user.getRole() == Role.USER));
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             status.put("hasLoginAccount", true);
@@ -461,6 +512,9 @@ public class MemberService {
 
     public Map<String, Object> createMemberLogin(String idOrMemberId, String username, String temporaryPassword, String adminUsername) {
         Member member = getMemberById(idOrMemberId);
+        if (linkedMemberLogins(member).stream().anyMatch(User::isPersonalMemberLogin)) {
+            throw new DuplicateRecordException("A personal member login already exists.");
+        }
         String finalUsername = (username != null && !username.isBlank()) ? username.trim() : member.getMobileNumber();
 
         dataService.findUserByUsername(finalUsername).ifPresent(u -> {
@@ -489,8 +543,9 @@ public class MemberService {
         return res;
     }
 
-    public void resetMemberPassword(String idOrMemberId, String temporaryPassword, String adminUsername) {
-        Member member = getMemberById(idOrMemberId);
+    private List<User> accountsForMemberLoginChange(Member member) {
+        Optional<User> personal = linkedMemberLogins(member).stream().filter(User::isPersonalMemberLogin).findFirst();
+        if (personal.isPresent()) return List.of(personal.get());
         List<User> userList = new ArrayList<>();
         if (member.getLoginUsername() != null) {
             dataService.findUserByUsername(member.getLoginUsername()).ifPresent(userList::add);
@@ -501,6 +556,12 @@ public class MemberService {
         dataService.findUserByUsername(member.getMobileNumber()).ifPresent(u -> {
             if (!userList.contains(u)) userList.add(u);
         });
+        return userList;
+    }
+
+    public void resetMemberPassword(String idOrMemberId, String temporaryPassword, String adminUsername) {
+        Member member = getMemberById(idOrMemberId);
+        List<User> userList = accountsForMemberLoginChange(member);
 
         if (userList.isEmpty()) {
             throw new ResourceNotFoundException("No login account found for member " + member.getMemberId());
@@ -518,16 +579,7 @@ public class MemberService {
 
     public void toggleMemberAccountStatus(String idOrMemberId, boolean active, String adminUsername) {
         Member member = getMemberById(idOrMemberId);
-        List<User> userList = new ArrayList<>();
-        if (member.getLoginUsername() != null) {
-            dataService.findUserByUsername(member.getLoginUsername()).ifPresent(userList::add);
-        }
-        dataService.findUserByMemberId(member.getMemberId()).ifPresent(u -> {
-            if (!userList.contains(u)) userList.add(u);
-        });
-        dataService.findUserByUsername(member.getMobileNumber()).ifPresent(u -> {
-            if (!userList.contains(u)) userList.add(u);
-        });
+        List<User> userList = accountsForMemberLoginChange(member);
 
         if (userList.isEmpty()) {
             throw new ResourceNotFoundException("No login account found for member " + member.getMemberId());

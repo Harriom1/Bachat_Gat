@@ -308,7 +308,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -362,7 +362,7 @@
 
         // Group & Bachat
         document.getElementById('prof-group-name').textContent = m.groupName || 'Bachat Gat';
-        document.getElementById('prof-total-savings').textContent = Common.formatIndianCurrency(m.totalSavingsBalance || 0);
+        document.getElementById('prof-total-savings').textContent = Common.formatIndianCurrency(Common.memberSavingsBalance(m));
         const commEl = document.getElementById('prof-committed-amount');
         if (commEl) commEl.textContent = Common.formatIndianCurrency(m.monthlyBachatAmount || 0);
         document.getElementById('prof-target-savings').textContent = Common.formatIndianCurrency(m.totalSavingsTarget || 60000);

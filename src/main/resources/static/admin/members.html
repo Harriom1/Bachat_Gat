@@ -224,7 +224,7 @@
             </div>
             <div class="form-group">
               <label class="form-label required">Mobile Number</label>
-              <input type="tel" id="reg-mobileNumber" class="form-control" placeholder="10-digit mobile (e.g. 9876543210)" maxlength="10" required>
+              <input type="tel" data-verify-mobile data-otp-submit="btn-save-member" id="reg-mobileNumber" class="form-control" placeholder="10-digit mobile (e.g. 9876543210)" maxlength="10" required>
               <div class="field-error" id="err-mobileNumber" style="display: none;">Valid 10-digit mobile starting with 6-9 is mandatory</div>
             </div>
             <div class="form-group">
@@ -441,10 +441,11 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v2/js/api.js?v=personal-member-login-1"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
   <script src="/assets/perf-v2/js/bank-directory.js"></script>
+  <script src="/assets/perf-v2/js/mobile-otp.js?v=local-otp-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let allMembers = [];
@@ -637,7 +638,7 @@
       const active = members.filter(m => m.status === 'ACTIVE');
       document.getElementById('stat-active-savers').textContent = active.length;
 
-      const totalSavings = active.reduce((sum, m) => sum + (parseFloat(m.totalSavingsBalance) || 0), 0);
+      const totalSavings = active.reduce((sum, m) => sum + Common.memberSavingsBalance(m), 0);
       document.getElementById('stat-total-savings').textContent = Common.formatIndianCurrency(totalSavings);
 
       const noLoans = members.filter(m => !m.activeLoanId || parseFloat(m.currentLoanOutstanding || 0) <= 0);
@@ -754,6 +755,12 @@
       }
 
       document.getElementById('form-error-banner').style.display = 'none';
+      const mobileVerificationToken = document.getElementById('reg-mobileNumber').verifiedMobileToken();
+      if (!mobileVerificationToken) {
+        Common.showToast('Verify the member mobile number before saving.', 'warning');
+        return;
+      }
+
       const submitBtn = document.getElementById('btn-save-member');
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving Member...';
@@ -772,6 +779,7 @@
         gender: document.getElementById('reg-gender').value,
         dob: document.getElementById('reg-dob').value,
         mobileNumber: document.getElementById('reg-mobileNumber').value.trim(),
+        mobileVerificationToken,
         alternateMobile: document.getElementById('reg-alternateMobile').value.trim(),
         address: document.getElementById('reg-address').value.trim(),
         village: document.getElementById('reg-village').value.trim(),
@@ -843,7 +851,7 @@
             <div style="font-size: 0.85rem;">${escapeHtml(m.mobileNumber)}</div>
           </td>
           <td class="table-currency" style="font-weight: 600;">${Common.formatIndianCurrency(m.monthlyBachatAmount)}</td>
-          <td class="table-currency" style="font-weight: 700; color: var(--success);">${Common.formatIndianCurrency(m.totalSavingsBalance)}</td>
+          <td class="table-currency" style="font-weight: 700; color: var(--success);">${Common.formatIndianCurrency(Common.memberSavingsBalance(m))}</td>
           <td>
             ${hasLoan 
               ? `<span class="badge" style="background:#fee2e2; color:#991b1b; font-weight: 600;">Loan: ${Common.formatIndianCurrency(m.currentLoanOutstanding)}</span>`
@@ -986,7 +994,9 @@
 
       try {
         const status = await api.getMemberLoginStatus(memberId);
-        if (status.hasLoginAccount || status.hasLogin) {
+        const role = Auth.getUser()?.role;
+        const createPersonal = status.canCreatePersonalLogin && ['ADMIN', 'PRESIDENT', 'SUPER_ADMIN'].includes(role);
+        if ((status.hasLoginAccount || status.hasLogin) && !createPersonal) {
           const firstLoginNotice = status.firstLogin 
             ? '<span class="badge" style="background:#fef3c7; color:#92400e; padding: 0.35rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;"><i class="bi bi-clock"></i> First Login Pending (Password Change Required)</span>' 
             : '<span class="badge" style="background:#ecfdf5; color:#065f46; padding: 0.35rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;"><i class="bi bi-check-circle"></i> Login Active</span>';
@@ -996,7 +1006,7 @@
               <div style="font-weight: 700; font-size: 1.05rem; color: var(--text-main);">${escapeHtml(memberName)}</div>
               <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
                 Member ID: <strong style="color: var(--primary);">${escapeHtml(regId)}</strong> &bull; 
-                Login Username: <code style="font-weight: 700; color: var(--primary); font-size: 0.95rem;">${escapeHtml(status.username || mobile || regId)}</code>
+                ${status.isPersonalMemberLogin ? "Personal member username" : "Login Username"}: <code style="font-weight: 700; color: var(--primary); font-size: 0.95rem;">${escapeHtml(status.username || mobile || regId)}</code>
               </div>
               <div style="margin-top: 0.5rem;">${firstLoginNotice}</div>
             </div>
@@ -1055,7 +1065,7 @@
                 Member ID: <strong style="color: var(--primary);">${escapeHtml(regId)}</strong>
               </div>
               <div style="margin-top: 0.35rem;">
-                <span class="badge" style="background:#fee2e2; color:#991b1b; padding: 0.35rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;"><i class="bi bi-person-x"></i> Login Account Not Yet Configured</span>
+                <span class="badge" style="background:#fee2e2; color:#991b1b; padding: 0.35rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;"><i class="bi bi-person-x"></i> ${createPersonal ? "Personal Member Login Not Yet Configured" : "Login Account Not Yet Configured"}</span>
               </div>
             </div>
 
@@ -1065,16 +1075,16 @@
               </h5>
               <div class="form-group" style="margin-bottom: 0.75rem;">
                 <label class="form-label" for="inp-create-mem-user">Login Username / Mobile *</label>
-                <input type="text" id="inp-create-mem-user" class="form-control" value="${escapeHtml(mobile || '')}" placeholder="e.g. mobile number" required>
+                <input type="text" id="inp-create-mem-user" class="form-control" value="${escapeHtml(createPersonal ? '' : (mobile || ''))}" placeholder="Distinct username" required>
               </div>
               <div class="form-group" style="margin-bottom: 0.75rem;">
                 <label class="form-label" for="inp-create-mem-pass">Initial Temporary Password *</label>
-                <input type="password" id="inp-create-mem-pass" class="form-control" value="tempPass123" required minlength="6">
+                <input type="password" id="inp-create-mem-pass" class="form-control" value="${createPersonal ? '' : 'tempPass123'}" required minlength="${createPersonal ? 8 : 6}">
                 <small style="color: var(--text-muted); font-size: 0.75rem;">Member must update this upon first login.</small>
               </div>
               <div class="form-group" style="margin-bottom: 1rem;">
                 <label class="form-label" for="inp-create-mem-pass-confirm">Confirm Temporary Password *</label>
-                <input type="password" id="inp-create-mem-pass-confirm" class="form-control" value="tempPass123" required minlength="6">
+                <input type="password" id="inp-create-mem-pass-confirm" class="form-control" value="${createPersonal ? '' : 'tempPass123'}" required minlength="${createPersonal ? 8 : 6}">
               </div>
               <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem;">
                 <button type="button" class="btn-outline-custom" onclick="closeMemberLoginModal()">Cancel</button>
@@ -1100,7 +1110,7 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Creating Account...';
             try {
-              await api.createMemberLogin(memberId, { username, temporaryPassword: tempPassword });
+              await api.createMemberLogin(memberId, { username, temporaryPassword: tempPassword }, createPersonal);
               Common.showToast(`Login created for ${username}!`, 'success');
               closeMemberLoginModal();
               await loadMembers();

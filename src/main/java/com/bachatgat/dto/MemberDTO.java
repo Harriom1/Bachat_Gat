@@ -28,6 +28,11 @@ public class MemberDTO {
     private String loginUsername;
     private String temporaryPassword;
     private String password;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private String mobileVerificationToken;
+
+    public String getMobileVerificationToken() { return mobileVerificationToken; }
+    public void setMobileVerificationToken(String token) { this.mobileVerificationToken = token; }
     private String confirmPassword;
     
     @NotBlank(message = "Father / Husband's Name is mandatory")

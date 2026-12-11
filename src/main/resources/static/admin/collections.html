@@ -144,6 +144,7 @@
                 <tr>
                   <th data-i18n="fullName">Member Name</th>
                   <th data-i18n="monthlyExpected">Expected Share</th>
+                  <th data-i18n="totalSavings">Total Savings</th>
                   <th data-i18n="tablePaidAmount">Paid Amount</th>
                   <th data-i18n="tablePendingAmount">Pending Due</th>
                   <th style="text-align: right; color: var(--danger);">Penalty (₹)</th>
@@ -154,7 +155,7 @@
                 </tr>
               </thead>
               <tbody id="collections-table-tbody">
-                <tr><td colspan="9" style="text-align: center;">Loading collection history...</td></tr>
+                <tr><td colspan="10" style="text-align: center;">Loading collection history...</td></tr>
               </tbody>
             </table>
           </div>
@@ -182,6 +183,7 @@
                 <tr>
                   <th>Member Name</th>
                   <th style="text-align: right;">Monthly Bachat</th>
+                  <th style="text-align: right;" data-i18n="totalSavings">Total Savings</th>
                   <th style="text-align: right;">Amount Paid</th>
                   <th style="text-align: right;">Remaining Due</th>
                   <th>Due Date</th>
@@ -193,7 +195,7 @@
                 </tr>
               </thead>
               <tbody id="pending-savings-tbody">
-                <tr><td colspan="10" style="text-align: center;">Loading pending members...</td></tr>
+                <tr><td colspan="11" style="text-align: center;">Loading pending members...</td></tr>
               </tbody>
             </table>
           </div>
@@ -398,17 +400,19 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/finance-sync.js"></script>
   <script>
     let allCollections = [];
+    let currentGroupId;
     let memberList = [];
+    let savingsByMember = new Map();
     let groupLoans = [];
 
     document.addEventListener('DOMContentLoaded', async () => {
       if (!Auth.requireAuth('ADMIN')) return;
-      let currentGroupId = Common.getSelectedGroupId();
+      currentGroupId = Common.getSelectedGroupId();
       
       document.getElementById('pay-date').value = new Date().toISOString().split('T')[0];
       document.getElementById('collection-month-select').value = String(new Date().getMonth() + 1);
@@ -422,6 +426,10 @@
 
       window.addEventListener('groupChanged', async (e) => {
         currentGroupId = e.detail.groupId;
+        savingsByMember.clear();
+        allCollections = [];
+        pendingRows = undefined;
+        pendingRequest++;
         await Promise.all([
           loadCollections(currentGroupId),
           loadMemberDropdown(currentGroupId),
@@ -678,7 +686,7 @@
           const res = await api.generateMonthlyCollections(activeGId, Number(month), Number(year));
           Common.showToast(res.length ? `Generated ${res.length} monthly collection records.`
             : 'No new monthly collections are due for this period.', res.length ? 'success' : 'info');
-          await loadCollections(activeGId);
+          await Promise.all([loadCollections(activeGId), loadMemberDropdown(activeGId)]);
         } catch (err) {
           Common.showToast(err.message, 'danger');
         }
@@ -843,7 +851,9 @@
 
     async function loadCollections(groupId) {
       try {
-        allCollections = await api.getCollections(groupId);
+        const collections = await api.getCollections(groupId);
+        if (groupId !== currentGroupId) return;
+        allCollections = collections;
         applyFilters();
       } catch (err) {
         console.error('Error fetching collections:', err);
@@ -853,19 +863,30 @@
 
     async function loadMemberDropdown(groupId) {
       try {
-        [memberList, collectionGroup] = await Promise.all([api.getMembers(groupId), api.getGroupById(groupId)]);
+        const [members, group] = await Promise.all([api.getMembers(groupId), api.getGroupById(groupId)]);
+        if (groupId !== currentGroupId) return;
+        memberList = members;
+        collectionGroup = group;
+        savingsByMember = new Map(members.map(member => [member.memberId, Common.memberSavingsBalance(member)]));
         const sel = document.getElementById('pay-memberId');
         sel.innerHTML = '<option value="">-- Choose Member --</option>' +
           memberList.map(m => `<option value="${m.memberId}">${m.memberId} - ${m.fullName}</option>`).join('');
+        applyFilters();
+        renderPendingCollections();
       } catch (err) {
         console.error('Error loading members for dropdown:', err);
       }
     }
 
+    function formatCurrentSavings(memberId) {
+      const balance = savingsByMember.get(memberId);
+      return balance == null ? '—' : Common.formatIndianCurrency(balance);
+    }
+
     function renderCollections(records) {
       const tbody = document.getElementById('collections-table-tbody');
       if (!records || records.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No collection records found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="empty-state">No collection records found.</td></tr>';
         return;
       }
 
@@ -882,6 +903,7 @@
         <tr>
           <td><strong>${c.memberName}</strong></td>
           <td class="table-currency">${Common.formatINR(c.expectedAmount)}</td>
+          <td class="table-currency">${formatCurrentSavings(c.memberId)}</td>
           <td class="table-currency text-success">${Common.formatINR(c.paidAmount)}</td>
           <td class="table-currency ${c.pendingAmount > 0 ? 'text-danger' : ''}">${Common.formatINR(c.pendingAmount)}</td>
           <td class="table-currency" style="text-align: right; color: ${pen > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight: 600;">${Common.formatINR(pen)}</td>
@@ -956,7 +978,7 @@
       const tbody = document.getElementById('pending-savings-tbody');
       const request = ++pendingRequest;
       pendingRows = undefined;
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">Loading pending members...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align: center;">Loading pending members...</td></tr>';
       try {
         const rows = await api.getPendingSavingsForYear(targetGId, new Date().getFullYear());
         if (request !== pendingRequest) return;
@@ -965,7 +987,7 @@
       } catch (err) {
         if (request !== pendingRequest) return;
         console.error('Failed to load pending savings:', err);
-        tbody.innerHTML = '<tr><td colspan="10" class="empty-state">Could not load pending savings.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="empty-state">Could not load pending savings.</td></tr>';
       }
     }
 
@@ -983,7 +1005,7 @@
           return (!selectedMonth || p.month === selectedMonth) && matchesSearch && matchesStatus;
         });
         if (filteredPending.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="10" class="empty-state text-success" style="padding: 2rem;"><i class="bi bi-check-circle-fill me-1" style="font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i> All active members have deposited their monthly savings share! Zero pending dues.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="11" class="empty-state text-success" style="padding: 2rem;"><i class="bi bi-check-circle-fill me-1" style="font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i> All active members have deposited their monthly savings share! Zero pending dues.</td></tr>';
           return;
         }
 
@@ -1000,6 +1022,7 @@
           <tr>
             <td><strong>${escapeHtml(p.memberName)}</strong></td>
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(share)}</td>
+            <td class="table-currency" style="text-align: right;">${formatCurrentSavings(p.memberId)}</td>
             <td style="text-align: right; color: var(--success); font-weight: 600;">${Common.formatINR(paid)}</td>
             <td style="text-align: right; font-weight: 600; color: ${rem > 0 ? '#b91c1c' : '#15803d'};">${Common.formatINR(rem)}</td>
             <td><strong>${dueStr}</strong></td>

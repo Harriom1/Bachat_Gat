@@ -304,6 +304,66 @@ public class FirestoreDataService {
         return challenge;
     }
 
+    public boolean claimMemberMobileProof(String id, java.time.Instant expiresAt) {
+        if (firestore == null) {
+            // Only the local, in-memory profile uses this map.
+            OtpChallenge proof = new OtpChallenge();
+            proof.setId(id);
+            proof.setExpiresAt(expiresAt);
+            return otpChallenges.putIfAbsent(id, proof) == null;
+        }
+        var document = firestore.collection("otpChallenges").document(id);
+        return awaitLoanRead(firestore.runTransaction(tx -> {
+            if (tx.get(document).get().exists()) return false;
+            tx.create(document, Map.of("channel", "MEMBER_PHONE_PROOF",
+                    "expiresAt", com.google.cloud.Timestamp.ofTimeSecondsAndNanos(expiresAt.getEpochSecond(), 0)));
+            return true;
+        }));
+    }
+
+    public synchronized boolean resetPasswordWithMobileProof(User expected, String passwordHash,
+                                                              String proofId, java.time.Instant expiresAt) {
+        var updatedAt = LocalDateTime.now();
+        if (firestore == null) {
+            User current = users.get(expected.getId());
+            if (!sameRecoveryAccount(expected, current) || !claimMemberMobileProof(proofId, expiresAt)) return false;
+            current.setPassword(passwordHash);
+            current.setFirstLogin(false);
+            current.setUpdatedAt(updatedAt);
+            return true;
+        }
+        var userRef = firestore.collection("users").document(expected.getId());
+        var proofRef = firestore.collection("otpChallenges").document(proofId);
+        boolean reset = awaitLoanRead(firestore.runTransaction(tx -> {
+            var userSnapshot = tx.get(userRef).get();
+            if (!userSnapshot.exists() || tx.get(proofRef).get().exists()
+                    || !expiresAt.isAfter(java.time.Instant.now())) return false;
+            var current = fromSnapshot(userSnapshot, User.class, User::setId);
+            if (!sameRecoveryAccount(expected, current)) return false;
+            tx.create(proofRef, Map.of("channel", "PASSWORD_RESET_PROOF",
+                    "expiresAt", com.google.cloud.Timestamp.ofTimeSecondsAndNanos(expiresAt.getEpochSecond(), 0)));
+            tx.update(userRef, Map.of("password", passwordHash, "firstLogin", false,
+                    "updatedAt", objectMapper.convertValue(updatedAt, Object.class)));
+            return true;
+        }));
+        if (reset) {
+            expected.setPassword(passwordHash);
+            expected.setFirstLogin(false);
+            expected.setUpdatedAt(updatedAt);
+            users.put(expected.getId(), expected);
+        }
+        return reset;
+    }
+
+    private boolean sameRecoveryAccount(User expected, User current) {
+        return current != null && current.isActive()
+                && Objects.equals(expected.getMobileNumber(), current.getMobileNumber())
+                && Objects.equals(expected.getUsername(), current.getUsername())
+                && Objects.equals(expected.getMemberId(), current.getMemberId())
+                && Objects.equals(expected.getGroupId(), current.getGroupId())
+                && Objects.equals(expected.getPassword(), current.getPassword());
+    }
+
     public Optional<User> findUserByIdentifier(String identifier) {
         return findUserByUsername(identifier);
     }
@@ -331,7 +391,25 @@ public class FirestoreDataService {
         ensureLoaded("users");
         return users.values().stream()
                 .filter(u -> memberId != null && memberId.equalsIgnoreCase(u.getMemberId()))
-                .findFirst();
+                .min(Comparator.comparing(User::isPersonalMemberLogin));
+    }
+
+    public void createPersonalMemberUser(User user, String memberDocumentId) {
+        user.setId("personal-member-" + memberDocumentId);
+        if (firestore == null) {
+            if (users.putIfAbsent(user.getId(), user) != null) {
+                throw new com.bachatgat.exception.DuplicateRecordException("A personal member login already exists.");
+            }
+            return;
+        }
+        var reference = firestore.collection("users").document(user.getId());
+        boolean created = awaitLoanRead(firestore.runTransaction(tx -> {
+            if (tx.get(reference).get().exists()) return false;
+            tx.create(reference, loanDocument(user));
+            return true;
+        }));
+        if (!created) throw new com.bachatgat.exception.DuplicateRecordException("A personal member login already exists.");
+        users.put(user.getId(), user);
     }
 
     public User saveUser(User user) {

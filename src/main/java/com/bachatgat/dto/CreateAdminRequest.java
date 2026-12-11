@@ -29,6 +29,13 @@ public class CreateAdminRequest {
     @JsonAlias("monthlyShareAmount")
     private java.math.BigDecimal monthlyBachatAmount;
     private int collectionDueDay = 10;
+    private com.bachatgat.model.LoanCalculationMode loanCalculationMode;
+    private java.math.BigDecimal customizeMonthlyInterestPercent;
+
+    public com.bachatgat.model.LoanCalculationMode getLoanCalculationMode() { return loanCalculationMode; }
+    public void setLoanCalculationMode(com.bachatgat.model.LoanCalculationMode mode) { this.loanCalculationMode = mode; }
+    public java.math.BigDecimal getCustomizeMonthlyInterestPercent() { return customizeMonthlyInterestPercent; }
+    public void setCustomizeMonthlyInterestPercent(java.math.BigDecimal rate) { this.customizeMonthlyInterestPercent = rate; }
     private String verificationSessionId;
     private String emailVerificationId;
     private String mobileVerificationId;

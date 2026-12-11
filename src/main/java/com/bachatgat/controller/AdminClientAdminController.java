@@ -170,6 +170,8 @@ public class AdminClientAdminController {
             }
         } else if (request.isCreateNewGroup() || (request.getGroupName() != null && !request.getGroupName().isBlank())) {
             group = new Group();
+            com.bachatgat.service.GroupService.applyLoanCalculationSettings(group, request.getLoanCalculationMode(),
+                    request.getCustomizeMonthlyInterestPercent());
             group.setGroupName(request.getGroupName().trim());
             group.setGroupNameMr(request.getGroupNameMr());
             group.setGroupNameHi(request.getGroupNameHi());

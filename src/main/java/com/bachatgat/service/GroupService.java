@@ -431,18 +431,16 @@ public class GroupService {
         group.setIfsc(dto.getIfsc());
         group.setUpiDetails(dto.getUpiDetails());
         if (dto.getStatus() != null) group.setStatus(dto.getStatus());
-        if (dto.getLoanCalculationMode() != null || dto.getCustomizeMonthlyInterestPercent() != null) {
-            LoanCalculationMode mode = dto.getLoanCalculationMode() == null
-                    ? group.getLoanCalculationMode() : dto.getLoanCalculationMode();
-            if (mode == LoanCalculationMode.CUSTOMIZE) {
-                BigDecimal rate = dto.getCustomizeMonthlyInterestPercent() == null
-                        ? group.getCustomizeMonthlyInterestPercent() : dto.getCustomizeMonthlyInterestPercent();
-                group.setCustomizeMonthlyInterestPercent(CustomizeLoanCalculator.validateRate(rate));
-            } else {
-                group.setCustomizeMonthlyInterestPercent(null);
-            }
-            group.setLoanCalculationMode(mode);
-        }
+        applyLoanCalculationSettings(group, dto.getLoanCalculationMode(), dto.getCustomizeMonthlyInterestPercent());
+    }
+
+    public static void applyLoanCalculationSettings(Group group, LoanCalculationMode mode, BigDecimal rate) {
+        if (mode == null && rate == null) return;
+        LoanCalculationMode effectiveMode = mode == null ? group.getLoanCalculationMode() : mode;
+        BigDecimal customRate = rate == null ? group.getCustomizeMonthlyInterestPercent() : rate;
+        group.setCustomizeMonthlyInterestPercent(effectiveMode == LoanCalculationMode.CUSTOMIZE
+                ? CustomizeLoanCalculator.validateRate(customRate) : null);
+        group.setLoanCalculationMode(effectiveMode);
     }
 
     private void validateLoanLimits(Group group) {

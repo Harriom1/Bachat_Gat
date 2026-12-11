@@ -891,14 +891,6 @@
             </div>
 
             <div class="form-row">
-              <div class="form-group" style="flex: 1.1;">
-                <label class="form-label required" data-i18n="interestCalcMethod">Interest Calculation Method</label>
-                <select id="edit-interest-type" class="form-select">
-                  <option value="REDUCING_BALANCE" data-i18n="reducingBalance">Reducing Balance (घटती शिल्लक - Standard)</option>
-                  <option value="FLAT" data-i18n="flatInterest">Flat Interest (स्थिर व्याज)</option>
-                </select>
-                <div class="form-help" data-i18n="helpInterestType">Reducing balance calculates on remaining principal only.</div>
-              </div>
               <div class="form-group" style="flex: 1;">
                 <label class="form-label required" for="edit-max-loan-per-member" data-i18n="maxLoanAmountPerMember">Loan Limit for 1 Member (₹)</label>
                 <input type="number" id="edit-max-loan-per-member" class="form-control" min="1000" step="1" placeholder="500000" required>
@@ -1844,7 +1836,6 @@
 
       // Prefill Interest Rate & Lending Rules
       let monthlyRate = currentGroup.monthlyLoanInterestRate ?? (Number(currentGroup.defaultInterestRate ?? 12) / 12);
-      let interestType = currentGroup.loanInterestType || 'REDUCING_BALANCE';
       let maxLoan = currentGroup.maxLoanAmount ?? 500000;
       let lateFee = currentGroup.lateFeeAmount != null ? currentGroup.lateFeeAmount : 100;
       let allowMulti = currentGroup.allowMultipleLoans === true;
@@ -1858,7 +1849,6 @@
         if (md) {
           if (md.collectionDueDay != null) document.getElementById('edit-collection-due-day').value = md.collectionDueDay;
           monthlyRate = md.monthlyLoanInterestRate ?? (md.loanInterestRate == null ? monthlyRate : Number(md.loanInterestRate) / 12);
-          if (md.loanInterestType) interestType = md.loanInterestType;
           if (md.maxLoanAmount != null) maxLoan = md.maxLoanAmount;
           if (md.latePaymentFee != null) lateFee = md.latePaymentFee;
           if (md.maxOutstandingLoanAmount != null) maxOutstanding = md.maxOutstandingLoanAmount;
@@ -1874,7 +1864,6 @@
       };
 
       setVal('edit-monthly-interest-rate', Math.round(monthlyRate * 10000) / 10000);
-      setVal('edit-interest-type', interestType);
       setVal('edit-max-loan', maxLoan);
       document.getElementById('edit-calculation-settings').hidden = !Auth.isPresident();
       syncCalculationFields('edit', currentGroup);
@@ -1909,7 +1898,6 @@
     async function handleUpdateGroup(e) {
       e.preventDefault();
       const groupId = (currentGroup && currentGroup.id) ? currentGroup.id : (Common.getSelectedGroupId() || 'bg-001');
-      const interestType = document.getElementById('edit-interest-type')?.value || 'REDUCING_BALANCE';
       const limitInput = document.getElementById('edit-max-loan-per-member');
       if (!limitInput.reportValidity()) return;
       const maxLoanAmountPerMember = limitInput.valueAsNumber;
@@ -1927,7 +1915,6 @@
         ...(Auth.isPresident() ? calculationPayload('edit') : {}),
         groupName: document.getElementById('edit-name').value,
         monthlyBachatAmount: parseFloat(document.getElementById('edit-monthly-share').value),
-        loanInterestType: interestType,
         maxLoanAmount: maxLoan,
         loanDueDay: document.getElementById('edit-loan-due-day').valueAsNumber,
         lateFeeAmount: isNaN(lateFee) ? 100 : lateFee,

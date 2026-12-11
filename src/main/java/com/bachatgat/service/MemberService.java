@@ -454,7 +454,7 @@ public class MemberService {
         }
         String login = username.trim().toLowerCase(java.util.Locale.ROOT);
         if (!login.matches("[a-z][a-z0-9._-]{4,63}")) {
-            throw new com.bachatgat.exception.InvalidFinancialOperationException("Use a distinct username starting with a letter.");
+            throw new com.bachatgat.exception.InvalidFinancialOperationException("Use 5–64 characters, starting with a letter. Use letters, numbers, periods, hyphens or underscores, with no spaces.");
         }
         if (temporaryPassword.length() < 8 || temporaryPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
             throw new com.bachatgat.exception.InvalidFinancialOperationException("Use a temporary password of at least 8 characters and at most 72 bytes.");

@@ -32,7 +32,7 @@ public class LoanApprovalRequest {
     @Max(value = LoanRepaymentPreview.MAX_DURATION_MONTHS)
     private Integer durationMonths = 12;
 
-    private String interestType = "REDUCING"; // FLAT or REDUCING
+    private String interestType = "REDUCING";
     private Boolean isMonthlyRate;         // true for e.g. 2% per month, false/null for annual
     private Boolean disburseImmediately = true; // if false, stays in APPROVED status until separate disbursement
     private String chequeNumber;

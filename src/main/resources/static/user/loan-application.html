@@ -307,7 +307,8 @@
 
         document.getElementById('el-max-loan').textContent = Common.formatIndianCurrency(memberLimit);
         document.getElementById('group-max-loan').textContent = Common.formatIndianCurrency(memberLimit);
-        const type = el.interestType === 'FLAT' ? 'Flat Interest' : 'Reducing Balance';
+        const type = el.loanCalculationMode === 'CUSTOMIZE'
+          ? Common.t('loanCalcCustomize', 'Customize') : Common.t('loanCalcStandard', 'Standard');
         document.getElementById('group-loan-rate').textContent =
           `${Common.formatMonthlyRate(el.monthlyLoanInterestRate ?? (Number(el.interestRate ?? 12) / 12))} (${type})`;
         document.getElementById('el-multi-policy').textContent = el.allowMultipleLoans 

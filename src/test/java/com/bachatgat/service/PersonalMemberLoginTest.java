@@ -48,19 +48,22 @@ class PersonalMemberLoginTest {
         User secretary = data.saveUser(new User("office-example", encoder.encode("office-password"), null,
                 member.getFullName(), Role.SECRETARY, group.getId(), member.getMemberId()));
 
-        members.createPersonalMemberLogin(member.getId(), "personal-example", "personal-password", "president");
+        var invalidUsername = assertThrows(InvalidFinancialOperationException.class, () ->
+                members.createPersonalMemberLogin(member.getId(), "Demo Office Bearer", "personal-password", "president"));
+        assertTrue(invalidUsername.getMessage().contains("no spaces"));
+        members.createPersonalMemberLogin(member.getId(), "demo.office.bearer.member", "personal-password", "president");
         var choices = auth.getPublicGroupMembers(group.getId());
         var personal = choices.stream().filter(choice -> choice.isPersonalMemberLogin()).findFirst().orElseThrow();
         assertTrue(choices.stream().anyMatch(choice -> "SECRETARY".equals(choice.getRole())));
         assertEquals("MEMBER", personal.getRole());
 
-        var loggedIn = auth.login(login("personal-example", "personal-password", group.getId(), personal.getId()));
+        var loggedIn = auth.login(login("demo.office.bearer.member", "personal-password", group.getId(), personal.getId()));
         assertEquals(Role.MEMBER, loggedIn.getRole());
         assertTrue(loggedIn.isFirstLogin());
         assertEquals(new BigDecimal("7500"),
                 data.findMemberByMemberId(loggedIn.getMemberId()).orElseThrow().getCurrentShareBalance());
         assertThrows(UnauthorizedException.class,
-                () -> auth.login(login("personal-example", "personal-password", group.getId(), member.getMemberId())));
+                () -> auth.login(login("demo.office.bearer.member", "personal-password", group.getId(), member.getMemberId())));
         assertThrows(InvalidFinancialOperationException.class,
                 () -> members.createPersonalMemberLogin(member.getId(), "second-personal", "another-password", "president"));
 
@@ -69,7 +72,7 @@ class PersonalMemberLoginTest {
         assertEquals(Role.SECRETARY,
                 auth.login(login("office-example", "office-password", group.getId(), member.getMemberId())).getRole());
         assertEquals(Role.MEMBER,
-                auth.login(login("personal-example", "new-personal-password", group.getId(), personal.getId())).getRole());
+                auth.login(login("demo.office.bearer.member", "new-personal-password", group.getId(), personal.getId())).getRole());
         assertEquals("office-example", member.getLoginUsername());
         assertEquals(secretary.getId(), data.findUserByMemberId(member.getMemberId()).orElseThrow().getId());
     }

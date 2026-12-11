@@ -249,7 +249,6 @@ public class GroupService {
         currentRules.ifPresent(md -> {
             if (updated.getMonthlyShareAmount() != null) md.setMonthlyShareAmount(updated.getMonthlyShareAmount());
             if (dto.getCollectionDueDay() != null) md.setCollectionDueDay(updated.getCollectionDueDay());
-            if (updated.getLoanInterestType() != null) md.setLoanInterestType(updated.getLoanInterestType());
             if (updated.getMaxLoanAmount() != null) md.setMaxLoanAmount(updated.getMaxLoanAmount());
             if (updated.getLateFeeAmount() != null) md.setLatePaymentFee(updated.getLateFeeAmount());
             if (updated.getGracePeriodDays() > 0) md.setGracePeriodDays(updated.getGracePeriodDays());
@@ -396,7 +395,6 @@ public class GroupService {
         if (dto.getMonthlyShareAmount() != null) group.setMonthlyShareAmount(dto.getMonthlyShareAmount());
         if (dto.getCollectionDueDay() != null && dto.getCollectionDueDay() > 0) group.setCollectionDueDay(dto.getCollectionDueDay());
         if (dto.getDefaultInterestRate() != null) group.setDefaultInterestRate(dto.getDefaultInterestRate());
-        if (dto.getLoanInterestType() != null && !dto.getLoanInterestType().isBlank()) group.setLoanInterestType(dto.getLoanInterestType());
         if (dto.getMaxLoanAmount() != null) group.setMaxLoanAmount(dto.getMaxLoanAmount());
         if (dto.getGracePeriodDays() > 0) group.setGracePeriodDays(dto.getGracePeriodDays());
         if (dto.getLateFeeAmount() != null) group.setLateFeeAmount(dto.getLateFeeAmount());

@@ -1012,6 +1012,9 @@
         const status = await api.getMemberLoginStatus(memberId);
         const role = Auth.getUser()?.role;
         const createPersonal = status.canCreatePersonalLogin && ['ADMIN', 'PRESIDENT', 'SUPER_ADMIN'].includes(role);
+        const nameSlug = memberName.normalize('NFKD').toLowerCase()
+          .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '.').replace(/^[^a-z]+|\.$/g, '');
+        const suggestedUsername = nameSlug ? nameSlug.slice(0, 57).replace(/\.$/, '') + '.member' : '';
         if ((status.hasLoginAccount || status.hasLogin) && !createPersonal) {
           const firstLoginNotice = status.firstLogin 
             ? '<span class="badge" style="background:#fef3c7; color:#92400e; padding: 0.35rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600;"><i class="bi bi-clock"></i> First Login Pending (Password Change Required)</span>' 
@@ -1091,7 +1094,9 @@
               </h5>
               <div class="form-group" style="margin-bottom: 0.75rem;">
                 <label class="form-label" for="inp-create-mem-user">${createPersonal ? "Member Username" : "Login Username / Mobile"} *</label>
-                <input type="text" id="inp-create-mem-user" class="form-control" value="${escapeHtml(createPersonal ? '' : (mobile || ''))}" placeholder="Distinct username" required>
+                <input type="text" id="inp-create-mem-user" class="form-control" value="${escapeHtml(createPersonal ? suggestedUsername : (mobile || ''))}"
+                  autocomplete="username" placeholder="${createPersonal ? 'e.g. first.last.member' : 'Username or mobile'}" ${createPersonal ? 'aria-describedby="personal-username-help" maxlength="64"' : ''} required>
+                ${createPersonal ? '<small id="personal-username-help" class="form-help">Use 5–64 characters. Start with a letter. Use letters, numbers, periods, hyphens or underscores, with no spaces. Your Member username must be unique.</small>' : ''}
               </div>
               <div class="form-group" style="margin-bottom: 0.75rem;">
                 <label class="form-label" for="inp-create-mem-pass">Initial Temporary Password *</label>
@@ -1113,7 +1118,13 @@
 
           document.getElementById('form-create-mem-login').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const username = document.getElementById('inp-create-mem-user').value.trim();
+            const usernameInput = document.getElementById('inp-create-mem-user');
+            const username = usernameInput.value.trim();
+            if (createPersonal && !/^[a-z][a-z0-9._-]{4,63}$/i.test(username)) {
+              Common.showToast('Enter a Member username without spaces using the format shown below the field.', 'danger');
+              usernameInput.focus();
+              return;
+            }
             const tempPassword = document.getElementById('inp-create-mem-pass').value;
             const confirmPassword = document.getElementById('inp-create-mem-pass-confirm').value;
 

@@ -52,15 +52,21 @@ class LoanApplicationTermsTest {
     }
 
     @Test
-    void flatPreviewUsesTheEffectiveAnnualRateAndMatchesTheScheduleToThePaise() {
+    void legacyFlatPolicyDoesNotOfferFlatForNewApprovals() {
         GroupMasterData rules = new MasterDataService(data, audit).getLatestMasterData(group.getId());
         rules.setLoanInterestType("FLAT");
         rules.setLoanInterestRate(new BigDecimal("4.25"));
         data.saveMasterData(rules);
         BigDecimal amount = BigDecimal.valueOf(100_001);
         LoanRepaymentPreview preview = service.previewRepayment(member.getMemberId(), amount, 13);
-        assertEquals(new BigDecimal("4604.21"), preview.totalInterest());
-        assertApprovalMatchesPreview(amount, 13, "FLAT", rules.getLoanInterestRate(), preview);
+        assertEquals("REDUCING", service.getLoanEligibility(member.getMemberId()).get("interestType"));
+        var application = service.submitApplication(member.getMemberId(), application(amount, 13));
+        assertThrows(InvalidFinancialOperationException.class, () -> service.approveApplication(application.getId(),
+                approval(amount, 13, "FLAT", rules.getLoanInterestRate()), "president"));
+        var loan = service.approveApplication(application.getId(),
+                approval(amount, 13, "REDUCING", rules.getLoanInterestRate()), "president");
+        assertEquals("REDUCING", loan.getInterestType());
+        assertEquals(preview.monthlyEmi(), loan.getMonthlyInstallment());
     }
 
     @Test

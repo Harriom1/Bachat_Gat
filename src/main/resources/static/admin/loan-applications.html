@@ -168,14 +168,6 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Interest Calculation Type</label>
-            <select id="rev-interestType" class="form-select">
-              <option value="FLAT">Flat Interest</option>
-              <option value="REDUCING">Reducing Balance</option>
-            </select>
-          </div>
-
-          <div class="form-group">
             <label class="form-label" for="rev-chequeNumber">Cheque Number</label>
             <input id="rev-chequeNumber" class="form-control" type="text" maxlength="64"
                    placeholder="Optional cheque / disbursement reference">
@@ -204,10 +196,10 @@
           <p id="rev-top-up-timing" class="form-help" hidden>The old loan will close and the top-up will be disbursed when you approve. The new EMI schedule uses your selected dates.</p>
           <div id="rev-interest-details" style="padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.825rem; line-height: 1.4; border-left: 4px solid var(--primary); background: #f8fafc;">
             <div style="font-weight: 600; color: var(--primary); margin-bottom: 0.25rem;" id="rev-interest-title">
-              Flat Interest Method (स्थिर व्याज)
+              Loan calculation
             </div>
             <div id="rev-interest-desc" style="color: var(--text-muted); margin-bottom: 0.35rem;">
-              Interest is calculated on the entire initial sanction amount for the full term.
+              The repayment preview uses the group’s loan calculation mode.
             </div>
             <div style="display: flex; gap: 1rem; font-weight: 600; color: var(--text-main);" id="rev-emi-preview">
               <span>First EMI: <span id="rev-est-emi" style="color: var(--primary);">₹0</span></span>
@@ -268,7 +260,7 @@
 
       const form = document.getElementById('review-app-form');
       form.addEventListener('input', event => {
-        if (event.target.matches('#rev-approvedAmount, #rev-durationMonths, #rev-disbursed, #rev-startDate, #rev-firstDue, #rev-interestType, #rev-disburse-now')) {
+        if (event.target.matches('#rev-approvedAmount, #rev-durationMonths, #rev-disbursed, #rev-startDate, #rev-firstDue, #rev-disburse-now')) {
           if (event.target.id === 'rev-firstDue') groupDueDaySelected = false;
           if (event.target.id === 'rev-startDate' && groupDueDaySelected && event.target.value) {
             applyGroupDueDay();
@@ -390,7 +382,6 @@
         disburseImmediately: document.getElementById('rev-disburse-now').checked,
         approvedAmount: document.getElementById('rev-approvedAmount').valueAsNumber,
         durationMonths: approvalDetails?.loanCalculationMode === 'CUSTOMIZE' ? null : document.getElementById('rev-durationMonths').valueAsNumber,
-        interestType: document.getElementById('rev-interestType').value,
         disbursementDate: document.getElementById('rev-disbursed').value,
         startDate: document.getElementById('rev-startDate').value,
         firstEmiDueDate: document.getElementById('rev-firstDue').value,
@@ -434,12 +425,10 @@
         : 'This plans the release. Record the actual disbursement separately once funds are handed over.';
       releaseDate.max = terms.disburseImmediately ? approvalDetails?.today || '' : '';
       startDate.min = terms.disbursementDate;
-      const flat = terms.interestType === 'FLAT';
       const customize = approvalDetails?.loanCalculationMode === 'CUSTOMIZE';
-      document.getElementById('rev-interest-title').textContent = customize ? Common.t('loanCalcCustomize', 'Customize') : flat ? 'Flat Interest' : 'Reducing Balance';
+      document.getElementById('rev-interest-title').textContent = customize ? Common.t('loanCalcCustomize', 'Customize') : Common.t('loanCalcStandard', 'Standard');
       document.getElementById('rev-interest-desc').textContent = customize
-        ? Common.t('loanEmiDecreases', 'The EMI decreases as principal is repaid.') : flat
-        ? 'First EMI interest uses the actual days from disbursement (Actual/365). Later interest uses the original principal.'
+        ? Common.t('loanEmiDecreases', 'The EMI decreases as principal is repaid.')
         : 'First EMI interest uses the actual days from disbursement (Actual/365). Later interest uses the remaining principal.';
       document.getElementById('rev-default-due').disabled = !terms.startDate || !approvalDetails;
       if (!approvalDetails) return;
@@ -522,7 +511,6 @@
       approvedAmount.removeAttribute('max');
       document.getElementById('rev-capacity').textContent = '';
       document.getElementById('rev-durationMonths').value = isTopUp ? '' : app.preferredDurationMonths || 12;
-      document.getElementById('rev-interestType').disabled = isTopUp;
       document.getElementById('rev-top-up').hidden = !isTopUp;
       document.getElementById('rev-top-up').textContent = '';
       document.getElementById('rev-top-up-timing').hidden = true;
@@ -539,7 +527,6 @@
         duration.closest('.form-group').hidden = customize;
         duration.disabled = customize;
         duration.required = !customize;
-        document.getElementById('rev-interestType').disabled = customize;
         document.getElementById('rev-monthlyInterestRate').value = Math.round(details.monthlyLoanInterestRate * 10000) / 10000;
         updateApprovalLimit(details.maxAdditional);
         document.getElementById('rev-default-due').textContent = 'Use group due day (' + details.dueDay + ')';
@@ -551,7 +538,6 @@
           startDate.value = details.defaultLoanStartDate;
           firstDue.value = details.defaultFirstEmiDueDate;
         }
-        document.getElementById('rev-interestType').value = details.interestType;
         if (isTopUp) {
           document.getElementById('rev-top-up').textContent =
             'Outstanding principal available to transfer ' + Common.formatLoanCurrency(details.outstandingPrincipal);

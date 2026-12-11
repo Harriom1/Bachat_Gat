@@ -134,17 +134,6 @@
 
             <div class="form-grid mb-3">
               <div class="form-group">
-                <label class="form-label required" data-i18n="interestCalculationMethod">Interest Calculation Method</label>
-                <select id="md-interest-type" class="form-select" required>
-                  <option value="REDUCING_BALANCE" data-i18n="reducingBalanceOption">Reducing Balance (घटती शिल्लक - Standard Production Rule)</option>
-                  <option value="FLAT" data-i18n="flatInterestOption">Flat Interest (स्थिर व्याज)</option>
-                </select>
-                <div class="form-help" data-i18n="interestCalculationHelp">Interest charged only on outstanding principal in reducing balance.</div>
-              </div>
-            </div>
-
-            <div class="form-grid mb-3">
-              <div class="form-group">
                 <label class="form-label required" data-i18n="collectionDueDayLabel">Collection Due Day of Month</label>
                 <input type="number" id="md-due-day" class="form-control" min="1" max="31" required placeholder="e.g. 10">
                 <div class="form-help" data-i18n="collectionDueDayHelp">Monthly bachat due date (e.g. 10th of every month).</div>
@@ -326,7 +315,6 @@
         const monthlyRate = monthlyPolicyRate(md);
         document.getElementById('md-monthly-interest-rate').value = monthlyRate;
         masterDataBaseline.monthlyRate = monthlyRate;
-        document.getElementById('md-interest-type').value = md.loanInterestType || 'REDUCING_BALANCE';
         document.getElementById('md-due-day').value = md.collectionDueDay || 10;
         document.getElementById('md-grace-period').value = md.gracePeriodDays || 5;
         document.getElementById('md-late-fee').value = md.latePaymentFee ?? 100;
@@ -388,7 +376,6 @@
         ...(monthlyRate !== masterDataBaseline?.monthlyRate && {monthlyLoanInterestRate: monthlyRate}),
         monthlyBachatAmount: parseFloat(document.getElementById('md-share-amount').value),
         defaultLoanEmi: parseFloat(document.getElementById('md-loan-emi').value),
-        loanInterestType: document.getElementById('md-interest-type').value,
         collectionDueDay: parseInt(document.getElementById('md-due-day').value),
         gracePeriodDays: parseInt(document.getElementById('md-grace-period').value),
         latePaymentFee: parseFloat(document.getElementById('md-late-fee').value),

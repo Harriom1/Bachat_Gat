@@ -60,7 +60,7 @@ class LoanApprovalAndRepaymentTest {
         approvalReq.setStartDate(LocalDate.now());
         approvalReq.setFirstEmiDueDate(LocalDate.now().plusMonths(1));
         approvalReq.setEmiLatePenalty(BigDecimal.ZERO);
-        approvalReq.setInterestType("FLAT");
+        approvalReq.setInterestType("REDUCING");
         approvalReq.setAdminNotes("Sanctioned ₹40,000 based on savings record");
 
         Loan loan = loanApplicationService.approveApplication(app.getId(), approvalReq, "admin");
@@ -69,10 +69,10 @@ class LoanApprovalAndRepaymentTest {
         long days = java.time.temporal.ChronoUnit.DAYS.between(loan.getDisbursementDate(), loan.getFirstEmiDueDate());
         BigDecimal firstInterest = new BigDecimal("4800.00").multiply(BigDecimal.valueOf(days))
                 .divide(BigDecimal.valueOf(365), 2, java.math.RoundingMode.HALF_UP);
-        BigDecimal firstEmi = new BigDecimal("4000.00").add(firstInterest);
-        assertEquals(new BigDecimal("3600.00").add(firstInterest), loan.getTotalInterest());
-        assertEquals(new BigDecimal("43600.00").add(firstInterest), loan.getTotalPayable());
-        assertEquals(new BigDecimal("4400.00"), loan.getMonthlyInstallment());
+        BigDecimal firstPrincipal = new BigDecimal("3823.00");
+        BigDecimal firstEmi = firstPrincipal.add(firstInterest);
+        assertEquals(new BigDecimal("4223.00"), loan.getMonthlyInstallment());
+        assertEquals(loan.getPrincipalAmount().add(loan.getTotalInterest()), loan.getTotalPayable());
         assertEquals(LoanStatus.ACTIVE, loan.getStatus());
 
         // Check repayment schedule generated
@@ -84,18 +84,18 @@ class LoanApprovalAndRepaymentTest {
         LoanRepaymentRequest repayReq = new LoanRepaymentRequest(
                 firstEmi, LocalDate.now(), "CASH", "REC-001");
         Loan afterRepay = loanService.recordRepayment(loan.getId(), repayReq, "admin");
-        assertEquals(new BigDecimal("4000.00"), afterRepay.getPrincipalPaid());
+        assertEquals(firstPrincipal, afterRepay.getPrincipalPaid());
         assertEquals(firstInterest, afterRepay.getInterestPaid());
         assertEquals(firstEmi, afterRepay.getTotalPaid());
-        assertEquals(new BigDecimal("39600.00"), afterRepay.getTotalOutstanding());
+        assertEquals(new BigDecimal("36177.00"), afterRepay.getOutstandingPrincipal());
 
         // The repayment was recorded before the first due date in this test.
         // The schedule must still persist the actual principal component and
         // reduce closing principal; future-row pending visibility must not
         // prevent balance allocation.
         List<LoanRepaymentSchedule> afterRepaySchedule = loanService.getLoanSchedule(loan.getId());
-        assertEquals(new BigDecimal("36000.00"), afterRepaySchedule.get(0).getClosingPrincipal());
-        assertEquals(new BigDecimal("36000.00"), afterRepaySchedule.get(1).getOpeningPrincipal());
+        assertEquals(new BigDecimal("36177.00"), afterRepaySchedule.get(0).getClosingPrincipal());
+        assertEquals(new BigDecimal("36177.00"), afterRepaySchedule.get(1).getOpeningPrincipal());
 
         // 4. Admin records extra principal prepayment of ₹10,000
         LoanExtraPaymentRequest extraReq = new LoanExtraPaymentRequest();
@@ -105,8 +105,8 @@ class LoanApprovalAndRepaymentTest {
         extraReq.setReferenceNumber("UPI-EXTRA-999");
 
         Loan afterExtra = loanService.recordExtraPayment(loan.getId(), extraReq, "admin");
-        assertEquals(new BigDecimal("14000.00"), afterExtra.getPrincipalPaid());
-        assertEquals(new BigDecimal("29600.00"), afterExtra.getTotalOutstanding());
+        assertEquals(new BigDecimal("13823.00"), afterExtra.getPrincipalPaid());
+        assertEquals(new BigDecimal("26177.00"), afterExtra.getOutstandingPrincipal());
     }
 
     @Test

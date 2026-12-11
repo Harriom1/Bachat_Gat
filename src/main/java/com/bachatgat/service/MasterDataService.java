@@ -155,7 +155,7 @@ public class MasterDataService {
         newMd.setDefaultLoanEmiAmount(dto.getDefaultLoanEmiAmount() != null ? dto.getDefaultLoanEmiAmount() : current.getDefaultLoanEmiAmount());
         newMd.setMonthlyLoanInterestRate(proposedRate);
         newMd.setLoanInterestRate(proposedRate.multiply(BigDecimal.valueOf(12)));
-        newMd.setLoanInterestType(dto.getLoanInterestType() != null ? dto.getLoanInterestType() : current.getLoanInterestType());
+        newMd.setLoanInterestType("REDUCING_BALANCE");
         newMd.setDefaultLoanDurationMonths(dto.getDefaultLoanDurationMonths() != null ? dto.getDefaultLoanDurationMonths() : current.getDefaultLoanDurationMonths());
         newMd.setMaxLoanAmount(groupLoanCapacity);
         newMd.setMaxLoanAmountPerMember(memberLoanLimit);

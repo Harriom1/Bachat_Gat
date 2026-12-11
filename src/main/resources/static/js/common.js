@@ -195,6 +195,11 @@ const Common = {
     return `<span class="status-dot ${dotClass}" title="${this.escapeHtml(label)}" aria-label="${this.escapeHtml(label)}"></span>`;
   },
 
+  loanInstallmentStatus(loan) {
+    if (this.isCompletedLoan(loan) && !loan.replacementLoanId) return 'COMPLETED';
+    return loan.installmentStatus ?? (loan.status === 'PARTIALLY_PAID' ? 'ACTIVE' : loan.status);
+  },
+
   getLoanStatusBadge(status, customLabel = null) {
     const value = String(status || 'UPCOMING').toUpperCase();
     const statuses = {
@@ -430,7 +435,7 @@ const Common = {
    * Auto-refreshes when language changes.
    */
   async initGroupSelector() {
-    const selects = document.querySelectorAll('#active-group-select, .group-select');
+    const selects = document.querySelectorAll('#active-group-select:not([data-member-group-select]), .group-select:not([data-member-group-select])');
     if (!selects || selects.length === 0) return;
     if (!Auth.isAuthenticated()) return;
 

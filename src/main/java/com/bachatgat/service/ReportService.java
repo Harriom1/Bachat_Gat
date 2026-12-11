@@ -106,8 +106,10 @@ public class ReportService {
                 .filter(m -> m.getStatus() == null || m.getStatus() != MemberStatus.EXITED)
                 .toList();
         report.put("members", groupMembers);
-        report.put("loans", dataService.getLoansByGroupId(groupId).stream()
-                .filter(l -> l.getStatus() != LoanStatus.CANCELLED).toList());
+        List<Loan> reportLoans = dataService.getGroupLoansForLending(groupId).stream()
+                .filter(l -> l.getStatus() != LoanStatus.CANCELLED)
+                .map(l -> objectMapper.convertValue(l, Loan.class)).toList();
+        report.put("loans", reportLoans);
 
         BigDecimal expected = monthCollections.stream().map(c -> nz(c.getExpectedAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal collected = monthCollections.stream().map(c -> nz(c.getPaidAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -297,12 +299,17 @@ public class ReportService {
             Map<String, Object> memberReport = new java.util.LinkedHashMap<>();
             List<CollectionRecord> memberCollections = collectionService.getMemberHistory(member.getMemberId()).stream()
                     .filter(collection -> groupId.equals(collection.getGroupId())).toList();
-            List<Loan> memberLoans = dataService.getLoansByMemberId(member.getMemberId()).stream()
-                    .filter(l -> groupId.equals(l.getGroupId()) && l.getStatus() != LoanStatus.CANCELLED).toList();
+            List<Loan> memberLoans = reportLoans.stream()
+                    .filter(l -> member.getMemberId().equalsIgnoreCase(l.getMemberId())).toList();
             List<Map<String, Object>> loanReports = memberLoans.stream().map(loan -> {
                 Map<String, Object> loanReport = new java.util.LinkedHashMap<>();
                 loanReport.put("loan", loan);
-                loanReport.put("schedule", dataService.getLoanSchedule(loan.getId()));
+                List<LoanRepaymentSchedule> schedule = dataService.getLoanSchedule(loan.getId());
+                if (com.bachatgat.repository.LoanScheduleCalculatorSupport.isServicing(loan)) {
+                    loan.setInstallmentStatus(com.bachatgat.repository.LoanScheduleCalculatorSupport.installmentStatus(
+                            schedule, selected, com.bachatgat.repository.LoanScheduleCalculatorSupport.today()));
+                }
+                loanReport.put("schedule", schedule);
                 return loanReport;
             }).toList();
             List<Transaction> memberTransactions = dataService.getTransactionsByMemberId(member.getMemberId()).stream()

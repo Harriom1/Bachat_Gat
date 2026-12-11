@@ -50,6 +50,10 @@
       text-align: center !important;
       vertical-align: middle;
     }
+    .printable-sheet .compact-report-table td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     @media (max-width: 768px) {
       .printable-sheet {
         overflow-x: auto;
@@ -458,7 +462,7 @@
             <h3 style="color: #dc2626; text-align: center; margin-bottom: 1rem;">All Loans — Current Position</h3>
             <div class="table-responsive">
               <table class="data-table compact-report-table" data-export-name="Loan Current Position">
-                <thead><tr><th>Loan ID</th><th>Borrower</th><th>Principal</th><th>EMI</th><th>Monthly Interest Rate</th><th>Outstanding</th><th>Status</th></tr></thead>
+                <thead><tr><th>Loan ID</th><th>Borrower</th><th>Remaining Principal</th><th>EMI</th><th>Monthly Interest Rate</th><th>Outstanding</th><th>Selected Month EMI Status</th></tr></thead>
                 <tbody id="monthly-loan-ledger"><tr><td colspan="7" class="text-center text-muted">Load a report to view loans.</td></tr></tbody>
               </table>
             </div>
@@ -834,7 +838,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
+  <script src="/assets/perf-v2/js/common.js?v=installment-status-2"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/finance-sync.js"></script>
   <script>
@@ -986,8 +990,8 @@
 
       document.getElementById('monthly-loan-ledger').innerHTML = (data.loans || []).map(l => `
         <tr><td>${escapeHtml(l.loanId || l.id || '-')}</td><td>${escapeHtml(l.memberName || l.memberId || '-')}</td>
-        <td>${Common.formatIndianCurrency(l.principalAmount || 0)}</td><td>${Common.formatIndianCurrency(l.monthlyInstallment || 0)}</td>
-        <td>${formatMonthlyInterestRate(l)}</td><td>${Common.formatIndianCurrency(l.totalOutstanding || 0)}</td><td>${escapeHtml(l.status || '')}</td></tr>
+        <td>${Common.formatIndianCurrency(l.outstandingPrincipal ?? 0)}</td><td>${Common.formatIndianCurrency(l.monthlyInstallment || 0)}</td>
+        <td>${formatMonthlyInterestRate(l)}</td><td>${Common.formatIndianCurrency(l.totalOutstanding || 0)}</td><td>${Common.getLoanStatusBadge(Common.loanInstallmentStatus(l))}</td></tr>
       `).join('') || '<tr><td colspan="7">No loans recorded.</td></tr>';
 
       const paymentRows = data.monthlyLoanInstallments || [];

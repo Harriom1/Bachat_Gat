@@ -233,7 +233,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=installment-status-2"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let currentGroupLoans = [];
@@ -284,7 +284,7 @@
         document.getElementById('my-sub-i-out').textContent = Common.formatIndianCurrency(loan.outstandingInterest);
 
         document.getElementById('my-loan-badge').innerHTML =
-          Common.getLoanStatusBadge(Common.isCompletedLoan(loan) && !loan.replacementLoanId ? 'COMPLETED' : loan.status);
+          Common.getLoanStatusBadge(Common.loanInstallmentStatus(loan));
         const receipt = document.getElementById('my-foreclosure-receipt');
         receipt.href = '/loan-foreclosure.html?view=member&loanId=' + encodeURIComponent(loan.id);
         receipt.style.display = loan.foreclosurePaymentStarted && loan.foreclosureReference ? '' : 'none';
@@ -371,7 +371,7 @@
         const repaid = parseFloat(l.totalPaid || 0);
         const outstanding = parseFloat(l.totalOutstanding || 0);
         const dueDate = l.nextDueDate ? Common.formatDate(l.nextDueDate) : (l.status === 'CLOSED' ? 'Completed' : '-');
-        const statusBadge = Common.getLoanStatusBadge(Common.isCompletedLoan(l) && !l.replacementLoanId ? 'COMPLETED' : l.status);
+        const statusBadge = Common.getLoanStatusBadge(Common.loanInstallmentStatus(l));
 
         return `
           <tr>

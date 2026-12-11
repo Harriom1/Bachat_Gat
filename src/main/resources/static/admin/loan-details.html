@@ -313,7 +313,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=loan-dates-2"></script>
+  <script src="/assets/perf-v2/js/common.js?v=installment-status-2"></script>
   <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
   <script>
     let currentLoan = null;
@@ -532,7 +532,7 @@
 
       const statusBadge = document.getElementById('dtl-status-badge');
       const completed = Common.isCompletedLoan(l);
-      statusBadge.innerHTML = Common.getLoanStatusBadge(completed && !l.replacementLoanId ? 'COMPLETED' : l.status,
+      statusBadge.innerHTML = Common.getLoanStatusBadge(Common.loanInstallmentStatus(l),
         l.replacementLoanId ? Common.t('loanSettledInto', 'Settled into') + ' ' + l.replacementLoanId : null);
       for (const id of ['btn-open-repay', 'btn-open-partial', 'btn-open-extra']) {
         document.getElementById(id).disabled = l.foreclosurePaymentStarted || !['ACTIVE', 'PARTIALLY_PAID', 'OVERDUE'].includes(l.status);

@@ -56,7 +56,7 @@
           <button id="sidebar-toggle" class="menu-toggle"><i class="bi bi-list"></i></button>
           <div class="group-selector-wrap">
             <i class="bi bi-building-check" style="color: var(--primary);"></i>
-            <select id="active-group-select" class="group-select">
+            <select id="active-group-select" class="group-select" data-member-group-select>
               <option value="ALL">All Groups (All Members)</option>
             </select>
           </div>
@@ -443,7 +443,7 @@
 
   <script src="/assets/perf-v2/js/api.js?v=personal-member-login-1"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=member-group-2"></script>
   <script src="/assets/perf-v2/js/bank-directory.js"></script>
   <script src="/assets/perf-v2/js/mobile-otp.js?v=local-otp-1"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
@@ -478,7 +478,18 @@
 
       // Topbar group change
       document.getElementById('active-group-select').addEventListener('change', () => {
+        const groupId = Common.getSelectedGroupId();
+        localStorage.setItem('activeGroupId', groupId);
+        if (groupId !== 'ALL') {
+          document.getElementById('reg-groupId').value = groupId;
+          syncRegistrationBachatWithSelectedGroup();
+        }
+        allMembers = [];
+        updateSummaryMetrics(allMembers);
         applyFilters();
+        document.getElementById('member-refunds-tbody').textContent = '';
+        loadMembers();
+        loadMemberRefunds();
       });
 
       // Modal open/close
@@ -568,7 +579,9 @@
           formSelect.disabled = true;
         } else {
           const savedGroupId = localStorage.getItem('activeGroupId');
-          if (savedGroupId && allGroups.some(g => g.id === savedGroupId)) {
+          if (savedGroupId === 'ALL') {
+            topSelect.value = 'ALL';
+          } else if (savedGroupId && allGroups.some(g => g.id === savedGroupId)) {
             topSelect.value = savedGroupId;
             formSelect.value = savedGroupId;
           } else if (allGroups.length > 0) {
@@ -598,13 +611,10 @@
 
     async function loadMembers() {
       try {
-        const user = Auth.getUser();
-        const isScoped = user && user.groupId && ['ADMIN', 'PRESIDENT', 'SECRETARY', 'TREASURER'].includes((user.role || '').toUpperCase());
-        if (isScoped) {
-          allMembers = await api.getMembers(user.groupId);
-        } else {
-          allMembers = await api.getAllMembers();
-        }
+        const groupId = Common.getSelectedGroupId();
+        const members = groupId && groupId !== 'ALL' ? await api.getMembers(groupId) : await api.getAllMembers();
+        if (groupId !== Common.getSelectedGroupId()) return;
+        allMembers = members;
         updateSummaryMetrics(allMembers);
         applyFilters();
       } catch (err) {
@@ -617,7 +627,13 @@
       const tbody = document.getElementById('member-refunds-tbody');
       if (!tbody) return;
       try {
-        const refunds = await api.getMemberRefunds(null);
+        const groupId = Common.getSelectedGroupId();
+        if (groupId === 'ALL') {
+          tbody.innerHTML = '<tr><td colspan="6">Select a group to view its member refunds.</td></tr>';
+          return;
+        }
+        const refunds = await api.getMemberRefunds(groupId);
+        if (groupId !== Common.getSelectedGroupId()) return;
         tbody.innerHTML = refunds.length ? refunds.map(r => `<tr>
           <td><strong>${escapeHtml(r.memberName)}</strong><br><small>${escapeHtml(r.memberId)}</small></td>
           <td class="table-currency">${Common.formatIndianCurrency(r.amount)}</td>
@@ -863,7 +879,7 @@
               <button class="btn-action-icon" title="View 360 Dossier & Savings" onclick="window.location.href='/admin/member-details.html?id=${m.memberId}'">
                 <i class="bi bi-eye-fill"></i>
               </button>
-              <button class="btn-action-icon" title="Reset Member Password & Login" onclick="openMemberLoginModal('${m.id || m.memberId}')">
+              <button class="btn-action-icon" type="button" title="Manage Login" aria-label="Manage Login" onclick="openMemberLoginModal('${m.id || m.memberId}')">
                 <i class="bi bi-key-fill"></i>
               </button>
               <button class="btn-action-icon" title="Change Status" onclick="promptStatusChange('${m.id}', '${escapeHtml(m.fullName)}', '${m.status}')">
@@ -1074,7 +1090,7 @@
                 Create Member Portal Login
               </h5>
               <div class="form-group" style="margin-bottom: 0.75rem;">
-                <label class="form-label" for="inp-create-mem-user">Login Username / Mobile *</label>
+                <label class="form-label" for="inp-create-mem-user">${createPersonal ? "Member Username" : "Login Username / Mobile"} *</label>
                 <input type="text" id="inp-create-mem-user" class="form-control" value="${escapeHtml(createPersonal ? '' : (mobile || ''))}" placeholder="Distinct username" required>
               </div>
               <div class="form-group" style="margin-bottom: 0.75rem;">
@@ -1089,7 +1105,7 @@
               <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem;">
                 <button type="button" class="btn-outline-custom" onclick="closeMemberLoginModal()">Cancel</button>
                 <button type="submit" class="btn-primary-custom" id="btn-submit-create-login">
-                  <i class="bi bi-person-check-fill"></i> Create Login Account
+                  <i class="bi bi-person-check-fill"></i> ${createPersonal ? "Create Personal Member Login" : "Create Login Account"}
                 </button>
               </div>
             </form>

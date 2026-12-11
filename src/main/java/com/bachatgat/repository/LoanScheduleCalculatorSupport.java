@@ -18,6 +18,19 @@ public final class LoanScheduleCalculatorSupport {
     private LoanScheduleCalculatorSupport() {
     }
 
+    public static RepaymentStatus installmentStatus(List<LoanRepaymentSchedule> rows, java.time.YearMonth period, LocalDate today) {
+        return rows.stream().filter(row -> row.getDueDate() != null && period.equals(java.time.YearMonth.from(row.getDueDate())))
+                .findFirst().map(row -> {
+                    RepaymentStatus status = row.getStatus();
+                    if (status == RepaymentStatus.PAID || status == RepaymentStatus.SETTLED) return status;
+                    if (status == RepaymentStatus.PARTIAL || row.getPaidAmount() != null && row.getPaidAmount().signum() > 0) {
+                        return RepaymentStatus.PARTIAL;
+                    }
+                    if (row.getDueDate().isBefore(today)) return RepaymentStatus.OVERDUE;
+                    return period.equals(java.time.YearMonth.from(today)) ? RepaymentStatus.DUE : RepaymentStatus.UPCOMING;
+                }).orElse(null);
+    }
+
     public static void reconcileReducingLoanSummary(Loan loan, List<LoanRepaymentSchedule> schedule) {
         if (loan == null || schedule == null || schedule.isEmpty()) return;
         if (CustomizeLoanCalculator.appliesTo(loan)) {

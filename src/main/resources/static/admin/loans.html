@@ -152,14 +152,14 @@
                 <tr>
                   <th>Loan ID</th>
                   <th data-i18n="members">Borrower</th>
-                  <th>Principal</th>
+                  <th id="loan-list-principal-heading">Remaining Principal</th>
                   <th>Rate</th>
                   <th>Total Payable</th>
                   <th>Total Paid</th>
                   <th>Outstanding</th>
                   <th>Monthly Installment</th>
                   <th>Next Due</th>
-                  <th data-i18n="status">Status</th>
+                  <th id="loan-list-status-heading">Current EMI Status</th>
                 </tr>
               </thead>
               <tbody id="loans-table-tbody">
@@ -393,7 +393,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=loan-dates-2"></script>
+  <script src="/assets/perf-v2/js/common.js?v=installment-status-2"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let groupLoans = [];
@@ -576,6 +576,8 @@
 
     function renderLoans(loans) {
       const tbody = document.getElementById('loans-table-tbody');
+      document.getElementById('loan-list-principal-heading').textContent = currentTab === 'MONTHLY'
+        ? 'Sanctioned Principal' : 'Remaining Principal';
       if (!loans || loans.length === 0) {
         tbody.innerHTML = '<tr><td colspan="11" class="empty-state">No active or past loans on record.</td></tr>';
         return;
@@ -587,7 +589,7 @@
           <td>
             <strong>${l.memberName}</strong>
           </td>
-          <td class="table-currency">${Common.formatINR(l.principalAmount)}</td>
+          <td class="table-currency">${Common.formatINR(currentTab === "MONTHLY" ? l.principalAmount : l.outstandingPrincipal)}</td>
           <td>${Common.formatMonthlyLoanRate(l)}</td>
           <td class="table-currency">${Common.formatINR(l.totalPayable)}</td>
           <td class="table-currency text-success">
@@ -597,7 +599,7 @@
           <td class="table-currency ${Common.isCompletedLoan(l) ? 'text-success' : 'text-danger'} font-weight-bold" style="font-size: 0.95rem;">${Common.formatINR(l.totalOutstanding)}</td>
           <td class="table-currency" style="color: var(--primary); font-weight: 600;">${Common.formatINR(l.monthlyInstallment)}</td>
           <td>${Common.isCompletedLoan(l) ? "—" : Common.formatDate(l.nextDueDate)}</td>
-          <td>${Common.getLoanStatusBadge(Common.isCompletedLoan(l) && !l.replacementLoanId ? "COMPLETED" : l.status)}</td>
+          <td>${Common.getLoanStatusBadge(Common.loanInstallmentStatus(l))}</td>
         </tr>
       `).join('');
     }

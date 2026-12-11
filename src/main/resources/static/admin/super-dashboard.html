@@ -733,10 +733,17 @@
           <td><span style="font-family:monospace;">${Common.text(g.registrationId, '-')}</span></td>
           <td>${Common.text(g.groupName, '-')}</td>
           <td>${Common.text(when)}</td>
-          <td><button class="btn-action-icon" title="Restore group" aria-label="Restore group" onclick="restoreArchivedGroup('${g.id}', '${Common.text(g.groupName)}')"><i class="bi bi-arrow-counterclockwise" style="color:#059669;"></i></button></td>`;
+          <td><button type="button" class="btn-outline-custom" data-restore-group="${Common.escapeHtml(g.id)}">Restore</button></td>`;
         tbody.appendChild(tr);
       });
     }
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-restore-group]");
+      if (!button) return;
+      const row = button.closest("tr");
+      restoreArchivedGroup(button.dataset.restoreGroup, row.cells[2].textContent.trim());
+    });
 
     async function restoreArchivedGroup(id, name) {
       if (!confirm(`Restore ${name || id}? Its group and members archived with it will become active again.`)) return;
@@ -777,7 +784,7 @@
           <td><span style="font-weight: 700; color: var(--primary); font-family: monospace;">${Common.text(g.groupCode, 'BG-PENDING')}</span></td>
           <td><span style="font-size: 0.85rem; color: var(--text-muted); font-family: monospace;">${Common.text(g.registrationId, '-')}</span></td>
           <td>
-            <div style="font-weight: 600; color: var(--text-main);">${Common.text(locName)}</div>
+            <div style="font-weight: 600;"><a href="/admin/groups.html?id=${encodeURIComponent(g.id)}">${Common.escapeHtml(locName)}</a></div>
             ${g.groupNameMr && currentLang !== 'mr' ? `<small style="color: #64748b; display: block;">${g.groupNameMr}</small>` : ''}
           </td>
           <td>${Common.text(g.village, '-')}${g.district ? ', ' + g.district : ''}</td>

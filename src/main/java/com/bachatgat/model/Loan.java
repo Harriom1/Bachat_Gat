@@ -73,6 +73,13 @@ public class Loan {
 
     public Loan() {}
 
+    private transient RepaymentStatus installmentStatus;
+
+    @com.google.cloud.firestore.annotation.Exclude
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public RepaymentStatus getInstallmentStatus() { return installmentStatus; }
+    public void setInstallmentStatus(RepaymentStatus status) { this.installmentStatus = status; }
+
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
     public String getChequeNumber() { return chequeNumber; }

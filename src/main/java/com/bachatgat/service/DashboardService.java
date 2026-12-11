@@ -229,7 +229,8 @@ public class DashboardService {
             dto.setTotalInterestPaid(loan.getInterestPaid());
             dto.setNextPaymentAmount(loan.getMonthlyInstallment());
             dto.setNextPaymentDueDate(loan.getNextDueDate());
-            List<LoanRepaymentSchedule> remainingSchedule = dataService.getLoanSchedule(loan.getId()).stream()
+            List<LoanRepaymentSchedule> schedule = dataService.getLoanSchedule(loan.getId());
+            List<LoanRepaymentSchedule> remainingSchedule = schedule.stream()
                     .filter(item -> item.getStatus() != RepaymentStatus.PAID)
                     .toList();
             if (!remainingSchedule.isEmpty()) {
@@ -253,7 +254,10 @@ public class DashboardService {
                 dto.setNextPrincipal(nz(next.getPrincipalAmount()));
                 dto.setNextInterest(nz(next.getInterestAmount()));
             }
-            dto.setActiveLoan(loan);
+            Loan view = new Loan();
+            org.springframework.beans.BeanUtils.copyProperties(loan, view);
+            view.setInstallmentStatus(LoanScheduleCalculatorSupport.installmentStatus(schedule, java.time.YearMonth.from(today), today));
+            dto.setActiveLoan(view);
         });
 
         // Member's own transactions strictly

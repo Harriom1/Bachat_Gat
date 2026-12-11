@@ -1485,6 +1485,31 @@ public class FirestoreDataService {
                 principal, rate, duration, startDate, storedTotalInterest, storedMonthlyInstallment);
     }
 
+    public Map<String, RepaymentStatus> getInstallmentStatuses(List<Loan> groupLoans, java.time.YearMonth period) {
+        List<Loan> servicing = groupLoans.stream().filter(LoanScheduleCalculatorSupport::isServicing)
+                .filter(loan -> loan.getFirstEmiDueDate() == null || !loan.getFirstEmiDueDate().isAfter(period.atEndOfMonth()))
+                .toList();
+        Map<String, Object> schedules = new HashMap<>();
+        if (firestore != null && !servicing.isEmpty()) {
+            var collection = firestore.collection("loanSchedules");
+            var references = servicing.stream().map(loan -> collection.document(loan.getId()))
+                    .toArray(com.google.cloud.firestore.DocumentReference[]::new);
+            for (var document : awaitLoanRead(firestore.getAll(references))) {
+                if (document.exists()) schedules.put(document.getId(), document.get("schedule"));
+            }
+        }
+        Map<String, RepaymentStatus> statuses = new HashMap<>();
+        LocalDate today = LoanScheduleCalculatorSupport.today();
+        for (Loan loan : servicing) {
+            Object stored = schedules.get(loan.getId());
+            List<LoanRepaymentSchedule> rows = stored == null ? getLoanSchedule(loan.getId())
+                    : objectMapper.convertValue(stored, new TypeReference<List<LoanRepaymentSchedule>>() {});
+            RepaymentStatus status = LoanScheduleCalculatorSupport.installmentStatus(rows, period, today);
+            if (status != null) statuses.put(loan.getId(), status);
+        }
+        return statuses;
+    }
+
     public Loan getCurrentLoanView(Loan cached) {
         var state = beginLoanPayment(cached);
         Loan loan = state.loan();
@@ -1499,6 +1524,7 @@ public class FirestoreDataService {
                 state.originalUpdate(), state.originalOutstanding());
         LocalDate today = LoanScheduleCalculatorSupport.today();
         var rows = getLoanScheduleForPayment(projection, today);
+        view.setInstallmentStatus(LoanScheduleCalculatorSupport.installmentStatus(rows, java.time.YearMonth.from(today), today));
         int overdue = LoanScheduleCalculatorSupport.overdueInstallments(rows, today, 0);
         view.setOverdueInstallments(overdue);
         if (overdue > 0) view.setStatus(LoanStatus.OVERDUE);

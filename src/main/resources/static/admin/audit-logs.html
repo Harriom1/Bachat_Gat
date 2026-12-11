@@ -156,6 +156,8 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       Auth.requireAdmin();
+      window.addEventListener('groupChanged', loadAuditLogs);
+      await Common.initGroupSelector();
       await loadAuditLogs();
 
       document.getElementById('search-logs').addEventListener('input', applyLogFilter);
@@ -165,9 +167,14 @@
     });
 
     async function loadAuditLogs() {
-      const groupId = document.getElementById('active-group-select').value || 'bg-001';
+      const groupId = Common.getSelectedGroupId();
+      if (!groupId) return;
+      allLogs = [];
+      applyLogFilter();
       try {
-        allLogs = await api.getAuditLogs(groupId);
+        const logs = await api.getAuditLogs(groupId);
+        if (groupId !== Common.getSelectedGroupId()) return;
+        allLogs = logs;
         applyLogFilter();
       } catch (err) {
         Common.showToast('Failed to load audit logs: ' + err.message, 'danger');
@@ -237,11 +244,11 @@
     function getActionBadge(action) {
       if (!action) return '-';
       if (action.includes('APPROVE') || action.includes('CREATED') || action.includes('PAYMENT')) {
-        return `<span class="status-badge badge-active"><i class="bi bi-check-circle"></i> ${escapeHtml(action)}</span>`;
+        return `<span class="loan-status-label loan-status-complete"><i class="bi bi-check-circle"></i> ${escapeHtml(action)}</span>`;
       } else if (action.includes('REJECT') || action.includes('DELETE')) {
-        return `<span class="status-badge badge-danger"><i class="bi bi-x-circle"></i> ${escapeHtml(action)}</span>`;
+        return `<span class="loan-status-label loan-status-late"><i class="bi bi-x-circle"></i> ${escapeHtml(action)}</span>`;
       } else {
-        return `<span class="status-badge badge-partial">${escapeHtml(action)}</span>`;
+        return `<span class="loan-status-label loan-status-current">${escapeHtml(action)}</span>`;
       }
     }
 

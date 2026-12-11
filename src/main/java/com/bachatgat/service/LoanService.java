@@ -59,6 +59,17 @@ public class LoanService {
         return dataService.getGroupLoansForLending(groupId);
     }
 
+    public List<Loan> withCurrentInstallmentStatuses(List<Loan> loans) {
+        var today = com.bachatgat.repository.LoanScheduleCalculatorSupport.today();
+        var statuses = dataService.getInstallmentStatuses(loans, java.time.YearMonth.from(today));
+        return loans.stream().map(loan -> {
+            Loan view = new Loan();
+            org.springframework.beans.BeanUtils.copyProperties(loan, view);
+            view.setInstallmentStatus(statuses.get(loan.getId()));
+            return view;
+        }).toList();
+    }
+
     public List<Loan> getLoansByMemberId(String memberId) {
         return dataService.getLoansByMemberId(memberId);
     }

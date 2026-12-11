@@ -69,7 +69,7 @@ public class AdminLoanController {
                 })
                 .toList();
 
-        return ResponseEntity.ok(ApiResponse.ok(filtered));
+        return ResponseEntity.ok(ApiResponse.ok(loanService.withCurrentInstallmentStatuses(filtered)));
     }
 
     /**
@@ -134,7 +134,7 @@ public class AdminLoanController {
             java.math.BigDecimal remaining = (matching != null) ? matching.getOutstandingAmount() : totalDue;
             java.time.LocalDate dueDate = (matching != null && matching.getDueDate() != null) ? matching.getDueDate() : l.getNextDueDate();
             java.time.LocalDate paidDate = (matching != null) ? matching.getPaidDate() : null;
-            java.math.BigDecimal remainingPrincipal = (matching != null && matching.getClosingPrincipal() != null) ? matching.getClosingPrincipal() : l.getOutstandingPrincipal();
+            java.math.BigDecimal remainingPrincipal = l.getOutstandingPrincipal();
             String status = (matching != null) ? matching.getStatus().name() : (l.getStatus() != null ? l.getStatus().name() : "PENDING");
 
             map.put("emi", emi);

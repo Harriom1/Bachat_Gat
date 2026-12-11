@@ -133,6 +133,14 @@ final class MemberMonthlyReportPdf {
                 }));
     }
 
+    private String installmentStatus(Loan loan) {
+        if (loan.getInstallmentStatus() != null) {
+            return loan.getInstallmentStatus() == com.bachatgat.model.RepaymentStatus.PARTIAL
+                    ? "Partially paid" : text(loan.getInstallmentStatus());
+        }
+        return loan.getStatus() == com.bachatgat.model.LoanStatus.PARTIALLY_PAID ? "ACTIVE" : text(loan.getStatus());
+    }
+
     private void members(Map<String, Object> report) throws DocumentException {
         table("Member savings and loan position", "Member|Monthly Bachat|Savings|Outstanding",
                 entries(report, "memberLoanLedger").map(item -> {
@@ -140,12 +148,12 @@ final class MemberMonthlyReportPdf {
                     return row(text(row.get("memberName")), money(row.get("monthlyBachat")),
                             money(row.get("totalSavings")), money(row.get("loanOutstanding")));
                 }));
-        table("All loans", "Loan ID|Borrower|Principal|EMI|Monthly Rate|Outstanding|Status",
+        table("All loans", "Loan ID|Borrower|Remaining Principal|EMI|Monthly Rate|Outstanding|EMI Status",
                 entries(report, "loans").map(Loan.class::cast).map(loan ->
-                        row(text(loan.getLoanId()), text(loan.getMemberName()), money(loan.getPrincipalAmount()),
+                        row(text(loan.getLoanId()), text(loan.getMemberName()), money(loan.getOutstandingPrincipal()),
                                 money(loan.getMonthlyInstallment()), percent("MONTHLY".equalsIgnoreCase(loan.getInterestRateBasis()) ? loan.getInterestRate()
                                         : com.bachatgat.util.FinancialCalculator.monthlyRate(null, loan.getInterestRate())),
-                                money(loan.getTotalOutstanding()), text(loan.getStatus()))));
+                                money(loan.getTotalOutstanding()), installmentStatus(loan))));
         for (Object item : entries(report, "memberReports").toList()) {
             var memberReport = map(item);
             Member member = (Member) memberReport.get("member");
@@ -161,8 +169,8 @@ final class MemberMonthlyReportPdf {
             for (Object loanReport : entries(memberReport, "loanReports").toList()) {
                 var details = map(loanReport);
                 Loan loan = (Loan) details.get("loan");
-                table("Loan " + text(loan.getLoanId()) + " - " + text(loan.getStatus()),
-                        "Principal|EMI|Interest Paid|Outstanding", rows(row(money(loan.getPrincipalAmount()),
+                table("Loan " + text(loan.getLoanId()) + " - " + installmentStatus(loan),
+                        "Remaining Principal|EMI|Interest Paid|Outstanding", rows(row(money(loan.getOutstandingPrincipal()),
                                 money(loan.getMonthlyInstallment()), money(loan.getInterestPaid()), money(loan.getTotalOutstanding()))));
                 table("Repayment schedule", "No.|Due Date|Opening Principal|Principal|Interest|EMI Due|Paid|Closing Principal|Status",
                         entries(details, "schedule").map(LoanRepaymentSchedule.class::cast).map(s ->

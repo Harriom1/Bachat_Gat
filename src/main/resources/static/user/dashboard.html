@@ -545,7 +545,7 @@
 
   <script src="/assets/perf-v2/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=monthly-loans-1"></script>
+  <script src="/assets/perf-v2/js/common.js?v=installment-status-2"></script>
   <script src="/assets/perf-v2/js/i18n.js"></script>
   <script>
     let currentDashGroupLoans = [];
@@ -584,7 +584,7 @@
         const emi = parseFloat(l.monthlyInstallment || 0);
         const outstanding = parseFloat(l.totalOutstanding || 0);
         const dueDate = l.nextDueDate ? Common.formatDate(l.nextDueDate) : (l.status === 'CLOSED' ? 'Completed' : '-');
-        const statusBadge = Common.getLoanStatusBadge(Common.isCompletedLoan(l) && !l.replacementLoanId ? 'COMPLETED' : l.status);
+        const statusBadge = Common.getLoanStatusBadge(Common.loanInstallmentStatus(l));
 
         return `
           <tr>
@@ -671,7 +671,7 @@
           document.getElementById('u-card-rate').textContent = Common.formatMonthlyLoanRate(d.activeLoan);
           document.getElementById('u-card-interest-paid').textContent = Common.formatIndianCurrency(d.activeLoan.interestPaid);
           document.getElementById('u-card-net-due').textContent = Common.formatIndianCurrency(parseFloat(d.activeLoan.outstandingPrincipal || 0) + parseFloat(d.activeLoan.outstandingInterest || 0));
-          document.getElementById('u-loan-status-badge').innerHTML = Common.getLoanStatusBadge(d.activeLoan.status);
+          document.getElementById('u-loan-status-badge').innerHTML = Common.getLoanStatusBadge(Common.loanInstallmentStatus(d.activeLoan));
         } else {
           document.getElementById('loan-card-content').innerHTML = `
             <div style="text-align: center; padding: 1.5rem 0;" class="text-muted">

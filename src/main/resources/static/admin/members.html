@@ -884,7 +884,6 @@
                 <i class="bi bi-arrow-left-right"></i>
               </button>
               ${m.status === 'ACTIVE' ? `<button class="btn-action-icon" title="Exit member and reserve refund" onclick="confirmMemberExit('${m.id || m.memberId}', '${escapeHtml(m.fullName)}')"><svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="3"></circle><path d="M3 20v-2a5 5 0 0 1 5-5h2m4 3h7m-3-3 3 3-3 3"></path></svg></button>` : ''}
-              ${canArchiveMembers() && m.status === 'ACTIVE' ? `<button class="btn-action-icon" title="Delete member (retain history)" onclick="softDeleteMember('${m.id || m.memberId}', '${escapeHtml(m.fullName)}')"><svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"></path></svg></button>` : ''}
             </div>
           </td>
         </tr>
@@ -964,23 +963,6 @@
         await loadMembers();
         await loadMemberRefunds();
         Common.showToast(`Exit confirmed. Refund ${refund.refundId} reserved for ${Common.formatINR(refund.amount)}.`, 'success');
-      } catch (err) {
-        Common.showToast(err.message, 'danger');
-      }
-    }
-
-    function canArchiveMembers() {
-      const user = Auth.getUser();
-      const role = (user?.role || '').toUpperCase();
-      return role === 'ADMIN' || role === 'PRESIDENT';
-    }
-
-    async function softDeleteMember(id, name) {
-      if (!confirm(`Deactivate member ${name} (${id})? Historical savings, loans, and transactions will be retained.`)) return;
-      try {
-        await api.archiveMember(id);
-        Common.showToast('Member deactivated successfully. Historical records were retained.', 'success');
-        await loadMembers();
       } catch (err) {
         Common.showToast(err.message, 'danger');
       }

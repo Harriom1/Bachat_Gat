@@ -106,10 +106,10 @@
         <!-- Loan Balances (Requirement 27: Total Loan Outstanding) -->
         <div class="content-card mb-4">
           <dl class="summary-chips summary-chip-grid">
-            <div class="ui-chip summary-chip"><dt data-i18n="sanctionedPrincipal">Sanctioned Principal</dt><dd id="dtl-sanctioned-principal"><span id="dtl-sanctioned-amount">₹0</span></dd><dd class="summary-chip-note"><small id="dtl-interest-rate-label" class="text-muted">—</small></dd></div>
-            <div class="ui-chip summary-chip"><dt data-i18n="principalRepaid">Principal Repaid</dt><dd id="dtl-principal-paid">₹0</dd><dd class="summary-chip-note" data-i18n="directPrincipalReduction">Direct principal reduction</dd></div>
-            <div class="ui-chip summary-chip"><dt data-i18n="remainingPrincipal">Remaining Principal</dt><dd id="dtl-remaining-principal">₹0</dd><dd class="summary-chip-note" data-i18n="futureInterestBase">Base for future monthly interest</dd></div>
-            <div class="ui-chip summary-chip"><dt data-i18n="totalOutstandingDues">Total Outstanding Dues</dt><dd id="dtl-total-outstanding">₹0</dd><dd class="summary-chip-note" data-i18n="remainingPrincipalAccruedInterest">Remaining Principal + Accrued Interest</dd></div>
+            <div class="ui-chip summary-chip"><dt data-i18n="sanctionedPrincipal">Sanctioned Principal</dt><dd id="dtl-sanctioned-principal"><span id="dtl-sanctioned-amount">₹0</span></dd></div>
+            <div class="ui-chip summary-chip"><dt data-i18n="principalRepaid">Principal Repaid</dt><dd id="dtl-principal-paid">₹0</dd></div>
+            <div class="ui-chip summary-chip"><dt data-i18n="remainingPrincipal">Remaining Principal</dt><dd id="dtl-remaining-principal">₹0</dd></div>
+            <div class="ui-chip summary-chip"><dt data-i18n="totalOutstandingDues">Total Outstanding Dues</dt><dd id="dtl-total-outstanding">₹0</dd></div>
           </dl>
         </div>
 
@@ -117,6 +117,10 @@
         <div class="content-card mb-4">
           <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem;" data-i18n="loanTermsAmortization">Loan Terms & Amortization Parameters</h3>
           <dl class="summary-chips summary-chip-grid">
+            <div class="ui-chip summary-chip"><dt>Borrower</dt><dd id="dtl-member-name">—</dd></div>
+            <div class="ui-chip summary-chip"><dt>Member ID</dt><dd id="dtl-member-id">—</dd></div>
+            <div class="ui-chip summary-chip"><dt id="dtl-disbursement-label" data-i18n="disbursementDate">Disbursement date</dt><dd id="dtl-sanction-date">—</dd></div>
+            <div class="ui-chip summary-chip"><dt>Loan start date</dt><dd id="dtl-start-date">—</dd></div>
             <div class="ui-chip summary-chip"><dt data-i18n="monthlyEmi">Monthly EMI</dt><dd id="dtl-monthly-emi">₹0</dd></div>
             <div class="ui-chip summary-chip"><dt data-i18n="tenureDuration">Tenure / Duration</dt><dd id="dtl-tenure">-</dd></div>
             <div class="ui-chip summary-chip"><dt data-i18n="totalInterestAccrued">Total Interest Accrued</dt><dd id="dtl-interest-accrued">₹0</dd></div>
@@ -529,7 +533,6 @@
       }
 
       document.getElementById('dtl-sanctioned-amount').textContent = Common.formatLoanCurrency(l.principalAmount);
-      document.getElementById('dtl-interest-rate-label').textContent = Common.formatMonthlyLoanRate(l);
       document.getElementById('dtl-principal-paid').textContent = Common.formatLoanCurrency(l.principalPaid);
       document.getElementById('dtl-remaining-principal').textContent = Common.formatLoanCurrency(l.outstandingPrincipal);
 

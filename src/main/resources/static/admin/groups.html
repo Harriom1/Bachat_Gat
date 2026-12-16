@@ -256,9 +256,6 @@
               <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem; color: var(--text-main);" data-i18n="enrolledMembers">
                 <i class="bi bi-people-fill" style="color: var(--primary);"></i> Enrolled Group Members & Bachat Ledger
               </h2>
-              <p class="text-muted" style="font-size: 0.85rem; margin: 0.25rem 0 0 0;" data-i18n="enrolledSubtitle">
-                Comprehensive financial ledger tracking monthly bachat, committed amounts, accumulated Bachat savings, and repayment status
-              </p>
             </div>
             <button id="btn-add-member-to-group" class="btn-primary-custom" onclick="openAddMemberModal()" data-i18n="addMemberBtn">
               <i class="bi bi-person-plus-fill"></i> Add Member to Group
@@ -320,9 +317,6 @@
                   COMMUNITY AUDIT • STRICTLY READ-ONLY
                 </span>
               </div>
-              <p class="text-muted" style="font-size: 0.85rem; margin: 0.25rem 0 0 0;" data-i18n="groupLoanLedgerSubtitle">
-                Transparent credit disclosure: Who has taken loans, sanctioned principal, required monthly EMI payments, and outstanding balances
-              </p>
             </div>
             <div style="display: flex; gap: 0.75rem; align-items: center;">
               <span class="text-muted" style="font-size: 0.85rem;"><span data-i18n="statActiveBorrowers">Active Borrowers</span>: <strong id="grp-loan-active-count" style="color: var(--primary);">0</strong></span>
@@ -336,7 +330,6 @@
                 <tr>
                   <th data-i18n="tableBorrowerName">Borrower Name</th>
                   <th style="text-align: right;" data-i18n="tablePrincipal">Sanctioned Amount (₹)</th>
-                  <th style="text-align: right;" data-i18n="tableInterestRate">Interest Rate</th>
                   <th style="text-align: right;" data-i18n="tableMonthlyEmi">Monthly Payment / EMI (₹)</th>
                   <th style="text-align: right;" data-i18n="tableRepaid">Repaid So Far (₹)</th>
                   <th style="text-align: right;" data-i18n="tableOutstanding">Outstanding Due (₹)</th>
@@ -345,7 +338,7 @@
                 </tr>
               </thead>
               <tbody id="group-loans-tbody">
-                <tr><td colspan="8" style="text-align: center; padding: 2rem;">Loading group loan transparency records...</td></tr>
+                <tr><td colspan="7" style="text-align: center; padding: 2rem;">Loading group loan transparency records...</td></tr>
               </tbody>
             </table>
           </div>
@@ -364,9 +357,6 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title">Register New Bachat Gat / Self-Help Group</h3>
-          <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">
-            Create group official profile, set monthly bachat amount, and configure office bearers
-          </p>
         </div>
         <button type="button" class="btn-close-modal" id="btn-close-create-group" onclick="closeCreateGroupModal()">&times;</button>
       </div>
@@ -970,9 +960,6 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title" data-i18n="designateOfficeBearer">Designate Secretary / Treasurer</h3>
-          <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">
-            Assign leadership role and provision portal login credentials
-          </p>
         </div>
         <button type="button" class="btn-close-modal" onclick="closeDesignateBearerModal()">&times;</button>
       </div>
@@ -1233,7 +1220,7 @@
       const tbody = document.getElementById('group-loans-tbody');
       if (!tbody) return;
       if (!loans || loans.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="text-align: center; padding: 2rem;">No loans taken in this group yet. Collective savings are 100% intact.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state" style="text-align: center; padding: 2rem;">No loans taken in this group yet. Collective savings are 100% intact.</td></tr>`;
         const countEl = document.getElementById('grp-loan-active-count');
         const sancEl = document.getElementById('grp-loan-total-sanctioned');
         if (countEl) countEl.textContent = '0';
@@ -1260,7 +1247,6 @@
           <tr>
             <td><strong>${escapeHtml(l.memberName || '-')}</strong></td>
             <td class="table-currency" style="font-weight: 600;">${Common.formatIndianCurrency(principal)}</td>
-            <td class="table-currency">${Common.formatMonthlyLoanRate(l)}</td>
             <td class="table-currency" style="font-weight: 700; color: var(--info);">${Common.formatIndianCurrency(emi)}</td>
             <td class="table-currency" style="color: var(--success);">${Common.formatIndianCurrency(repaid)}</td>
             <td class="table-currency" style="font-weight: 700; color: ${outstanding > 0 ? 'var(--danger)' : 'var(--text-muted)'};">${Common.formatIndianCurrency(outstanding)}</td>
@@ -1381,7 +1367,6 @@
                 ${m.status === 'ACTIVE' ? `<button class="btn-action-icon remove-action" title="Exit member and reserve refund" aria-label="Exit member and reserve refund" onclick="handleRemoveMember('${m.memberId}', '${escapeHtml(m.fullName)}')">
                   <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="3"></circle><path d="M3 20v-2a5 5 0 0 1 5-5h2m4 3h7m-3-3 3 3-3 3"></path></svg>
                 </button>` : ''}
-                ${canArchiveMembers() && m.status === 'ACTIVE' ? `<button class="btn-action-icon" title="Delete member (retain history)" aria-label="Delete member" onclick="softDeleteMember('${m.id || m.memberId}', '${escapeHtml(m.fullName)}')"><svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"></path></svg></button>` : ''}
               </div>
             </td>
           </tr>
@@ -2043,23 +2028,6 @@
     function escapeHtml(str) {
       if (!str) return '';
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    function canArchiveMembers() {
-      const user = Auth.getUser();
-      const role = (user?.role || '').toUpperCase();
-      return role === 'ADMIN' || role === 'PRESIDENT';
-    }
-
-    async function softDeleteMember(id, name) {
-      if (!confirm(`Deactivate member ${name} (${id})? Historical savings, loans, and transactions will be retained.`)) return;
-      try {
-        await api.archiveMember(id);
-        Common.showToast('Member deactivated successfully. Historical records were retained.', 'success');
-        await loadGroupMembers(currentGroup.id);
-      } catch (err) {
-        Common.showToast(err.message, 'danger');
-      }
     }
 
     // Reactively re-render tables and badges whenever the user switches language

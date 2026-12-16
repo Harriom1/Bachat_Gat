@@ -76,11 +76,11 @@
       <div class="page-content">
         <div class="page-header">
           <div>
-            <h1 class="page-title" data-i18n="settings">Group Rules & Cloud Platform Settings</h1>
+            <h1 class="page-title" data-i18n="settings">Settings</h1>
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1.5rem;">
           <!-- Financial Policy & Rules -->
           <div class="content-card" style="padding: 1.5rem;">
             <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
@@ -106,76 +106,34 @@
             </form>
           </div>
 
-          <!-- Google Cloud Platform Architecture Status -->
-          <div class="content-card" style="padding: 1.5rem;">
-            <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--secondary); display: flex; align-items: center; gap: 0.5rem;">
-              <i class="bi bi-cloud-check-fill"></i> Google Cloud Platform Integration
-            </h2>
-            <div style="display: flex; flex-direction: column; gap: 1rem; font-size: 0.875rem;">
-              <div style="background: var(--bg-main); padding: 1rem; border-radius: var(--radius-md);">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
-                  <strong style="color: var(--text-main);">Google Cloud Run</strong>
-                  <span class="status-badge badge-active">RUNNING (Port 8080)</span>
-                </div>
-                <small class="text-muted">Stateless Spring Boot 3.4 container with 0.0.0.0 binding.</small>
+          <section class="content-card" style="padding: 1.5rem;">
+            <h2 data-i18n="profile">Profile</h2>
+            <form id="form-user-username">
+              <p class="text-muted">Current username <strong data-current-username></strong></p>
+              <div class="form-group">
+                <label for="admin-new-username">New username</label>
+                <input id="admin-new-username" name="newUsername" class="form-control" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" required>
               </div>
-
-              <div style="background: var(--bg-main); padding: 1rem; border-radius: var(--radius-md);">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
-                  <strong style="color: var(--text-main);">Cloud Firestore Database</strong>
-                  <span class="status-badge badge-active">ADC CONNECTED</span>
-                </div>
-                <small class="text-muted">Project: <code>bachat-gat-development</code> (Transactional writes)</small>
+              <div class="form-group">
+                <label for="admin-confirm-username">Confirm new username</label>
+                <input id="admin-confirm-username" name="confirmUsername" class="form-control" autocomplete="off" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" required>
               </div>
+              <button type="submit" class="btn-primary-custom">Change username</button>
+            </form>
 
-              <div style="background: var(--bg-main); padding: 1rem; border-radius: var(--radius-md);">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
-                  <strong style="color: var(--text-main);">Cloud Storage Vault</strong>
-                  <span class="status-badge badge-active">ENCRYPTED</span>
-                </div>
-                <small class="text-muted">Bucket: <code>gs://bachat-gat-development-docs-2026</code></small>
+            <h3 style="font-size: 1rem; font-weight: 600; margin: 1.5rem 0 0.75rem;">Change Password</h3>
+            <form id="form-change-password">
+              <div class="form-group mb-2">
+                <input type="password" id="current-pwd" class="form-control" placeholder="Current Password" required>
               </div>
-
-              <div style="background: var(--bg-main); padding: 1rem; border-radius: var(--radius-md);">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
-                  <strong style="color: var(--text-main);">Cloud Scheduler & Pub/Sub</strong>
-                  <span class="status-badge badge-active">IDEMPOTENT</span>
-                </div>
-                <small class="text-muted">Monthly billing cycle on 1st of each month; automated overdue auditing.</small>
+              <div class="form-group mb-2">
+                <input type="password" id="new-pwd" class="form-control" placeholder="New Password" required minlength="6">
               </div>
-            </div>
-
-            <!-- Password Change -->
-            <div style="margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
-              <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem;">Change Password</h3>
-              <form id="form-change-password">
-                <div class="form-group mb-2">
-                  <input type="password" id="current-pwd" class="form-control" placeholder="Current Password" required>
-                </div>
-                <div class="form-group mb-2">
-                  <input type="password" id="new-pwd" class="form-control" placeholder="New Password" required minlength="6">
-                </div>
-                <button type="submit" class="btn-outline-custom" style="width: 100%;">Update Security Credentials</button>
-              </form>
-            </div>
-          </div>
+              <button type="submit" class="btn-outline-custom" style="width: 100%;">Update Security Credentials</button>
+            </form>
+          </section>
         </div>
 
-        <section class="content-card" style="margin-top: 1.5rem;">
-          <h2 data-i18n="profile">Profile</h2>
-          <form id="form-user-username">
-            <p class="text-muted">Current username <strong data-current-username></strong></p>
-            <div class="form-group">
-              <label for="admin-new-username">New username</label>
-              <input id="admin-new-username" name="newUsername" class="form-control" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" required>
-            </div>
-            <div class="form-group">
-              <label for="admin-confirm-username">Confirm new username</label>
-              <input id="admin-confirm-username" name="confirmUsername" class="form-control" autocomplete="off" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" required>
-            </div>
-            <button type="submit" class="btn-primary-custom">Change username</button>
-          </form>
-        </section>
 
         <section id="loan-slabs-panel" class="content-card" style="margin-top: 1.5rem; padding: 1.5rem;" hidden>
           <h2 data-i18n="loanSlabConfiguration">Slab configuration</h2>

@@ -299,6 +299,17 @@ public class CurrentUserController {
                 memberExitService.exitMember(memberId, principal.getUsername(), reason)));
     }
 
+    @GetMapping("/report/period-comparison")
+    public ResponseEntity<ApiResponse<com.bachatgat.service.GroupFundService.PeriodComparison>> compareMyPeriods(
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(defaultValue = "false") boolean weekly, @AuthenticationPrincipal UserPrincipal principal) {
+        requireMemberId(principal);
+        if (principal.getGroupId() == null || principal.getGroupId().isBlank()) {
+            throw new ForbiddenException("Logged-in user is not assigned to a group.");
+        }
+        return ResponseEntity.ok(ApiResponse.ok(reportService.comparePeriods(principal.getGroupId(), from, to, weekly)));
+    }
+
     @GetMapping("/report/monthly")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getMyMonthlyReport(
             @RequestParam int month, @RequestParam int year,

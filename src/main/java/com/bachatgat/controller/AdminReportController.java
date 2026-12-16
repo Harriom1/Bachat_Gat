@@ -4,6 +4,7 @@ import com.bachatgat.dto.ApiResponse;
 import com.bachatgat.model.Member;
 import com.bachatgat.security.GroupSecurityService;
 import com.bachatgat.security.UserPrincipal;
+import com.bachatgat.service.GroupFundService;
 import com.bachatgat.service.MemberService;
 import com.bachatgat.service.ReportService;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,15 @@ public class AdminReportController {
         this.reportService = reportService;
         this.groupSecurityService = groupSecurityService;
         this.memberService = memberService;
+    }
+
+    @GetMapping("/period-comparison")
+    public ResponseEntity<ApiResponse<GroupFundService.PeriodComparison>> comparePeriods(
+            @RequestParam String groupId, @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(defaultValue = "false") boolean weekly,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        groupSecurityService.validateGroupAccess(principal, groupId);
+        return ResponseEntity.ok(ApiResponse.ok(reportService.comparePeriods(groupId, from, to, weekly)));
     }
 
     @GetMapping("/monthly")

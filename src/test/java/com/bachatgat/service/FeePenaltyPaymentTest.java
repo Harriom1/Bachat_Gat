@@ -56,6 +56,8 @@ class FeePenaltyPaymentTest {
         assertEquals(new BigDecimal("100.00"), saved.getLateFeeAmount());
         assertEquals(new BigDecimal("100.00"), saved.getPaidLateFee());
         assertEquals(result.getId(), saved.getId());
+        assertEquals(new BigDecimal("5100.00"), saved.getTotalReceived());
+        assertEquals(0, saved.getPendingLateFee().signum());
 
         Transaction transaction = dataService.getTransactionsByGroupId("bg-001").stream()
                 .filter(item -> reference.equals(item.getReference())
@@ -124,6 +126,8 @@ class FeePenaltyPaymentTest {
         assertEquals(new BigDecimal("100.00"), saved.getLateFeeAmount());
         assertEquals(new BigDecimal("100.00"), saved.getWaivedLateFee());
         assertEquals(0, saved.getPaidLateFee().compareTo(BigDecimal.ZERO));
+        assertEquals(0, saved.getPendingLateFee().signum());
+        assertEquals(new BigDecimal("5000.00"), saved.getTotalReceived());
         assertTrue(dataService.getTransactionsByGroupId("bg-001").stream()
                 .noneMatch(item -> reference.equals(item.getReference())
                         && item.getType() == TransactionType.PENALTY_INCOME));

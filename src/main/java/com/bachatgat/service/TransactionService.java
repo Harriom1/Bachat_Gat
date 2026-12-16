@@ -31,10 +31,17 @@ public class TransactionService {
                                          TransactionType type, BigDecimal amount, BigDecimal principalAmount,
                                          BigDecimal interestAmount, LocalDate date, String reference,
                                          String description, String paymentMethod, String createdBy) {
+        return dataService.saveTransaction(newTransaction(groupId, memberId, memberName, loanId, type,
+                amount, principalAmount, interestAmount, date, reference, description, paymentMethod, createdBy));
+    }
+
+    Transaction newTransaction(String groupId, String memberId, String memberName, String loanId,
+                               TransactionType type, BigDecimal amount, BigDecimal principalAmount,
+                               BigDecimal interestAmount, LocalDate date, String reference,
+                               String description, String paymentMethod, String createdBy) {
         String txnId = "TXN-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
-        Transaction transaction = new Transaction(txnId, groupId, memberId, memberName, loanId, type,
+        return new Transaction(txnId, groupId, memberId, memberName, loanId, type,
                 amount, principalAmount, interestAmount, date, reference, description, paymentMethod, createdBy);
-        return dataService.saveTransaction(transaction);
     }
 
     public List<Transaction> getGroupTransactions(String groupId) {

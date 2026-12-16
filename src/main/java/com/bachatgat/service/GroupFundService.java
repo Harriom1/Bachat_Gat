@@ -14,8 +14,14 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -54,6 +60,8 @@ public class GroupFundService {
             // updates only the refund status and must not debit cash twice.
             TransactionType.REFUND
     );
+
+    private static final ZoneId REPORT_ZONE = ZoneId.of("Asia/Kolkata");
 
     private final FirestoreDataService dataService;
 
@@ -194,20 +202,26 @@ public class GroupFundService {
     }
 
     private BigDecimal unpostedOtherIncome(String groupId, List<Transaction> ledger, LocalDate before) {
+        return unpostedIncomeRecords(groupId, ledger).stream()
+                .filter(income -> before == null || income.getIncomeDate() != null && income.getIncomeDate().isBefore(before))
+                .map(income -> nz(income.getAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private List<GroupIncome> unpostedIncomeRecords(String groupId, List<Transaction> ledger) {
         // Match each receipt to at most one older income record, including failed
         // receipts so a recorded failure cannot reappear as a legacy credit.
         List<Transaction> receipts = new ArrayList<>(ledger.stream().filter(t -> isOtherIncome(t.getType())).toList());
-        BigDecimal total = BigDecimal.ZERO;
+        List<GroupIncome> unposted = new ArrayList<>();
         for (GroupIncome income : dataService.getIncomesByGroupId(groupId)) {
             if ("LOAN_INTEREST".equalsIgnoreCase(income.getCategory())) continue;
             Transaction receipt = receipts.stream().filter(t -> matchesIncome(t, income)).findFirst().orElse(null);
             if (receipt != null) {
                 receipts.remove(receipt);
-            } else if (before == null || income.getIncomeDate() != null && income.getIncomeDate().isBefore(before)) {
-                total = total.add(nz(income.getAmount()));
+            } else {
+                unposted.add(income);
             }
         }
-        return total;
+        return unposted;
     }
 
     private boolean matchesIncome(Transaction transaction, GroupIncome income) {
@@ -270,6 +284,132 @@ public class GroupFundService {
 
     private record LegacyFundValues(BigDecimal savings, BigDecimal interest,
                                     BigDecimal expenses, BigDecimal disbursed, BigDecimal principalRepaid) {}
+
+    /**
+     * Dated cash ledger report. Undated lifetime balances cannot establish historical openings.
+     * Build the monthly totals from one load of each relevant group record collection.
+     */
+    public PeriodComparison comparePeriods(String groupId, String from, String to) {
+        if (from == null || to == null || !from.matches("[0-9]{4}-(0[1-9]|1[0-2])") || !to.matches("[0-9]{4}-(0[1-9]|1[0-2])")
+                || from.startsWith("0000") || to.startsWith("0000")) {
+            throw new IllegalArgumentException("Choose a valid start and end month.");
+        }
+        YearMonth first = YearMonth.parse(from);
+        YearMonth last = YearMonth.parse(to);
+        LocalDate today = LocalDate.now(REPORT_ZONE);
+        if (last.isAfter(YearMonth.from(today))) {
+            throw new IllegalArgumentException("Choose months up to the current month.");
+        }
+        long distance = ChronoUnit.MONTHS.between(first, last);
+        if (distance < 0 || distance >= 120) {
+            throw new IllegalArgumentException("Choose a start before or equal to the end, covering at most 120 months.");
+        }
+
+        LocalDate end = last.equals(YearMonth.from(today)) ? today : last.atEndOfMonth();
+        return compareDatedPeriods(groupId, first.atDay(1), end, false);
+    }
+
+    public PeriodComparison compareLatestWeek(String groupId) {
+        LocalDate today = LocalDate.now(REPORT_ZONE);
+        return compareDatedPeriods(groupId, today.minusDays(6), today, true);
+    }
+
+    private PeriodComparison compareDatedPeriods(String groupId, LocalDate first, LocalDate last, boolean daily) {
+        Map<LocalDate, CashMovement> movements = new HashMap<>();
+        List<Transaction> ledger = dataService.getTransactionsByGroupId(groupId);
+        for (Transaction transaction : ledger) {
+            if (transaction.getDate() == null || !isSuccessful(transaction) || !countsTowardGroupFund(transaction)) continue;
+            if (transaction.getDate().isAfter(last)) continue;
+            LocalDate bucket = periodBucket(transaction.getDate(), first, daily);
+            CashMovement movement = movements.computeIfAbsent(bucket, ignored -> new CashMovement());
+            BigDecimal amount = nz(transaction.getAmount());
+            TransactionType type = transaction.getType();
+            if (isLoanRepayment(type)) {
+                BigDecimal interest = nz(transaction.getInterestAmount());
+                movement.add(CashLine.INTEREST, interest);
+                movement.add(CashLine.PRINCIPAL, amount.subtract(interest));
+                continue;
+            }
+            switch (type) {
+                case SHARE_CONTRIBUTION, SHARE_COLLECTION, MEMBER_SAVING -> movement.add(CashLine.SAVINGS, amount);
+                case LOAN_INTEREST_PAYMENT, LOAN_INTEREST_INCOME, LOAN_INTEREST -> movement.add(CashLine.INTEREST, amount);
+                case LOAN_PENALTY_INCOME, PENALTY_INCOME, SHARE_LATE_FEE -> movement.add(CashLine.PENALTIES, amount);
+                case OTHER_INCOME -> movement.add(CashLine.OTHER_INCOME, amount);
+                case EXPENSE, OTHER_EXPENSE -> movement.add(CashLine.EXPENSES, amount);
+                case LOAN_DISBURSEMENT -> movement.add(CashLine.LOANS_DISBURSED, amount);
+                case REFUND -> movement.add(CashLine.REFUNDS, amount);
+                case BANK_WITHDRAWAL -> movement.add(CashLine.WITHDRAWALS, amount);
+                default -> { }
+            }
+        }
+
+        for (GroupIncome income : unpostedIncomeRecords(groupId, ledger)) {
+            CashLine line = "PENALTY".equalsIgnoreCase(income.getCategory()) ? CashLine.PENALTIES : CashLine.OTHER_INCOME;
+            addDatedMovement(movements, first, last, daily, income.getIncomeDate(), line, income.getAmount());
+        }
+        List<Transaction> expenseReceipts = new ArrayList<>(ledger.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE || t.getType() == TransactionType.OTHER_EXPENSE)
+                .toList());
+        for (GroupExpense expense : dataService.getExpensesByGroupId(groupId)) {
+            Transaction match = expenseReceipts.stream().filter(t -> matchesExpense(t, expense)).findFirst().orElse(null);
+            if (match != null) expenseReceipts.remove(match);
+            else addDatedMovement(movements, first, last, daily, expense.getExpenseDate(), CashLine.EXPENSES, expense.getAmount());
+        }
+
+        BigDecimal opening = movements.entrySet().stream().filter(entry -> entry.getKey().isBefore(first))
+                .map(entry -> entry.getValue().net()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal balance = opening;
+        BigDecimal previousIncome = null;
+        CashMovement totals = new CashMovement();
+        List<PeriodRow> months = new ArrayList<>();
+        for (LocalDate day = first; !day.isAfter(last); day = daily ? day.plusDays(1) : day.plusMonths(1)) {
+            CashMovement movement = movements.getOrDefault(day, new CashMovement());
+            BigDecimal close = balance.add(movement.net());
+            BigDecimal incomeChange = previousIncome == null ? null : movement.income().subtract(previousIncome);
+            months.add(new PeriodRow(daily ? day.toString() : YearMonth.from(day).toString(), balance, close, movement.inflow(), movement.outflow(),
+                    movement.get(CashLine.INTEREST), movement.get(CashLine.PENALTIES), movement.get(CashLine.OTHER_INCOME),
+                    movement.income(), incomeChange));
+            movement.amounts.forEach(totals::add);
+            previousIncome = movement.income();
+            balance = close;
+        }
+        return new PeriodComparison(daily ? first.toString() : YearMonth.from(first).toString(),
+                daily ? last.toString() : YearMonth.from(last).toString(), opening, balance, totals.inflow(), totals.outflow(),
+                Map.copyOf(totals.amounts), List.copyOf(months));
+    }
+
+    private LocalDate periodBucket(LocalDate date, LocalDate first, boolean daily) {
+        if (date.isBefore(first)) return first.minusDays(1);
+        return daily ? date : date.withDayOfMonth(1);
+    }
+
+    private void addDatedMovement(Map<LocalDate, CashMovement> movements, LocalDate first, LocalDate last,
+                                  boolean daily, LocalDate date, CashLine line, BigDecimal amount) {
+        if (date == null || date.isAfter(last)) return;
+        LocalDate bucket = periodBucket(date, first, daily);
+        movements.computeIfAbsent(bucket, ignored -> new CashMovement()).add(line, nz(amount));
+    }
+
+    public enum CashLine { SAVINGS, PRINCIPAL, INTEREST, PENALTIES, OTHER_INCOME, EXPENSES, LOANS_DISBURSED, REFUNDS, WITHDRAWALS }
+
+    private static final class CashMovement {
+        private final Map<CashLine, BigDecimal> amounts = new EnumMap<>(CashLine.class);
+
+        void add(CashLine line, BigDecimal amount) { amounts.merge(line, amount, BigDecimal::add); }
+        BigDecimal get(CashLine line) { return amounts.getOrDefault(line, BigDecimal.ZERO); }
+        BigDecimal income() { return get(CashLine.INTEREST).add(get(CashLine.PENALTIES)).add(get(CashLine.OTHER_INCOME)); }
+        BigDecimal inflow() { return get(CashLine.SAVINGS).add(get(CashLine.PRINCIPAL)).add(income()); }
+        BigDecimal outflow() { return get(CashLine.EXPENSES).add(get(CashLine.LOANS_DISBURSED)).add(get(CashLine.REFUNDS)).add(get(CashLine.WITHDRAWALS)); }
+        BigDecimal net() { return inflow().subtract(outflow()); }
+    }
+
+    public record PeriodComparison(String from, String to, BigDecimal opening, BigDecimal closing,
+                                   BigDecimal inflow, BigDecimal outflow, Map<CashLine, BigDecimal> totals,
+                                   List<PeriodRow> months) {}
+
+    public record PeriodRow(String month, BigDecimal opening, BigDecimal closing, BigDecimal inflow,
+                            BigDecimal outflow, BigDecimal interest, BigDecimal penalties, BigDecimal otherIncome,
+                            BigDecimal income, BigDecimal incomeChange) {}
 
     private boolean isLoanRepayment(TransactionType type) {
         return type == TransactionType.LOAN_REPAYMENT || type == TransactionType.LOAN_PRINCIPAL_PAYMENT

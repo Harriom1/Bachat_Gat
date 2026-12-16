@@ -102,7 +102,7 @@ public class AdminMemberController {
             @PathVariable String memberId,
             @AuthenticationPrincipal UserPrincipal principal) {
         groupSecurityService.validateGroupAccess(principal, groupId);
-        MemberRefund refund = memberExitService.exitMember(memberId, principal.getUsername(), "President removal");
+        MemberRefund refund = memberExitService.exitMember(groupId, memberId, principal.getUsername(), "President removal");
         return ResponseEntity.ok(ApiResponse.ok("Member exited and refund reserved successfully", refund));
     }
 

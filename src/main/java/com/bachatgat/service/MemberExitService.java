@@ -1,6 +1,7 @@
 package com.bachatgat.service;
 
 import com.bachatgat.exception.ResourceNotFoundException;
+import com.bachatgat.exception.InvalidFinancialOperationException;
 import com.bachatgat.model.Member;
 import com.bachatgat.model.MemberRefund;
 import com.bachatgat.model.MemberStatus;
@@ -31,16 +32,27 @@ public class MemberExitService {
     }
 
     public synchronized MemberRefund exitMember(String memberIdOrDocumentId, String actor, String reason) {
+        return exitMember(null, memberIdOrDocumentId, actor, reason);
+    }
+
+    public synchronized MemberRefund exitMember(String groupId, String memberIdOrDocumentId, String actor, String reason) {
         Member member = dataService.findMemberById(memberIdOrDocumentId)
-                .or(() -> dataService.findMemberByMemberId(memberIdOrDocumentId))
+                .filter(found -> groupId == null || groupId.equals(found.getGroupId()))
+                .or(() -> groupId == null ? dataService.findMemberByMemberId(memberIdOrDocumentId)
+                        : dataService.getMembersByGroupIdIncludingArchived(groupId).stream()
+                            .filter(found -> memberIdOrDocumentId.equalsIgnoreCase(found.getMemberId())).findFirst())
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found with ID: " + memberIdOrDocumentId));
         if (member.getStatus() == MemberStatus.EXITED) {
-            return dataService.findMemberRefundByMemberId(member.getMemberId())
-                    .orElseThrow(() -> new IllegalStateException("Member is already exited without a refund record."));
+            return dataService.getMemberRefundsByGroupId(member.getGroupId()).stream()
+                    .filter(refund -> member.getMemberId().equalsIgnoreCase(refund.getMemberId())).findFirst()
+                    .orElseThrow(() -> new InvalidFinancialOperationException("This member has already exited. No refund reservation was found."));
+        }
+        if (member.getStatus() != MemberStatus.ACTIVE) {
+            throw new InvalidFinancialOperationException("Only active members can exit with a refund.");
         }
         BigDecimal loanOutstanding = nz(member.getCurrentLoanOutstanding());
         if (loanOutstanding.signum() > 0) {
-            throw new IllegalStateException("Member cannot exit while loan outstanding is ₹" + loanOutstanding + ". Settle the loan first.");
+            throw new InvalidFinancialOperationException("Member cannot exit while loan outstanding is ₹" + loanOutstanding + ". Settle the loan first.");
         }
 
         // Savings and share balance are the member-owned refundable balance. Group
@@ -48,33 +60,12 @@ public class MemberExitService {
         BigDecimal refundable = nz(member.getTotalSavingsBalance());
         if (refundable.signum() == 0) refundable = nz(member.getCurrentShareBalance());
         if (refundable.signum() < 0) refundable = BigDecimal.ZERO;
-        BigDecimal available = groupFundService.getLendingCapacity(member.getGroupId());
-        if (refundable.compareTo(available) > 0) {
-            throw new IllegalStateException("The group does not currently have enough available funds to reserve this refund.");
-        }
-
-        Transaction reservation = transactionService.recordTransaction(
+        Transaction reservation = transactionService.newTransaction(
                 member.getGroupId(), member.getMemberId(), member.getFullName(), null,
                 TransactionType.REFUND, refundable, BigDecimal.ZERO, BigDecimal.ZERO,
                 LocalDate.now(), "EXIT-" + member.getMemberId(),
                 "Member exit refund reservation" + (reason == null || reason.isBlank() ? "" : ": " + reason),
                 "BANK_TRANSFER", actor);
-
-        // Reserve the group cash immediately and clear the member-owned balances.
-        // The bank transfer remains pending, but the amount must not remain in
-        // active/member savings while it is reserved for refund.
-        member.setTotalSavingsBalance(BigDecimal.ZERO);
-        member.setCurrentShareBalance(BigDecimal.ZERO);
-        member.setPendingSavings(BigDecimal.ZERO);
-        member.setStatus(MemberStatus.EXITED);
-        dataService.saveMember(member);
-
-        BigDecimal reservedAmount = refundable;
-        dataService.findGroupById(member.getGroupId()).ifPresent(group -> {
-            BigDecimal groupSavings = nz(group.getTotalSavingsBalance());
-            group.setTotalSavingsBalance(groupSavings.subtract(reservedAmount).max(BigDecimal.ZERO));
-            dataService.saveGroup(group);
-        });
 
         MemberRefund refund = new MemberRefund();
         refund.setGroupId(member.getGroupId());
@@ -86,7 +77,8 @@ public class MemberExitService {
         refund.setCreatedBy(actor);
         refund.setBalanceReserved(true);
         refund.setReservationTransactionId(reservation.getTransactionId());
-        MemberRefund saved = dataService.saveMemberRefund(refund);
+        MemberRefund saved = dataService.reserveMemberRefund(member, refund, reservation,
+                () -> groupFundService.getCurrentLendingCapacity(member.getGroupId()));
 
         auditService.log(member.getGroupId(), actor, actor, "MEMBER_EXIT_REFUND_RESERVED", "MEMBER_REFUND",
                 saved.getRefundId(), "ACTIVE", "EXITED / PENDING REFUND", "127.0.0.1");

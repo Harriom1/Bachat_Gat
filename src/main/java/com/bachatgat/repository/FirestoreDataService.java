@@ -841,6 +841,69 @@ public class FirestoreDataService {
                 .findFirst();
     }
 
+    /** Commits the exit, refund and ledger reservation as one write. */
+    public synchronized MemberRefund reserveMemberRefund(Member original, MemberRefund refund, Transaction reservation,
+            java.util.function.Supplier<BigDecimal> availableFunds) {
+        ensureLoaded("groups");
+        DocumentSnapshot memberVersion = null;
+        DocumentSnapshot groupVersion = null;
+        Member member;
+        Group group;
+        if (firestore == null) {
+            member = members.get(original.getId());
+            group = groups.get(original.getGroupId());
+        } else {
+            memberVersion = awaitLoanRead(firestore.collection("members").document(original.getId()).get());
+            groupVersion = awaitLoanRead(firestore.collection("groups").document(original.getGroupId()).get());
+            member = memberVersion.exists() ? fromSnapshot(memberVersion, Member.class, Member::setId) : null;
+            group = groupVersion.exists() ? fromSnapshot(groupVersion, Group.class, FirestoreDataService::loadGroup) : null;
+        }
+        if (member == null || group == null || member.getStatus() != MemberStatus.ACTIVE
+                || !original.getGroupId().equals(member.getGroupId())
+                || !Objects.equals(original.getUpdatedAt(), member.getUpdatedAt())) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException(
+                    "The member or group changed while preparing the refund. Refresh and retry.");
+        }
+
+        if (refund.getAmount().compareTo(availableFunds.get()) > 0) {
+            throw new com.bachatgat.exception.InvalidFinancialOperationException(
+                    "The group does not currently have enough available funds to reserve this refund.");
+        }
+
+        String key = UUID.randomUUID().toString();
+        refund.setId("refund-" + key);
+        refund.setRefundId("REF-" + key.substring(0, 8).toUpperCase(Locale.ROOT));
+        LocalDateTime now = LocalDateTime.now();
+        refund.setUpdatedAt(now);
+        BigDecimal groupSavings = aggregateAfter(group.getTotalSavingsBalance(), refund.getAmount().negate());
+        int activeCount = Math.max(0, group.getActiveMembersCount() - 1);
+        if (firestore != null) {
+            var batch = firestore.batch();
+            batch.update(memberVersion.getReference(), Map.of(
+                    "status", MemberStatus.EXITED.name(), "totalSavingsBalance", 0,
+                    "currentShareBalance", 0, "pendingSavings", 0,
+                    "updatedAt", objectMapper.convertValue(now, Object.class)), loanVersion(memberVersion));
+            batch.update(groupVersion.getReference(), Map.of("totalSavings", objectMapper.convertValue(groupSavings, Object.class),
+                    "totalSavingsBalance", objectMapper.convertValue(groupSavings, Object.class),
+                    "activeMembersCount", activeCount), loanVersion(groupVersion));
+            batch.create(firestore.collection("transactions").document(reservation.getId()), loanDocument(reservation));
+            batch.create(firestore.collection("memberRefunds").document(refund.getId()), loanDocument(refund));
+            awaitLoanRead(batch.commit());
+        }
+        member.setTotalSavingsBalance(BigDecimal.ZERO);
+        member.setCurrentShareBalance(BigDecimal.ZERO);
+        member.setPendingSavings(BigDecimal.ZERO);
+        member.setStatus(MemberStatus.EXITED);
+        member.setUpdatedAt(now);
+        group.setTotalSavingsBalance(groupSavings);
+        group.setActiveMembersCount(activeCount);
+        members.put(member.getId(), member);
+        groups.put(group.getId(), group);
+        transactions.put(reservation.getId(), reservation);
+        memberRefunds.put(refund.getId(), refund);
+        return refund;
+    }
+
     public MemberRefund saveMemberRefund(MemberRefund refund) {
         if (refund.getId() == null) refund.setId("refund-" + UUID.randomUUID().toString().substring(0, 8));
         if (refund.getRefundId() == null) refund.setRefundId("REF-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());

@@ -100,6 +100,19 @@ public class CollectionRecord {
     public void setWaivedLateFee(BigDecimal waivedLateFee) { this.waivedLateFee = waivedLateFee; }
     public BigDecimal getPaidLateFee() { return paidLateFee != null ? paidLateFee : BigDecimal.ZERO; }
     public void setPaidLateFee(BigDecimal paidLateFee) { this.paidLateFee = paidLateFee; }
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @com.google.cloud.firestore.annotation.Exclude
+    public BigDecimal getPendingLateFee() {
+        if (status == CollectionStatus.PAID || status == CollectionStatus.LATE) return BigDecimal.ZERO;
+        return getLateFeeAmount().subtract(getPaidLateFee()).subtract(getWaivedLateFee()).max(BigDecimal.ZERO);
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @com.google.cloud.firestore.annotation.Exclude
+    public BigDecimal getTotalReceived() {
+        return (paidAmount == null ? BigDecimal.ZERO : paidAmount).add(getPaidLateFee());
+    }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

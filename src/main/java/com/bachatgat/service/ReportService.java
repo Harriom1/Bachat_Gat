@@ -84,6 +84,10 @@ public class ReportService {
         return status;
     }
 
+    public GroupFundService.PeriodComparison comparePeriods(String groupId, String from, String to, boolean weekly) {
+        return weekly ? groupFundService.compareLatestWeek(groupId) : groupFundService.comparePeriods(groupId, from, to);
+    }
+
     public Map<String, Object> getMonthlyReport(String groupId, int month, int year) {
         if (month < 1 || month > 12) {
             throw new IllegalArgumentException("Month must be between 1 and 12.");

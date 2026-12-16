@@ -18,9 +18,95 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
 class GroupFundServiceTest {
+
+    @Test
+    void comparesDatedCashAndIncomeAcrossCalendarYears() {
+        FirestoreDataService data = mock(FirestoreDataService.class);
+        Transaction repayment = dated(TransactionType.LOAN_REPAYMENT, "2024-12-31", "120.25");
+        repayment.setInterestAmount(new BigDecimal("20.25"));
+        Transaction failed = dated(TransactionType.OTHER_INCOME, "2025-01-01", "900");
+        failed.setPaymentStatus("FAILED");
+        org.mockito.Mockito.when(data.getTransactionsByGroupId("group")).thenReturn(List.of(
+                dated(TransactionType.SHARE_COLLECTION, "2024-11-30", "500"),
+                repayment,
+                dated(TransactionType.OTHER_INCOME, "2025-01-01", "30.10"),
+                dated(TransactionType.MEMBER_INCOME_DISTRIBUTION, "2025-01-01", "30.10"),
+                dated(TransactionType.REFUND, "2025-01-05", "50"),
+                dated(TransactionType.OTHER_INCOME, "2025-03-01", "999"),
+                failed));
+        GroupIncome matchingReceipt = new GroupIncome();
+        matchingReceipt.setIncomeDate(LocalDate.parse("2025-01-01"));
+        matchingReceipt.setAmount(new BigDecimal("30.10"));
+        GroupIncome legacy = new GroupIncome();
+        legacy.setIncomeDate(LocalDate.parse("2024-12-15"));
+        legacy.setAmount(new BigDecimal("4.75"));
+        org.mockito.Mockito.when(data.getIncomesByGroupId("group")).thenReturn(List.of(matchingReceipt, legacy));
+
+        var report = new GroupFundService(data).comparePeriods("group", "2024-12", "2025-02");
+
+        assertEquals(new BigDecimal("500"), report.opening());
+        assertEquals(new BigDecimal("605.10"), report.closing());
+        assertEquals(new BigDecimal("100.00"), report.totals().get(GroupFundService.CashLine.PRINCIPAL));
+        assertEquals(3, report.months().size());
+        var december = report.months().getFirst();
+        var january = report.months().get(1);
+        var february = report.months().getLast();
+        assertEquals(new BigDecimal("25.00"), december.income());
+        org.junit.jupiter.api.Assertions.assertNull(december.incomeChange());
+        assertEquals(december.closing(), january.opening());
+        assertEquals(new BigDecimal("30.10"), january.income());
+        assertEquals(new BigDecimal("5.10"), january.incomeChange());
+        assertEquals(BigDecimal.ZERO, february.income());
+        assertEquals(new BigDecimal("-30.10"), february.incomeChange());
+    }
+
+    @Test
+    void rejectsInvalidRangesBeforeReadingTheLedger() {
+        FirestoreDataService data = mock(FirestoreDataService.class);
+        GroupFundService service = new GroupFundService(data);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.comparePeriods("group", "2024-12", "2024-11"));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.comparePeriods("group", "2000-01", "2024-12"));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.comparePeriods("group", "2024-13", "2025-01"));
+        org.mockito.Mockito.verifyNoInteractions(data);
+    }
+
+    @Test
+    void latestWeekIncludesSevenDaysAndRejectsFutureMonths() {
+        FirestoreDataService data = mock(FirestoreDataService.class);
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+        org.mockito.Mockito.when(data.getTransactionsByGroupId("group")).thenReturn(List.of(
+                dated(TransactionType.OTHER_INCOME, today.minusDays(7).toString(), "10"),
+                dated(TransactionType.OTHER_INCOME, today.minusDays(6).toString(), "20"),
+                dated(TransactionType.OTHER_INCOME, today.toString(), "30"),
+                dated(TransactionType.OTHER_INCOME, today.plusDays(1).toString(), "900")));
+        GroupFundService service = new GroupFundService(data);
+
+        var weekly = service.compareLatestWeek("group");
+
+        assertEquals(new BigDecimal("10"), weekly.opening());
+        assertEquals(new BigDecimal("60"), weekly.closing());
+        assertEquals(7, weekly.months().size());
+        assertEquals(today.minusDays(6).toString(), weekly.from());
+        assertEquals(today.toString(), weekly.to());
+        String nextMonth = java.time.YearMonth.from(today).plusMonths(1).toString();
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.comparePeriods("group", nextMonth, nextMonth));
+    }
+
+    private Transaction dated(TransactionType type, String date, String amount) {
+        Transaction transaction = new Transaction();
+        transaction.setType(type);
+        transaction.setDate(LocalDate.parse(date));
+        transaction.setAmount(new BigDecimal(amount));
+        return transaction;
+    }
 
     @Test
     void equalIncomeDistributionKeepsTheCashAndCreditsEachDashboardOnce() {
@@ -224,7 +310,15 @@ class GroupFundServiceTest {
         MemberExitService exitService = new MemberExitService(
                 dataService, new TransactionService(dataService), new AuditService(dataService), fundService);
 
-        var refund = exitService.exitMember(member.getId(), "admin", "Test exit");
+        assertThrows(com.bachatgat.exception.ResourceNotFoundException.class,
+                () -> exitService.exitMember("other-group", member.getId(), "admin", "Wrong group"));
+        var refund = exitService.exitMember(groupId, member.getId(), "admin", "Test exit");
+        var retry = exitService.exitMember(groupId, member.getId(), "admin", "Repeat exit");
+
+        assertEquals(refund.getRefundId(), retry.getRefundId());
+        assertEquals(1, dataService.getMemberRefundsByGroupId(groupId).size());
+        assertEquals(1, dataService.getTransactionsByGroupId(groupId).stream()
+                .filter(transaction -> transaction.getType() == TransactionType.REFUND).count());
 
         assertEquals(new BigDecimal("5000"), refund.getAmount());
         assertEquals("PENDING", refund.getStatus());

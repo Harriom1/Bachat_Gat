@@ -271,7 +271,7 @@ public class CollectionService {
                 .findFirst().orElse(null);
         if (current != null) {
             return remaining(current).signum() > 0
-                    ? current.getLateFeeAmount().subtract(current.getPaidLateFee()).max(BigDecimal.ZERO) : BigDecimal.ZERO;
+                    ? current.getPendingLateFee() : BigDecimal.ZERO;
         }
         GroupMasterData rules = rules(member.getGroupId(), month, today);
         return resolveMonthlyBachat(member.getGroupId(), month.atDay(1), rules).signum() > 0
@@ -348,15 +348,16 @@ public class CollectionService {
             LocalDate due = record != null ? dueDate(record, group, member, rules, today)
                     : MonthlyBachatCalendar.dueDate(group, member, rules, period);
             int days = MonthlyBachatCalendar.daysLate(due, today);
-            BigDecimal alreadyPaid = record != null ? record.getPaidLateFee() : BigDecimal.ZERO;
+            BigDecimal settledFee = record != null ? record.getPaidLateFee().add(record.getWaivedLateFee()) : BigDecimal.ZERO;
             BigDecimal penalty = calculateAccruedPenalty(lateFee(group, rules), due, today)
-                    .subtract(alreadyPaid).max(BigDecimal.ZERO);
+                    .subtract(settledFee).max(BigDecimal.ZERO);
             var row = new LinkedHashMap<String, Object>();
             row.put("memberId", member.getMemberId());
             row.put("memberName", member.getFullName());
             row.put("monthlyBachatAmount", expected);
             row.put("paidAmount", paid);
             row.put("amountPaid", paid);
+            row.put("totalReceived", record != null ? record.getTotalReceived() : BigDecimal.ZERO);
             row.put("remainingDue", remaining);
             row.put("remainingAmount", remaining);
             row.put("penalty", penalty);
@@ -549,7 +550,7 @@ public class CollectionService {
                 ? record.getPaidAmount() : BigDecimal.ZERO;
         BigDecimal remainingShare = expectedShare.subtract(alreadyPaidShare).max(BigDecimal.ZERO);
         BigDecimal accruedPenalty = eligible && remainingShare.signum() > 0
-                ? calculateAccruedPenalty(configuredLateFee, dueDate, payDate).subtract(record.getPaidLateFee()).max(BigDecimal.ZERO)
+                ? calculateAccruedPenalty(configuredLateFee, dueDate, payDate).subtract(record.getPaidLateFee()).subtract(record.getWaivedLateFee()).max(BigDecimal.ZERO)
                 : BigDecimal.ZERO;
 
         if (accruedPenalty.signum() == 0 && (lateFee.signum() > 0 || waivedFee.signum() > 0)) {
@@ -647,8 +648,8 @@ public class CollectionService {
             record.setPendingAmount(pending.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : pending);
 
             // Late fee tracking
-            record.setLateFeeAmount(lateFee);
-            record.setWaivedLateFee(waivedFee);
+            record.setLateFeeAmount(record.getPaidLateFee().add(record.getWaivedLateFee()).add(lateFee));
+            record.setWaivedLateFee(record.getWaivedLateFee().add(waivedFee));
             record.setPaidLateFee((record.getPaidLateFee() != null ? record.getPaidLateFee() : BigDecimal.ZERO).add(netLateFee));
 
             record.setPaymentDate(payDate);

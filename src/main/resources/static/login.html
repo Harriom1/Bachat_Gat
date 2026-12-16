@@ -176,7 +176,6 @@
       <div class="brand-icon">₹</div>
       <div>
         <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin: 0;" data-i18n="appName">Bachat Gat Portal</h2>
-        <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;" data-i18n="appSubtitle">Self-Help Group (SHG) Management Platform</p>
       </div>
     </div>
 
@@ -185,12 +184,9 @@
       <span data-subscriber-label></span>
     </div>
 
-    <!-- Title & Mode switcher -->
+    <!-- Sign in -->
     <div style="text-align: center; margin-bottom: 1rem;">
       <h3 style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-bottom: 0.2rem;" id="login-title-text" data-i18n="unifiedLoginTitle">Sign In</h3>
-      <p style="font-size: 0.78rem; color: #64748b; margin: 0;" id="login-subtitle-text">
-        Find your Bachat Gat by Group ID, then sign in with your credentials.
-      </p>
     </div>
 
     <div id="login-alert" style="display: none; padding: 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1rem;"></div>
@@ -200,15 +196,16 @@
       <!-- 1. SEARCH GROUP (results come from the backend) -->
       <div class="form-group mb-3" id="group-select-container">
         <label class="form-label" for="login-group-search">
-          <i class="bi bi-search text-primary"></i> <span data-i18n="searchBachatGat">Search Your Bachat Gat</span> *
+          <i class="bi bi-search text-primary"></i> Group ID
         </label>
         <div class="login-group-search-row" style="display:flex; gap:0.5rem;">
           <input id="login-group-search" class="form-control" type="search"
-                 placeholder="Enter your Bachat Gat Group ID" autocomplete="off" required>
+                 placeholder="Enter your Bachat Gat Group ID" autocomplete="off" aria-describedby="login-group-help">
           <button type="button" id="btn-search-group" class="btn-primary-custom" style="white-space:nowrap; padding:0.65rem 0.9rem;">
             <i class="bi bi-search"></i> <span data-i18n="search">Search</span>
           </button>
         </div>
+        <small id="login-group-help">Required for group accounts.</small>
         <div id="group-search-status" role="status" style="font-size:0.78rem; color:#64748b; margin-top:0.35rem;"></div>
       </div>
 
@@ -217,7 +214,6 @@
           <label class="form-label mb-0" for="login-username">
             <i class="bi bi-person-badge-fill text-primary"></i> <span data-i18n="usernameOrMobile">Username / Mobile / Login ID</span> *
           </label>
-          <a class="switch-mode-btn" id="btn-toggle-direct-mode" href="/login.html?mode=superadmin">Product / Super Admin sign-in</a>
         </div>
         <input type="text" id="login-username" class="form-control" placeholder="Enter username, Login ID, or mobile number" required autocomplete="username">
       </div>
@@ -309,7 +305,6 @@
   <script src="/assets/perf-v2/js/password-recovery.js?v=local-otp-1"></script>
   <script>
     let selectedGroup;
-    let directMode = false;
     let searchRevision = 0;
     const groupSearch = document.getElementById('login-group-search');
     const groupStatus = document.getElementById('group-search-status');
@@ -342,7 +337,7 @@
       groupStatus.textContent = 'Searching…';
       try {
         const groups = await api.searchPublicGroups(query);
-        if (requested !== searchRevision || directMode) return null;
+        if (requested !== searchRevision) return null;
         const key = query.toLowerCase();
         const group = (groups || []).find(item => [item.id, item.groupCode].some(id => id?.toLowerCase() === key));
         if (!group) {
@@ -356,19 +351,6 @@
         if (requested === searchRevision) groupStatus.textContent = 'Could not search for your Bachat Gat. Try again.';
         return null;
       }
-    }
-
-    function setDirectMode(enabled) {
-      if (enabled !== directMode) clearGroup();
-      directMode = enabled;
-      document.getElementById('group-select-container').hidden = enabled;
-      const modeLink = document.getElementById('btn-toggle-direct-mode');
-      modeLink.textContent = enabled ? 'Group sign-in' : 'Product / Super Admin sign-in';
-      modeLink.href = enabled ? '/login.html' : '/login.html?mode=superadmin';
-      document.getElementById('login-subtitle-text').textContent = enabled
-        ? 'Enter your Super Admin credentials.'
-        : 'Find your Bachat Gat by Group ID, then sign in with your credentials.';
-      hideAlert();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -387,21 +369,11 @@
         void searchGroup();
       });
       document.getElementById('btn-search-group').addEventListener('click', searchGroup);
-      setDirectMode(new URLSearchParams(location.search).get('mode') === 'superadmin');
-      document.getElementById('btn-toggle-direct-mode').addEventListener('click', event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        setDirectMode(!directMode);
-        history.replaceState(null, '', directMode ? '/login.html?mode=superadmin' : '/login.html');
-        (directMode ? usernameField : groupSearch).focus();
-      });
       document.addEventListener('password-recovered', event => {
         const groupId = event.detail?.groupId;
-        setDirectMode(!groupId);
-        if (groupId) {
-          groupSearch.value = groupId;
-          void searchGroup();
-        }
+        clearGroup();
+        groupSearch.value = groupId || '';
+        if (groupId) void searchGroup();
       });
 
       const form = document.getElementById('form-common-login');
@@ -418,9 +390,9 @@
         button.disabled = true;
         hideAlert();
         try {
-          const superAdmin = directMode;
-          const group = superAdmin ? null : (selectedGroup || await searchGroup());
-          if (superAdmin !== directMode || (!superAdmin && !group)) return;
+          const groupEntered = Boolean(groupSearch.value.trim());
+          const group = groupEntered ? (selectedGroup || await searchGroup()) : null;
+          if (groupEntered && !group) return;
           handleLoginSuccess(await api.login(identifier, password, group?.id || null));
         } catch (error) {
           showAlert(error.message || 'Unable to sign in.', 'danger');
@@ -435,13 +407,11 @@
         ['superadmin', 'superadmin', 'admin123']
       ]) {
         document.getElementById('btn-demo-' + role).addEventListener('click', () => {
-          setDirectMode(role === 'superadmin');
           usernameField.value = identifier;
           passwordField.value = password;
-          if (!directMode) {
-            groupSearch.value = 'bg-001';
-            void searchGroup();
-          }
+          clearGroup();
+          groupSearch.value = role === 'superadmin' ? '' : 'bg-001';
+          if (groupSearch.value) void searchGroup();
         });
       }
     });

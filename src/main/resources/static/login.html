@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - Bachat Gat Management Portal</title>
   <meta name="description" content="Secure login portal for Bachat Gat savings, loans, collections, and group financial management.">
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/subscriber-count.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"></noscript>
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/subscriber-count.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css"></noscript>
   <style>
     body {
       display: flex;
@@ -47,24 +47,24 @@
       margin-top: 0.35rem;
     }
     .role-badge-president {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
+      background: var(--border-color);
+      color: var(--primary);
+      border: 1px solid var(--border-color);
     }
     .role-badge-secretary {
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #bbf7d0;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--border-color);
     }
     .role-badge-treasurer {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fde68a;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--border-color);
     }
     .role-badge-member {
       background: #e0f2fe;
-      color: #075985;
-      border: 1px solid #bae6fd;
+      color: var(--primary);
+      border: 1px solid var(--border-color);
     }
     .demo-credentials-box {
       margin-top: 1.25rem;
@@ -101,11 +101,11 @@
     .demo-btn-super {
       grid-column: 1 / -1;
       justify-content: center;
-      background: #fef3c7;
-      color: #92400e;
+      background: var(--primary-light);
+      color: var(--primary);
     }
     .demo-btn-super:hover {
-      background: #fde68a;
+      background: var(--border-color);
     }
     .input-icon-wrap {
       position: relative;
@@ -124,7 +124,7 @@
     .switch-mode-btn {
       background: none;
       border: none;
-      color: #0284c7;
+      color: var(--primary);
       font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
@@ -162,7 +162,7 @@
 <body class="login-page">
   <div class="login-card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-      <a href="/guide.html" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 0.25rem 0.6rem; border-radius: 4px; border: 1px solid #bae6fd;">
+      <a href="/guide.html" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: var(--primary); background: #e0f2fe; padding: 0.25rem 0.6rem; border-radius: 4px; border: 1px solid var(--border-color);">
         <i class="bi bi-book-half"></i> Project Guide
       </a>
       <select class="lang-selector form-select" id="lang-select" style="font-size: 0.8rem; width: auto;">
@@ -189,7 +189,7 @@
     <div style="text-align: center; margin-bottom: 1rem;">
       <h3 style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-bottom: 0.2rem;" id="login-title-text" data-i18n="unifiedLoginTitle">Sign In</h3>
       <p style="font-size: 0.78rem; color: #64748b; margin: 0;" id="login-subtitle-text">
-        Choose your Bachat Gat & Name to sign in as President, Secretary, Treasurer, or Member
+        Find your Bachat Gat by Group ID, then sign in with your credentials.
       </p>
     </div>
 
@@ -204,44 +204,22 @@
         </label>
         <div class="login-group-search-row" style="display:flex; gap:0.5rem;">
           <input id="login-group-search" class="form-control" type="search"
-                 placeholder="Enter group name or Group ID" autocomplete="off" required>
+                 placeholder="Enter your Bachat Gat Group ID" autocomplete="off" required>
           <button type="button" id="btn-search-group" class="btn-primary-custom" style="white-space:nowrap; padding:0.65rem 0.9rem;">
             <i class="bi bi-search"></i> <span data-i18n="search">Search</span>
           </button>
         </div>
-        <select id="login-group-select" class="form-select" style="display:none; margin-top:0.5rem;" disabled>
-          <option value="">-- Select found Bachat Gat --</option>
-        </select>
-        <div id="group-search-status" style="font-size:0.78rem; color:#64748b; margin-top:0.35rem;"></div>
+        <div id="group-search-status" role="status" style="font-size:0.78rem; color:#64748b; margin-top:0.35rem;"></div>
       </div>
 
-      <!-- 2. MEMBER / PERSON DROPDOWN (Filtered by Selected Group) -->
-      <div class="form-group mb-3" id="person-select-container">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-          <label class="form-label mb-0" for="login-person-select">
-            <i class="bi bi-person-circle text-primary"></i> <span data-i18n="selectMember">Select Your Name</span> *
-          </label>
-          <span id="member-count-badge" style="font-size: 0.7rem; color: #64748b; display: none;"></span>
-        </div>
-        <select id="login-person-select" class="form-select" disabled>
-          <option value="">← Please choose Bachat Gat first</option>
-        </select>
-        <div id="selected-person-info" style="display: none; margin-top: 0.35rem;">
-          <span id="person-role-badge" class="role-badge-pill role-badge-member"></span>
-        </div>
-      </div>
-
-      <!-- 3. USERNAME / MOBILE / ID FIELD (kept hidden in guided mode) -->
       <div class="form-group mb-3">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.25rem;">
           <label class="form-label mb-0" for="login-username">
             <i class="bi bi-person-badge-fill text-primary"></i> <span data-i18n="usernameOrMobile">Username / Mobile / Login ID</span> *
           </label>
-          <button type="button" class="switch-mode-btn" id="btn-toggle-direct-mode">
-            Direct Login
-          </button>
+          <a class="switch-mode-btn" id="btn-toggle-direct-mode" href="/login.html?mode=superadmin">Product / Super Admin sign-in</a>
         </div>
-        <input type="text" id="login-username" class="form-control" placeholder="Select your name above" required autocomplete="username">
+        <input type="text" id="login-username" class="form-control" placeholder="Enter username, Login ID, or mobile number" required autocomplete="username">
       </div>
 
       <!-- 4. PASSWORD FIELD -->
@@ -263,7 +241,7 @@
       </button>
 
       <div style="text-align: center; margin-top: 0.85rem; padding-top: 0.65rem; border-top: 1px dashed #e2e8f0;">
-        <a href="/first-login.html" style="font-size: 0.8rem; color: #0284c7; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <a href="/first-login.html" style="font-size: 0.8rem; color: var(--primary); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem;">
           <i class="bi bi-shield-lock-fill"></i> First time logging in? Activate account & set password
         </a>
       </div>
@@ -300,7 +278,7 @@
     <div class="demo-credentials-box">
       <div style="font-weight: 700; color: #334155; margin-bottom: 0.2rem; display: flex; align-items: center; justify-content: space-between;">
         <span><i class="bi bi-stars text-warning"></i> Quick Demo Logins:</span>
-        <span style="font-size: 0.7rem; color: #64748b;">(Auto-selects name & fills password)</span>
+        <span style="font-size: 0.7rem; color: #64748b;">(Fills demo credentials)</span>
       </div>
       <div class="demo-btn-grid">
         <button type="button" class="demo-btn" id="btn-demo-president">
@@ -322,439 +300,151 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/subscriber-count.js" defer></script>
   <script src="/assets/perf-v2/js/mobile-otp.js?v=local-otp-1"></script>
   <script src="/assets/perf-v2/js/password-recovery.js?v=local-otp-1"></script>
   <script>
-    let publicGroups = [];
-    let groupMembersMap = {};
-    let isDirectMode = false;
-    let recoveredAccount;
-    document.addEventListener('password-recovered', event => { recoveredAccount = event.detail; });
+    let selectedGroup;
+    let directMode = false;
+    let searchRevision = 0;
+    const groupSearch = document.getElementById('login-group-search');
+    const groupStatus = document.getElementById('group-search-status');
+    const usernameField = document.getElementById('login-username');
+    const passwordField = document.getElementById('login-password');
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      // Always render the login screen first. This prevents stale browser
-      // credentials from sending a user directly to a protected dashboard
-      // before a fresh login has been completed.
+    function clearGroup() {
+      searchRevision++;
+      selectedGroup = null;
+      groupStatus.textContent = '';
+    }
+
+    function showSelectedGroup() {
+      if (!selectedGroup) return;
+      const language = localStorage.getItem('app_lang');
+      const group = selectedGroup;
+      const name = (language === 'mr' ? group.groupNameMr : language === 'hi' ? group.groupNameHi : null) || group.groupName;
+      groupStatus.textContent = name + ' (' + (group.groupCode || group.id) + ')';
+    }
+
+    async function searchGroup() {
+      clearGroup();
+      const query = groupSearch.value.trim();
+      if (!query) {
+        groupStatus.textContent = 'Enter your Bachat Gat Group ID.';
+        groupSearch.focus();
+        return null;
+      }
+      const requested = searchRevision;
+      groupStatus.textContent = 'Searching…';
+      try {
+        const groups = await api.searchPublicGroups(query);
+        if (requested !== searchRevision || directMode) return null;
+        const key = query.toLowerCase();
+        const group = (groups || []).find(item => [item.id, item.groupCode].some(id => id?.toLowerCase() === key));
+        if (!group) {
+          groupStatus.textContent = 'No group found for this ID.';
+          return null;
+        }
+        selectedGroup = group;
+        showSelectedGroup();
+        return group;
+      } catch {
+        if (requested === searchRevision) groupStatus.textContent = 'Could not search for your Bachat Gat. Try again.';
+        return null;
+      }
+    }
+
+    function setDirectMode(enabled) {
+      if (enabled !== directMode) clearGroup();
+      directMode = enabled;
+      document.getElementById('group-select-container').hidden = enabled;
+      const modeLink = document.getElementById('btn-toggle-direct-mode');
+      modeLink.textContent = enabled ? 'Group sign-in' : 'Product / Super Admin sign-in';
+      modeLink.href = enabled ? '/login.html' : '/login.html?mode=superadmin';
+      document.getElementById('login-subtitle-text').textContent = enabled
+        ? 'Enter your Super Admin credentials.'
+        : 'Find your Bachat Gat by Group ID, then sign in with your credentials.';
+      hideAlert();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
       api.setToken(null);
       Auth.setUser(null);
+      const lang = document.getElementById('lang-select');
+      lang.value = localStorage.getItem('app_lang') || 'en';
+      lang.addEventListener('change', () => {
+        localStorage.setItem('app_lang', lang.value);
+        showSelectedGroup();
+      });
+      groupSearch.addEventListener('input', clearGroup);
+      groupSearch.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        void searchGroup();
+      });
+      document.getElementById('btn-search-group').addEventListener('click', searchGroup);
+      setDirectMode(new URLSearchParams(location.search).get('mode') === 'superadmin');
+      document.getElementById('btn-toggle-direct-mode').addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        setDirectMode(!directMode);
+        history.replaceState(null, '', directMode ? '/login.html?mode=superadmin' : '/login.html');
+        (directMode ? usernameField : groupSearch).focus();
+      });
+      document.addEventListener('password-recovered', event => {
+        const groupId = event.detail?.groupId;
+        setDirectMode(!groupId);
+        if (groupId) {
+          groupSearch.value = groupId;
+          void searchGroup();
+        }
+      });
 
-      // Initialize language selector
-      const currentLang = localStorage.getItem('app_lang') || 'en';
-      const langSelect = document.getElementById('lang-select');
-      if (langSelect) {
-        langSelect.value = currentLang;
-        langSelect.addEventListener('change', () => {
-          localStorage.setItem('app_lang', langSelect.value);
-          renderGroupOptions();
-          const selectedGroupId = document.getElementById('login-group-select').value;
-          if (selectedGroupId && groupMembersMap[selectedGroupId]) {
-            renderPersonOptions(groupMembersMap[selectedGroupId]);
+      const form = document.getElementById('form-common-login');
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const identifier = usernameField.value.trim();
+        const password = passwordField.value;
+        if (!identifier || !password) {
+          showAlert('Enter your username, Login ID, or mobile number and password.', 'warning');
+          (!identifier ? usernameField : passwordField).focus();
+          return;
+        }
+        const button = document.getElementById('btn-login-submit');
+        button.disabled = true;
+        hideAlert();
+        try {
+          const superAdmin = directMode;
+          const group = superAdmin ? null : (selectedGroup || await searchGroup());
+          if (superAdmin !== directMode || (!superAdmin && !group)) return;
+          handleLoginSuccess(await api.login(identifier, password, group?.id || null));
+        } catch (error) {
+          showAlert(error.message || 'Unable to sign in.', 'danger');
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      for (const [role, identifier, password] of [
+        ['president', 'president', 'admin123'], ['secretary', 'secretary', 'admin123'],
+        ['treasurer', 'treasurer', 'admin123'], ['member', 'member', 'user123'],
+        ['superadmin', 'superadmin', 'admin123']
+      ]) {
+        document.getElementById('btn-demo-' + role).addEventListener('click', () => {
+          setDirectMode(role === 'superadmin');
+          usernameField.value = identifier;
+          passwordField.value = password;
+          if (!directMode) {
+            groupSearch.value = 'bg-001';
+            void searchGroup();
           }
         });
       }
-
-      // Group data is fetched only after the user searches. This avoids
-      // downloading every group on the login screen.
-      const searchButton = document.getElementById('btn-search-group');
-      const searchInput = document.getElementById('login-group-search');
-      searchButton.addEventListener('click', searchGroups);
-      searchInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          searchGroups();
-        }
-      });
-
-      // Group change event listener
-      const groupSelect = document.getElementById('login-group-select');
-      groupSelect.addEventListener('change', async (e) => {
-        const groupId = e.target.value;
-        if (groupId === '__SUPER_ADMIN__') {
-          enableDirectMode(false);
-          const personSelect = document.getElementById('login-person-select');
-          personSelect.innerHTML = '<option value="superadmin" data-username="superadmin" data-role="SUPER_ADMIN" data-roletitle="Super Admin">🛡️ System Super Admin (Platform Owner)</option>';
-          personSelect.disabled = false;
-          personSelect.value = 'superadmin';
-          const countBadge = document.getElementById('member-count-badge');
-          if (countBadge) {
-            countBadge.textContent = 'System Role';
-            countBadge.style.display = 'inline';
-          }
-          personSelect.dispatchEvent(new Event('change'));
-          document.getElementById('login-username').value = 'superadmin';
-          document.getElementById('login-password').value = 'admin123';
-        } else if (groupId === '__DIRECT__') {
-          enableDirectMode(true);
-        } else {
-          enableDirectMode(false);
-          await loadGroupMembers(groupId);
-        }
-      });
-
-      // Person change event listener
-      const personSelect = document.getElementById('login-person-select');
-      personSelect.addEventListener('change', (e) => {
-        const selectedVal = e.target.value;
-        const selectedOpt = personSelect.options[personSelect.selectedIndex];
-        if (!selectedVal) {
-          document.getElementById('selected-person-info').style.display = 'none';
-          document.getElementById('login-username').value = '';
-          return;
-        }
-
-        const username = selectedOpt.getAttribute('data-username') || selectedVal;
-        const role = (selectedOpt.getAttribute('data-role') || 'MEMBER').toUpperCase();
-        const roleTitle = selectedOpt.getAttribute('data-roletitle') || role;
-
-        document.getElementById('login-username').value = username;
-
-        // Show role badge
-        const badge = document.getElementById('person-role-badge');
-        badge.className = 'role-badge-pill';
-        badge.style.background = '';
-        badge.style.color = '';
-        if (role === 'SUPER_ADMIN') {
-          badge.classList.add('role-badge-president');
-          badge.style.background = '#4338ca';
-          badge.style.color = '#ffffff';
-          badge.innerHTML = `<i class="bi bi-shield-fill-check"></i> ${roleTitle}`;
-        } else if (role === 'PRESIDENT') {
-          badge.classList.add('role-badge-president');
-          badge.innerHTML = `<i class="bi bi-award-fill"></i> ${roleTitle}`;
-        } else if (role === 'SECRETARY') {
-          badge.classList.add('role-badge-secretary');
-          badge.innerHTML = `<i class="bi bi-file-earmark-text-fill"></i> ${roleTitle}`;
-        } else if (role === 'TREASURER') {
-          badge.classList.add('role-badge-treasurer');
-          badge.innerHTML = `<i class="bi bi-cash-stack"></i> ${roleTitle}`;
-        } else {
-          badge.classList.add('role-badge-member');
-          badge.innerHTML = `<i class="bi bi-person-fill"></i> ${roleTitle}`;
-        }
-        document.getElementById('selected-person-info').style.display = 'block';
-
-        // Set focus to password field
-        const pwdInput = document.getElementById('login-password');
-        if (pwdInput) pwdInput.focus();
-      });
-
-      // Toggle Direct Mode button
-      document.getElementById('btn-toggle-direct-mode').addEventListener('click', () => {
-        const username = document.getElementById('login-username').value.trim().toLowerCase();
-        if (!isDirectMode && username && username !== 'superadmin') {
-          showAlert('Only Super Admin can use Direct Login. Please choose your Bachat Gat and name.', 'warning');
-          return;
-        }
-        enableDirectMode(!isDirectMode);
-      });
-
-      // Common Login Form Submit
-      const form = document.getElementById('form-common-login');
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const username = document.getElementById('login-username').value.trim();
-        const password = document.getElementById('login-password').value;
-        const groupSelect = document.getElementById('login-group-select');
-        const groupId = groupSelect ? groupSelect.value : null;
-        const personSelect = document.getElementById('login-person-select');
-        const isSuper = username.toLowerCase() === 'superadmin';
-        const recovered = recoveredAccount?.username === username ? recoveredAccount : null;
-        const memberId = recovered ? (recovered.memberId || null)
-          : ((!isDirectMode && !isSuper && personSelect && personSelect.value !== 'superadmin') ? personSelect.value : null);
-        const cleanGroupId = recovered ? (recovered.groupId || null)
-          : ((isDirectMode || isSuper || groupId === '__DIRECT__' || groupId === '__SUPER_ADMIN__') ? null : (groupId || null));
-        const btn = document.getElementById('btn-login-submit');
-
-  if (!isDirectMode && !isSuper && !cleanGroupId) {
-    showAlert('Please choose your Bachat Gat before logging in.', 'warning');
-    const groupSearch = document.getElementById('login-group-search');
-    if (groupSearch) groupSearch.focus();
-    return;
-  }
-
-        if (!username) {
-          showAlert('Please select your name or enter username.', 'warning');
-          document.getElementById('login-username').focus();
-          return;
-        }
-
-        if (!password) {
-          showAlert('Please enter your password.', 'warning');
-          document.getElementById('login-password').focus();
-          return;
-        }
-
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Signing In...';
-        hideAlert();
-
-        try {
-          const res = await api.login(
-            username,
-            password,
-            cleanGroupId,
-            memberId
-          );
-          recoveredAccount = null;
-          handleLoginSuccess(res);
-        } catch (err) {
-          showAlert(err.message || 'Login failed. Please check your credentials.', 'danger');
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> <span data-i18n="login">Login to Portal</span>';
-        }
-      });
-
-      // Quick Demo Shortcuts
-      document.getElementById('btn-demo-president').addEventListener('click', async () => {
-        await selectDemoUser('PRESIDENT', 'president', 'admin123');
-      });
-      document.getElementById('btn-demo-secretary').addEventListener('click', async () => {
-        await selectDemoUser('SECRETARY', 'secretary', 'admin123');
-      });
-      document.getElementById('btn-demo-treasurer').addEventListener('click', async () => {
-        await selectDemoUser('TREASURER', 'treasurer', 'admin123');
-      });
-      document.getElementById('btn-demo-member').addEventListener('click', async () => {
-        await selectDemoUser('MEMBER', 'member', 'user123');
-      });
-      document.getElementById('btn-demo-superadmin').addEventListener('click', () => {
-        enableDirectMode(true);
-        document.getElementById('login-username').value = 'superadmin';
-        document.getElementById('login-password').value = 'admin123';
-        hideAlert();
-        const pwdInput = document.getElementById('login-password');
-        if (pwdInput) pwdInput.focus();
-      });
     });
-
-    async function searchGroups() {
-      const groupSelect = document.getElementById('login-group-select');
-      const searchInput = document.getElementById('login-group-search');
-      const status = document.getElementById('group-search-status');
-      const searchButton = document.getElementById('btn-search-group');
-      const query = searchInput.value.trim();
-
-      if (!query) {
-        showAlert('Please enter a Bachat Gat name or Group ID.', 'warning');
-        searchInput.focus();
-        return;
-      }
-
-      searchButton.disabled = true;
-      status.textContent = 'Searching BachatGat...';
-      groupSelect.style.display = 'none';
-      groupSelect.disabled = true;
-      try {
-        publicGroups = await api.searchPublicGroups(query);
-        if (!publicGroups || publicGroups.length === 0) {
-          status.textContent = 'BachatGat not found. Please check the group name or Group ID.';
-          document.getElementById('login-person-select').innerHTML = '<option value="">← Search a Bachat Gat first</option>';
-          document.getElementById('login-person-select').disabled = true;
-          return;
-        }
-        renderGroupOptions();
-        groupSelect.style.display = 'block';
-        groupSelect.disabled = false;
-        groupSelect.value = publicGroups.length === 1 ? publicGroups[0].id : '';
-        status.textContent = `${publicGroups.length} Bachat Gat${publicGroups.length === 1 ? '' : 's'} found.`;
-        if (groupSelect.value) await loadGroupMembers(groupSelect.value);
-      } catch (err) {
-        console.error('Failed to search groups:', err);
-        status.textContent = 'Unable to search right now. Please try again later.';
-      } finally {
-        searchButton.disabled = false;
-      }
-    }
-
-    async function loadGroups() {
-      // Retained for compatibility with older bookmarks/scripts. The guided
-      // login intentionally does not call the unfiltered groups endpoint.
-      try {
-        publicGroups = await api.getPublicGroups();
-        renderGroupOptions();
-        // If there's at least one group, automatically pre-select it
-        if (publicGroups && publicGroups.length > 0) {
-          groupSelect.value = publicGroups[0].id;
-          await loadGroupMembers(publicGroups[0].id);
-        }
-      } catch (err) {
-        console.error('Failed to load groups:', err);
-        groupSelect.innerHTML = '<option value="">Error loading groups</option>';
-      }
-    }
-
-    function renderGroupOptions() {
-      const groupSelect = document.getElementById('login-group-select');
-      const curVal = groupSelect ? groupSelect.value : '';
-      const lang = localStorage.getItem('app_lang') || 'en';
-
-      groupSelect.innerHTML = '<option value="">-- Choose your Bachat Gat --</option>';
-      (publicGroups || []).forEach(g => {
-        let name = g.groupName;
-        if (lang === 'mr' && g.groupNameMr) name = g.groupNameMr;
-        else if (lang === 'hi' && g.groupNameHi) name = g.groupNameHi;
-
-        const opt = document.createElement('option');
-        opt.value = g.id;
-        opt.textContent = `${name} (${g.groupCode || g.id})`;
-        groupSelect.appendChild(opt);
-      });
-
-      // Super Admin and Direct options at bottom
-      const superOpt = document.createElement('option');
-      superOpt.value = '__SUPER_ADMIN__';
-      superOpt.textContent = '🛡️ System Super Admin (Platform Owner)';
-      groupSelect.appendChild(superOpt);
-
-      const directOpt = document.createElement('option');
-      directOpt.value = '__DIRECT__';
-      directOpt.textContent = '⚡ Direct Login (Username & Password)';
-      groupSelect.appendChild(directOpt);
-
-      if (curVal) groupSelect.value = curVal;
-    }
-
-    async function loadGroupMembers(groupId) {
-      const personSelect = document.getElementById('login-person-select');
-      const countBadge = document.getElementById('member-count-badge');
-      if (!groupId || groupId === '__DIRECT__' || groupId === '__SUPER_ADMIN__') {
-        personSelect.innerHTML = '<option value="">← Please choose Bachat Gat first</option>';
-        personSelect.disabled = true;
-        countBadge.style.display = 'none';
-        return;
-      }
-
-      personSelect.disabled = true;
-      personSelect.innerHTML = '<option value="">Loading members & office bearers...</option>';
-
-      try {
-        if (!groupMembersMap[groupId]) {
-          groupMembersMap[groupId] = await api.getPublicGroupMembers(groupId);
-        }
-        renderPersonOptions(groupMembersMap[groupId]);
-      } catch (err) {
-        console.error('Failed to load group members:', err);
-        personSelect.innerHTML = '<option value="">Failed to load members</option>';
-      }
-    }
-
-    function renderPersonOptions(members) {
-      const personSelect = document.getElementById('login-person-select');
-      const countBadge = document.getElementById('member-count-badge');
-      const curVal = personSelect.value;
-      const lang = localStorage.getItem('app_lang') || 'en';
-
-      personSelect.innerHTML = '<option value="">-- Select Your Name & Role --</option>';
-
-      // Role translations
-      const roleLabels = {
-        en: { PRESIDENT: 'President', SECRETARY: 'Secretary', TREASURER: 'Treasurer', MEMBER: 'Member' },
-        mr: { PRESIDENT: 'अध्यक्ष', SECRETARY: 'सचिव', TREASURER: 'खजिनदार', MEMBER: 'सदस्य' },
-        hi: { PRESIDENT: 'अध्यक्ष', SECRETARY: 'सचिव', TREASURER: 'कोषाध्यक्ष', MEMBER: 'सदस्य' }
-      };
-      const curLabels = roleLabels[lang] || roleLabels.en;
-
-      // One common list for President, Secretary, Treasurer and Members.
-      // The role is display-only; the backend remains the authority.
-      (members || []).forEach(m => personSelect.appendChild(createPersonOption(m, lang, curLabels)));
-
-      personSelect.disabled = false;
-      countBadge.textContent = `${members.length} persons`;
-      countBadge.style.display = 'inline';
-
-      if (curVal) {
-        personSelect.value = curVal;
-        personSelect.dispatchEvent(new Event('change'));
-      }
-    }
-
-    function createPersonOption(m, lang, labels) {
-      let name = m.fullName;
-      if (lang === 'mr' && m.fullNameMr) name = m.fullNameMr;
-      else if (lang === 'hi' && m.fullNameHi) name = m.fullNameHi;
-
-      const role = (m.role || m.designation || 'MEMBER').toUpperCase();
-      const roleTitle = labels[role] || role;
-
-      const icon = role === 'PRESIDENT' ? '👑' : (role === 'SECRETARY' ? '📋' : (role === 'TREASURER' ? '💰' : '👤'));
-
-      const opt = document.createElement('option');
-      opt.value = m.personalMemberLogin ? m.id : (m.memberId || m.id || m.username);
-      opt.setAttribute('data-username', m.username || m.mobileNumber || m.memberId || '');
-      opt.setAttribute('data-role', role);
-      opt.setAttribute('data-roletitle', roleTitle);
-      opt.textContent = `${icon} ${name} (${roleTitle})`;
-      return opt;
-    }
-
-    function enableDirectMode(enabled) {
-      isDirectMode = enabled;
-      const groupContainer = document.getElementById('group-select-container');
-      const personContainer = document.getElementById('person-select-container');
-      const groupSelect = document.getElementById('login-group-select');
-      const personSelect = document.getElementById('login-person-select');
-      const toggleBtn = document.getElementById('btn-toggle-direct-mode');
-      const titleText = document.getElementById('login-title-text');
-      const subtitleText = document.getElementById('login-subtitle-text');
-
-      if (enabled) {
-        if (groupContainer) groupContainer.style.display = 'none';
-        if (personContainer) personContainer.style.display = 'none';
-        if (groupSelect) groupSelect.disabled = true;
-        if (personSelect) personSelect.disabled = true;
-        if (toggleBtn) toggleBtn.textContent = '← Bachat Gat Guided Mode';
-        if (titleText) titleText.textContent = 'Super Admin Sign In';
-        if (subtitleText) subtitleText.textContent = 'Enter your Super Admin username and password';
-        document.getElementById('login-username').placeholder = 'Super Admin username';
-        document.getElementById('login-username').focus();
-      } else {
-        if (groupContainer) groupContainer.style.display = 'block';
-        if (personContainer) personContainer.style.display = 'block';
-        if (groupSelect) groupSelect.disabled = false;
-        if (personSelect) {
-          personSelect.disabled = !groupSelect || !groupSelect.value || groupSelect.value === '__DIRECT__' || groupSelect.value === '__SUPER_ADMIN__';
-        }
-        if (toggleBtn) toggleBtn.textContent = 'Direct Login';
-        if (titleText) titleText.textContent = 'Sign In';
-        if (subtitleText) subtitleText.textContent = 'Choose your Bachat Gat & Name to sign in as President, Secretary, Treasurer, or Member';
-        document.getElementById('login-username').placeholder = 'Select your name above or enter username';
-      }
-    }
-
-    async function selectDemoUser(role, username, password) {
-      enableDirectMode(false);
-      const groupSelect = document.getElementById('login-group-select');
-      if (publicGroups && publicGroups.length > 0) {
-        groupSelect.value = publicGroups[0].id;
-        await loadGroupMembers(publicGroups[0].id);
-      }
-
-      // Find matching person option
-      const personSelect = document.getElementById('login-person-select');
-      let matched = false;
-      for (let i = 0; i < personSelect.options.length; i++) {
-        const opt = personSelect.options[i];
-        const optRole = opt.getAttribute('data-role');
-        const optUser = opt.getAttribute('data-username');
-        if (optRole === role || optUser === username) {
-          personSelect.selectedIndex = i;
-          personSelect.dispatchEvent(new Event('change'));
-          matched = true;
-          break;
-        }
-      }
-
-      // Set credentials
-      document.getElementById('login-username').value = username;
-      document.getElementById('login-password').value = password;
-      hideAlert();
-    }
 
     function handleLoginSuccess(res) {
       api.setToken(res.token);

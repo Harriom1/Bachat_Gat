@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Account Settings - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
 </head>
 <body>
   <div class="app-wrapper">
@@ -19,13 +19,12 @@
         <div class="brand-icon">₹</div>
         <div>
           <div class="brand-title" data-i18n="appName">Bachat Gat</div>
-          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">MEMBER</span>
+          <span class="brand-badge" style="background: rgb(7 89 133 / 0.2); color: var(--primary);">MEMBER</span>
         </div>
       </div>
       <ul class="sidebar-menu">
         <li class="menu-category">MY ACCOUNT</li>
         <li><a href="/user/dashboard.html" class="menu-item"><i class="bi bi-grid-1x2-fill menu-icon"></i><span data-i18n="dashboard">My Dashboard</span></a></li>
-        <li><a href="/user/profile.html" class="menu-item"><i class="bi bi-person-badge-fill menu-icon"></i><span data-i18n="profile">My Profile</span></a></li>
         <li><a href="/user/savings.html" class="menu-item"><i class="bi bi-piggy-bank-fill menu-icon"></i><span data-i18n="savings">My Savings</span></a></li>
         <li><a href="/user/collections.html" class="menu-item"><i class="bi bi-wallet2 menu-icon"></i><span data-i18n="collections">My Collections</span></a></li>
 
@@ -36,12 +35,10 @@
         <li class="menu-category">RECORDS & NOTICES</li>
         <li><a href="/user/transactions.html" class="menu-item"><i class="bi bi-journal-text menu-icon"></i><span data-i18n="transactions">My Transactions</span></a></li>
         <li><a href="/user/reports.html" class="menu-item"><i class="bi bi-bar-chart-fill menu-icon"></i><span data-i18n="reports">Reports</span></a></li>
-        <li><a href="/user/documents.html" class="menu-item"><i class="bi bi-folder-fill menu-icon"></i><span data-i18n="documents">My Documents</span></a></li>
-        <li><a href="/user/notifications.html" class="menu-item"><i class="bi bi-bell-fill menu-icon"></i><span data-i18n="notifications">Notifications</span></a></li>
         <li><a href="/user/settings.html" class="menu-item active"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -61,10 +58,10 @@
             <option value="hi">हिन्दी</option>
           </select>
           <div class="user-dropdown">
-            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">U</div>
+            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, var(--primary), var(--primary));">U</div>
             <div class="user-info">
               <span id="current-user-name" class="user-name">Member</span>
-              <span id="current-user-role" class="user-role" style="color: #10b981;">MEMBER</span>
+              <span id="current-user-role" class="user-role" style="color: var(--primary);">MEMBER</span>
             </div>
           </div>
         </div>
@@ -74,17 +71,16 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="settings">Account & Security Preferences</h1>
-            <p class="page-subtitle">Manage your portal password, display language, and mobile notification settings</p>
           </div>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem;">
           <div class="content-card" style="padding: 1.5rem;">
             <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--secondary);"><i class="bi bi-person-lock"></i> Change Username</h2>
-            <p class="text-muted" style="font-size:.85rem;">Current username: <strong id="current-username">-</strong></p>
             <form id="form-user-username">
-              <input type="text" id="u-new-username" class="form-control mb-3" minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]+" placeholder="New username" required>
-              <input type="text" id="u-confirm-username" class="form-control mb-3" minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]+" placeholder="Confirm new username" required>
+              <p class="text-muted">Current username <strong data-current-username></strong></p>
+              <input type="text" name="newUsername" aria-label="New username" autocomplete="username" class="form-control mb-3" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" placeholder="New username" required>
+              <input type="text" name="confirmUsername" aria-label="Confirm new username" autocomplete="off" class="form-control mb-3" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" placeholder="Confirm new username" required>
               <button type="submit" class="btn-outline-custom" style="width:100%;">Save Username</button>
             </form>
           </div>
@@ -151,10 +147,10 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v6/js/common.js?v=register-layout"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       if (!Auth.isAuthenticated()) {
@@ -162,21 +158,7 @@
         return;
       }
 
-      api.getCurrentUserProfile().then(user => {
-        document.getElementById('current-username').textContent = user.username || '-';
-      }).catch(() => {});
-
-      document.getElementById('form-user-username').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const next = document.getElementById('u-new-username').value.trim();
-        const confirm = document.getElementById('u-confirm-username').value.trim();
-        if (next !== confirm) { Common.showToast('Usernames do not match', 'warning'); return; }
-        try {
-          await api.changeUsername(next, confirm);
-          Common.showToast('Username changed. Please sign in again.', 'success');
-          Auth.logout();
-        } catch (err) { Common.showToast('Failed to change username: ' + err.message, 'danger'); }
-      });
+      Common.initUsernameForm();
 
       document.getElementById('form-user-password').addEventListener('submit', async (e) => {
         e.preventDefault();

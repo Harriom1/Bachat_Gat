@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Group Profile & Member Management - Bachat Gat Platform</title>
   <meta name="description" content="Manage Bachat Gat group profiles, members, office bearers, banking details, and archived records.">
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
   <style>
     .tab-nav {
       display: flex;
@@ -45,6 +45,7 @@
       display: block;
     }
   </style>
+<link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
 </head>
 <body>
   <div class="app-wrapper">
@@ -77,7 +78,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -109,23 +110,22 @@
 
       <div class="page-content">
         <!-- Page Header with Primary Actions -->
-        <div class="page-header">
+        <div class="page-header compact-title-row">
           <div>
             <h1 class="page-title" data-i18n="groupProfileTitle">Bachat Gat Profile & Member Management</h1>
-            <p class="page-subtitle" data-i18n="groupProfileSubtitle">Official registration numbers, office bearers, meeting schedule, designated bank accounts, and member roster</p>
           </div>
-          <div class="corner-page-actions" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-            <button id="btn-create-group" class="btn-primary-custom corner-action" onclick="openCreateGroupModal()" data-i18n="newGroupBtn" title="New Group Creation" aria-label="New Group Creation">
-              <i class="bi bi-plus-circle-fill"></i><span class="action-label">New Group Creation</span>
-            </button>
-            <button id="btn-edit-group" class="btn-outline-custom corner-action" data-i18n="editGroupBtn" title="Edit Group Profile" aria-label="Edit Group Profile">
+          <div class="corner-page-actions compact-title-actions">
+            <a id="btn-create-group" class="btn-primary-custom" href="/admin/super-dashboard.html?action=create" aria-label="Create new group" title="Create new group" hidden>
+              <i class="bi bi-plus-circle-fill"></i><span class="action-label" data-i18n="newGroupBtn">New Group Creation</span>
+            </a>
+            <button id="btn-edit-group" class="btn-outline-custom corner-action" data-i18n-title="editGroupBtn" title="Edit Group Profile" aria-label="Edit Group Profile">
               <i class="bi bi-pencil-square" aria-hidden="true"></i>
             </button>
           </div>
         </div>
 
         <!-- Group Profile Card Grid -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
           <!-- Card 1: Identifiers & Legal Details -->
           <div class="content-card" style="padding: 1.5rem;">
             <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
@@ -281,13 +281,13 @@
             </div>
             <div>
               <span class="text-muted" style="font-size: 0.775rem; font-weight: 600;" data-i18n="statNoLoans">MEMBERS WITH NO LOANS</span>
-              <h4 id="grp-stat-no-loans" style="font-size: 1.35rem; font-weight: 700; color: #8b5cf6; margin: 0.25rem 0 0 0;">0</h4>
+              <h4 id="grp-stat-no-loans" style="font-size: 1.35rem; font-weight: 700; color: var(--primary); margin: 0.25rem 0 0 0;">0</h4>
             </div>
           </div>
 
           <!-- Enrolled Members Table -->
-          <div class="table-responsive-wrapper">
-            <table class="data-table group-members-table">
+          <div class="table-responsive-wrapper readable-register-wrap" tabindex="0" role="region" aria-label="Members table">
+            <table class="data-table group-members-table readable-register members-wide-register">
               <thead>
                 <tr>
                   <th>Sr. No.</th>
@@ -316,7 +316,7 @@
                 <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem; color: var(--text-main);" data-i18n="groupLoanLedgerTitle">
                   <i class="bi bi-shield-check" style="color: var(--success);"></i> SHG Loan Transparency Ledger
                 </h2>
-                <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem;" data-i18n="strictlyReadOnly">
+                <span class="badge" style="background: rgb(7 89 133 / 0.15); color: var(--primary); font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem;" data-i18n="strictlyReadOnly">
                   COMMUNITY AUDIT • STRICTLY READ-ONLY
                 </span>
               </div>
@@ -372,7 +372,7 @@
       </div>
       <form id="form-create-group" novalidate>
         <div class="modal-body" style="padding: 1.25rem 1.5rem; max-height: calc(85vh - 130px); overflow-y: auto;">
-          <div id="create-group-error" style="display: none; background: #fee2e2; border: 1px solid #ef4444; border-radius: var(--radius-md); padding: 0.75rem 1rem; color: #991b1b; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+          <div id="create-group-error" style="display: none; background: var(--border-color); border: 1px solid var(--primary); border-radius: var(--radius-md); padding: 0.75rem 1rem; color: var(--primary); font-size: 0.85rem; margin-bottom: 1rem;"></div>
 
           <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem;">
             1. Group Identity & Share Capital
@@ -490,17 +490,17 @@
             </div>
 
             <!-- Dynamic Location-Based Bank Selector -->
-            <div class="form-group" style="grid-column: span 2; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 0.85rem 1rem;">
-              <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; color: #166534; font-weight: 700;">
+            <div class="form-group" style="grid-column: span 2; background: var(--primary-light); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1rem;">
+              <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; color: var(--primary); font-weight: 700;">
                 <span><i class="bi bi-bank2"></i> Select Bank Branch (Available in Selected District)</span>
-                <span id="cg-bank-badge" style="font-size: 0.75rem; font-weight: 600; color: #15803d; display: none;">
+                <span id="cg-bank-badge" style="font-size: 0.75rem; font-weight: 600; color: var(--primary); display: none;">
                   <i class="bi bi-patch-check-fill"></i> Branch & IFSC Mapped
                 </span>
               </label>
               <select id="cg-bankSelect" class="form-select" onchange="onBankSelectChange('cg')" style="background-color: #fff; font-weight: 500;">
                 <option value="">-- Choose Bank Branch in Location --</option>
               </select>
-              <small style="color: #166534; font-size: 0.75rem; display: block; margin-top: 4px;">
+              <small style="color: var(--primary); font-size: 0.75rem; display: block; margin-top: 4px;">
                 Selecting a bank automatically populates Bank Name and IFSC code. You can also select "Other Bank" to enter manually.
               </small>
             </div>
@@ -516,11 +516,11 @@
             <div class="form-group">
               <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
                 <span>IFSC Code</span>
-                <span id="cg-ifsc-verified-tag" style="font-size: 0.75rem; font-weight: 700; color: #059669;"></span>
+                <span id="cg-ifsc-verified-tag" style="font-size: 0.75rem; font-weight: 700; color: var(--primary);"></span>
               </label>
               <div style="position: relative;">
                 <input type="text" id="cg-ifsc" class="form-control" placeholder="e.g. SBIN0000301" style="text-transform: uppercase;" maxlength="11" oninput="onIfscDirectInput('cg')">
-                <button type="button" onclick="verifyIfscManually('cg')" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0.25rem 0.55rem; font-size: 0.75rem; background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 4px; color: #0284c7; cursor: pointer; font-weight: 600;">
+                <button type="button" onclick="verifyIfscManually('cg')" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0.25rem 0.55rem; font-size: 0.75rem; background: #e0f2fe; border: 1px solid var(--border-color); border-radius: 4px; color: var(--primary); cursor: pointer; font-weight: 600;">
                   <i class="bi bi-search"></i> Verify
                 </button>
               </div>
@@ -579,7 +579,7 @@
           </button>
         </div>
 
-        <div id="add-member-error" style="display: none; background: #fee2e2; border: 1px solid #ef4444; border-radius: var(--radius-md); padding: 0.75rem 1rem; color: #991b1b; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+        <div id="add-member-error" style="display: none; background: var(--border-color); border: 1px solid var(--primary); border-radius: var(--radius-md); padding: 0.75rem 1rem; color: var(--primary); font-size: 0.85rem; margin-bottom: 1rem;"></div>
 
         <!-- Tab 1: Select Existing Member -->
         <div id="tab-pane-existing" class="tab-pane active">
@@ -755,7 +755,7 @@
             </div>
 
             <!-- Mandatory Member Portal Password Setup (Requirement 1 & 2) -->
-            <h4 style="font-size: 0.95rem; font-weight: 700; color: #16a34a; margin-top: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-top: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
               <i class="bi bi-shield-lock-fill"></i> Member Login Credentials Setup (Mandatory)
             </h4>
             <div class="form-grid">
@@ -845,17 +845,17 @@
           </div>
 
           <!-- Location-based Bank Branch Selector -->
-          <div class="form-group mb-3" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 0.85rem 1rem;">
-            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; color: #166534; font-weight: 700;">
+          <div class="form-group mb-3" style="background: var(--primary-light); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1rem;">
+            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center; color: var(--primary); font-weight: 700;">
               <span><i class="bi bi-bank2"></i> Select Bank Branch (Available in District)</span>
-              <span id="edit-bank-badge" style="font-size: 0.75rem; font-weight: 600; color: #15803d; display: none;">
+              <span id="edit-bank-badge" style="font-size: 0.75rem; font-weight: 600; color: var(--primary); display: none;">
                 <i class="bi bi-patch-check-fill"></i> Branch & IFSC Mapped
               </span>
             </label>
             <select id="edit-bankSelect" class="form-select" onchange="onBankSelectChange('edit')" style="background-color: #fff; font-weight: 500;">
               <option value="">-- Choose Bank Branch in Location --</option>
             </select>
-            <small style="color: #166534; font-size: 0.75rem; display: block; margin-top: 4px;">
+            <small style="color: var(--primary); font-size: 0.75rem; display: block; margin-top: 4px;">
               Selecting a bank branch auto-populates Bank Name and IFSC code.
             </small>
           </div>
@@ -978,7 +978,7 @@
       </div>
       <form id="form-designate-bearer">
         <div class="modal-body" style="padding: 1.25rem 1.5rem; max-height: calc(85vh - 130px); overflow-y: auto;">
-          <div id="designate-error" style="display: none; background: #fee2e2; border: 1px solid #ef4444; border-radius: var(--radius-md); padding: 0.75rem 1rem; color: #991b1b; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+          <div id="designate-error" style="display: none; background: var(--border-color); border: 1px solid var(--primary); border-radius: var(--radius-md); padding: 0.75rem 1rem; color: var(--primary); font-size: 0.85rem; margin-bottom: 1rem;"></div>
 
           <div class="form-group" style="margin-bottom: 1rem;">
             <label class="form-label required">Select Role to Assign</label>
@@ -1017,7 +1017,7 @@
             </div>
           </div>
 
-          <h4 style="font-size: 0.92rem; font-weight: 700; color: #16a34a; margin-top: 1rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
+          <h4 style="font-size: 0.92rem; font-weight: 700; color: var(--primary); margin-top: 1rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
             <i class="bi bi-shield-lock-fill"></i> Login Credentials Setup (Mandatory)
           </h4>
           <div class="form-row">
@@ -1041,10 +1041,10 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js?v=loan-terms-20261123"></script>
+  <script src="/assets/perf-v3/js/api.js?v=loan-terms-20261123"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
-  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js?v=customize-loans-1"></script>
   <script src="/assets/perf-v2/js/bank-directory.js"></script>
   <script src="/assets/perf-v2/js/mobile-otp.js?v=local-otp-1"></script>
   <script>
@@ -1118,7 +1118,12 @@
         if (el) el.addEventListener('submit', fn);
       };
 
-      bindClick('btn-create-group', openCreateGroupModal);
+      const createGroupLink = document.getElementById('btn-create-group');
+      if (Auth.isSuperAdmin()) {
+        createGroupLink.hidden = false;
+      } else {
+        createGroupLink.remove();
+      }
       bindClick('btn-close-create-group', closeCreateGroupModal);
       bindClick('btn-cancel-create-group', closeCreateGroupModal);
       bindSubmit('form-create-group', handleCreateGroup);
@@ -1175,9 +1180,12 @@
         // Target group from URL param, stored activeGroupId, or first group
         const urlParamId = new URLSearchParams(window.location.search).get('id');
         const savedGroupId = localStorage.getItem('activeGroupId');
+        const assignedGroupId = Common.getAssignedGroupId();
         let targetId = null;
 
-        if (urlParamId && allGroups.some(g => g.id === urlParamId)) {
+        if (assignedGroupId) {
+          targetId = assignedGroupId;
+        } else if (urlParamId && allGroups.some(g => g.id === urlParamId)) {
           targetId = urlParamId;
         } else if (savedGroupId && allGroups.some(g => g.id === savedGroupId)) {
           targetId = savedGroupId;
@@ -1305,7 +1313,7 @@
 
     async function loadGroupMembers(groupId) {
       try {
-        groupMembers = await api.getMembers(groupId);
+        groupMembers = (await api.getMembers(groupId)).filter(member => member.status !== 'EXITED');
         renderGroupMembers(groupMembers);
         updateGroupStats(groupMembers);
       } catch (err) {
@@ -1319,11 +1327,7 @@
       const totalTarget = members.length * share;
       document.getElementById('grp-stat-target').textContent = Common.formatIndianCurrency(totalTarget);
 
-      // Suspended members retain their saved balance; only exited members are
-      // excluded from the group's member savings total.
-      const totalSavings = members
-        .filter(m => String(m.status || '').toUpperCase() !== 'EXITED')
-        .reduce((sum, m) => sum + Common.memberSavingsBalance(m), 0);
+      const totalSavings = members.reduce((sum, m) => sum + Common.memberSavingsBalance(m), 0);
       document.getElementById('grp-stat-savings').textContent = Common.formatIndianCurrency(totalSavings);
 
       const noLoans = members.filter(m => !m.activeLoanId || parseFloat(m.currentLoanOutstanding || 0) <= 0);
@@ -1350,7 +1354,7 @@
 
         let statusBadge = '<span class="status-badge badge-active">PAID</span>';
         if (pendingAmount > 0) {
-          statusBadge = '<span class="badge" style="background:#fef3c7; color:#92400e;">PENDING</span>';
+          statusBadge = '<span class="badge" style="background:var(--primary-light); color:var(--primary);">PENDING</span>';
         }
 
         return `
@@ -1374,10 +1378,10 @@
                 <button class="btn-action-icon" title="View Member 360 Dossier" aria-label="View Member 360 Dossier" onclick="window.location.href='/admin/member-details.html?id=${m.memberId}'">
                   <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
                 </button>
-                <button class="btn-action-icon remove-action" title="Remove from Group" aria-label="Remove from Group" onclick="handleRemoveMember('${m.memberId}', '${escapeHtml(m.fullName)}')">
-                  <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7h6m-8 0h10m-7 0v10m3-10v10M6 7l1 13h10l1-13M10 4h4l1 3H9l1-3Z"></path><path d="M17 14h4m-2-2v4"></path></svg>
-                </button>
-                ${canArchiveMembers() && m.status === 'ACTIVE' ? `<button class="btn-action-icon" title="Delete member (retain history)" aria-label="Delete member" onclick="softDeleteMember('${m.id || m.memberId}', '${escapeHtml(m.fullName)}')"><i class="bi bi-archive-fill text-danger"></i></button>` : ''}
+                ${m.status === 'ACTIVE' ? `<button class="btn-action-icon remove-action" title="Exit member and reserve refund" aria-label="Exit member and reserve refund" onclick="handleRemoveMember('${m.memberId}', '${escapeHtml(m.fullName)}')">
+                  <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="3"></circle><path d="M3 20v-2a5 5 0 0 1 5-5h2m4 3h7m-3-3 3 3-3 3"></path></svg>
+                </button>` : ''}
+                ${canArchiveMembers() && m.status === 'ACTIVE' ? `<button class="btn-action-icon" title="Delete member (retain history)" aria-label="Delete member" onclick="softDeleteMember('${m.id || m.memberId}', '${escapeHtml(m.fullName)}')"><svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"></path></svg></button>` : ''}
               </div>
             </td>
           </tr>
@@ -1386,12 +1390,6 @@
     }
 
     // Modal 1: Create Group Logic
-    function openCreateGroupModal() {
-      document.getElementById('create-group-error').style.display = 'none';
-      document.getElementById('modal-create-group').classList.add('show');
-      handleLocationInput('cg');
-    }
-
     function closeCreateGroupModal() {
       Common.closeModal('modal-create-group');
     }
@@ -1801,13 +1799,13 @@
 
     async function handleRemoveMember(memberId, memberName) {
       const curName = currentGroup.groupName || currentGroup.name || 'Group';
-      if (!confirm(`Are you sure you want to remove member ${memberName} (${memberId}) from ${curName}?`)) {
+      if (!confirm(`Exit ${memberName} (${memberId}) from ${curName} and reserve the refund?`)) {
         return;
       }
 
       try {
-        await api.removeMemberFromGroup(currentGroup.id, memberId);
-        Common.showToast(`Member ${memberName} removed from group.`, 'success');
+        const refund = await api.removeMemberFromGroup(currentGroup.id, memberId);
+        Common.showToast(`Member exited. Refund ${refund.refundId} reserved for ${Common.formatINR(refund.amount)}.`, 'success');
         await loadGroupMembers(currentGroup.id);
       } catch (err) {
         Common.showToast('Could not remove member: ' + err.message, 'danger');
@@ -1878,10 +1876,6 @@
       toggleMultipleLoanEditFields();
 
       Common.openModal('modal-edit-group');
-    }
-
-    function openCreateGroupModal() {
-      window.location.href = '/admin/super-dashboard.html?action=create';
     }
 
     function toggleMultipleLoanEditFields() {

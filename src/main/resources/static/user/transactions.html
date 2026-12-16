@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Transactions - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
 </head>
 <body>
   <div class="app-wrapper">
@@ -19,13 +20,12 @@
         <div class="brand-icon">₹</div>
         <div>
           <div class="brand-title" data-i18n="appName">Bachat Gat</div>
-          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">MEMBER</span>
+          <span class="brand-badge" style="background: rgb(7 89 133 / 0.2); color: var(--primary);">MEMBER</span>
         </div>
       </div>
       <ul class="sidebar-menu">
         <li class="menu-category">MY ACCOUNT</li>
         <li><a href="/user/dashboard.html" class="menu-item"><i class="bi bi-grid-1x2-fill menu-icon"></i><span data-i18n="dashboard">My Dashboard</span></a></li>
-        <li><a href="/user/profile.html" class="menu-item"><i class="bi bi-person-badge-fill menu-icon"></i><span data-i18n="profile">My Profile</span></a></li>
         <li><a href="/user/savings.html" class="menu-item"><i class="bi bi-piggy-bank-fill menu-icon"></i><span data-i18n="savings">My Savings</span></a></li>
         <li><a href="/user/collections.html" class="menu-item"><i class="bi bi-wallet2 menu-icon"></i><span data-i18n="collections">My Collections</span></a></li>
 
@@ -36,12 +36,10 @@
         <li class="menu-category">RECORDS & NOTICES</li>
         <li><a href="/user/transactions.html" class="menu-item active"><i class="bi bi-journal-text menu-icon"></i><span data-i18n="transactions">My Transactions</span></a></li>
         <li><a href="/user/reports.html" class="menu-item"><i class="bi bi-bar-chart-fill menu-icon"></i><span data-i18n="reports">Reports</span></a></li>
-        <li><a href="/user/documents.html" class="menu-item"><i class="bi bi-folder-fill menu-icon"></i><span data-i18n="documents">My Documents</span></a></li>
-        <li><a href="/user/notifications.html" class="menu-item"><i class="bi bi-bell-fill menu-icon"></i><span data-i18n="notifications">Notifications</span></a></li>
         <li><a href="/user/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -61,24 +59,26 @@
             <option value="hi">हिन्दी</option>
           </select>
           <div class="user-dropdown">
-            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">U</div>
+            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, var(--primary), var(--primary));">U</div>
             <div class="user-info">
               <span id="current-user-name" class="user-name">Member</span>
-              <span id="current-user-role" class="user-role" style="color: #10b981;">MEMBER</span>
+              <span id="current-user-role" class="user-role" style="color: var(--primary);">MEMBER</span>
             </div>
           </div>
         </div>
       </header>
 
       <div class="page-content">
-        <div class="page-header">
+        <div class="page-header compact-title-row">
           <div>
             <h1 class="page-title" data-i18n="transactions">My Financial Ledger</h1>
-            <p class="page-subtitle">Detailed history of your monthly savings deposits, loan repayments, and loan disbursements</p>
           </div>
-          <div>
-            <button id="btn-export-csv" class="btn-outline-custom">
-              <i class="bi bi-download"></i> Export CSV
+          <div class="compact-title-actions">
+            <button id="btn-export-csv" class="btn-outline-custom" title="Export CSV" aria-label="Export CSV">
+              <i class="bi bi-download" aria-hidden="true"></i><span class="action-label">Export CSV</span>
+            </button>
+            <button type="button" id="btn-export-pdf" class="btn-outline-custom" aria-label="Export PDF" title="Export PDF">
+              <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="action-label">Export PDF</span>
             </button>
           </div>
         </div>
@@ -127,8 +127,8 @@
         </div>
 
         <div class="content-card">
-          <div class="table-responsive">
-            <table class="data-table">
+          <div class="table-responsive ledger-table-wrap readable-register-wrap" tabindex="0" role="region" aria-label="Transaction table">
+            <table class="data-table readable-register transaction-wide-register ledger-table">
               <thead>
                 <tr>
                   <th>Date & Time</th>
@@ -157,10 +157,10 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v6/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let myTransactions = [];
     let filteredTransactions = [];
@@ -203,7 +203,8 @@
         document.getElementById('user-filter-type').addEventListener('change', applyFilters);
         document.getElementById('user-filter-month').addEventListener('change', applyFilters);
         document.getElementById('user-filter-year').addEventListener('change', applyFilters);
-        document.getElementById('btn-export-csv').addEventListener('click', exportToCsv);
+        document.getElementById('btn-export-csv').addEventListener('click', () => exportTransactions('csv'));
+      document.getElementById('btn-export-pdf').addEventListener('click', () => exportTransactions('pdf'));
         document.getElementById('user-transactions-page-prev').addEventListener('click', () => goToTransactionPage(currentTransactionPage - 1));
         document.getElementById('user-transactions-page-next').addEventListener('click', () => goToTransactionPage(currentTransactionPage + 1));
       } catch (err) {
@@ -258,7 +259,11 @@
         return;
       }
 
-      tbody.innerHTML = txns.map(t => {
+      tbody.innerHTML = transactionRows(txns);
+    }
+
+    function transactionRows(txns) {
+      return txns.map(t => {
         const isInflow = ['MEMBER_SAVING', 'SHARE_CONTRIBUTION', 'LOAN_REPAYMENT', 'EXTRA_LOAN_PAYMENT'].includes(t.type);
         const pFormatted = t.principalAmount ? Common.formatIndianCurrency(t.principalAmount) : '-';
         const iFormatted = t.interestAmount ? Common.formatIndianCurrency(t.interestAmount) : '-';
@@ -266,7 +271,7 @@
         return `
           <tr>
             <td>${Common.formatDateTime(t.date || t.createdAt)}</td>
-            <td><span class="badge" style="background: var(--bg-main); color: var(--text-main); font-weight: 600;">${escapeHtml(t.type.replace(/_/g, ' '))}</span></td>
+            <td>${escapeHtml(t.type.replace(/_/g, ' '))}</td>
             <td>${t.loanId ? `<span style="font-family: monospace;">${escapeHtml(t.loanId)}</span>` : '-'}</td>
             <td style="text-align: right;">${pFormatted}</td>
             <td style="text-align: right;">${iFormatted}</td>
@@ -275,19 +280,16 @@
                 ${Common.formatIndianCurrency(t.amount)}
               </strong>
             </td>
-            <td><small class="text-muted">${escapeHtml(t.description || t.reference || '-')}</small></td>
+            <td class="ledger-description"><small class="text-muted">${escapeHtml(t.description || t.reference || '-')}</small></td>
           </tr>
         `;
       }).join('');
     }
 
-    async function exportToCsv() {
-      if (!filteredTransactions || filteredTransactions.length === 0) {
-        Common.showToast('No transactions to export', 'warning');
-        return;
-      }
-      await Common.downloadTableWorkbooks([document.querySelector('table.data-table')], 'my-transactions');
-      Common.showToast('Transactions Excel workbook downloaded.', 'success');
+    function exportTransactions(format) {
+      const table = document.getElementById('user-txns-tbody').closest('table').cloneNode(true);
+      table.tBodies[0].innerHTML = transactionRows(filteredTransactions);
+      Common.exportTable(table, 'My transactions', format);
     }
 
     function escapeHtml(str) {

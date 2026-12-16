@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Group Expenses - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/admin.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
 </head>
 <body>
   <div class="app-wrapper">
@@ -45,7 +46,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -78,57 +79,30 @@
       </header>
 
       <div class="page-content">
-        <div class="page-header">
+        <div class="page-header compact-title-row">
           <div>
             <h1 class="page-title">Group Expenses & Outflows</h1>
-            <p class="page-subtitle">Track administrative expenses, stationery, audit fees, and meeting logistics</p>
           </div>
-          <button id="btn-add-expense" class="btn-primary-custom corner-action" title="Record Expense" aria-label="Record Expense">
-            <i class="bi bi-plus-circle-fill"></i><span class="action-label">Record Expense</span>
-          </button>
-          <button id="btn-download-expenses" class="btn-outline-custom corner-action" title="Download expenses table"><i class="bi bi-file-earmark-excel"></i><span class="action-label">Download Excel</span></button>
+          <div class="compact-title-actions stacked-title-actions">
+            <button id="btn-add-expense" class="btn-primary-custom corner-action" title="Record Expense" aria-label="Record Expense">
+              <i class="bi bi-plus-circle-fill"></i><span class="action-label">Record Expense</span>
+            </button>
+            <button id="btn-download-expenses" class="btn-outline-custom corner-action" title="Download expenses table" aria-label="Download expenses table"><i class="bi bi-file-earmark-excel"></i><span class="action-label">Download Excel</span></button>
+          </div>
         </div>
 
         <!-- Metrics -->
-        <div class="metrics-grid compact-expense-table" style="margin-bottom: 1.5rem;">
-          <div class="metric-card danger">
-            <div class="metric-header">
-              <span class="metric-label">Total Group Expenses</span>
-              <div class="metric-icon-wrap icon-red"><i class="bi bi-wallet2"></i></div>
-            </div>
-            <div id="metric-total-exp" class="metric-value">₹0</div>
-            <div class="metric-sub">Deducted from cash/bank reserve</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label">Stationery & Books</span>
-              <div class="metric-icon-wrap icon-blue"><i class="bi bi-book-fill"></i></div>
-            </div>
-            <div id="metric-stationery-exp" class="metric-value">₹0</div>
-            <div class="metric-sub">Registers, passbooks & stamp pads</div>
-          </div>
-          <div class="metric-card warning">
-            <div class="metric-header">
-              <span class="metric-label">Audit & Legal Fees</span>
-              <div class="metric-icon-wrap icon-yellow"><i class="bi bi-shield-check"></i></div>
-            </div>
-            <div id="metric-audit-exp" class="metric-value">₹0</div>
-            <div class="metric-sub">Annual CA audit & compliance</div>
-          </div>
-          <div class="metric-card secondary">
-            <div class="metric-header">
-              <span class="metric-label">Meetings & Logistics</span>
-              <div class="metric-icon-wrap icon-teal"><i class="bi bi-cup-hot-fill"></i></div>
-            </div>
-            <div id="metric-other-exp" class="metric-value">₹0</div>
-            <div class="metric-sub">Tea, travel & hall rent</div>
-          </div>
-        </div>
+        <dl class="summary-chips summary-chip-grid spaced-summary">
+          <div class="ui-chip summary-chip"><dt>Total Group Expenses</dt><dd id="metric-total-exp">₹0</dd><dd class="summary-chip-note">Deducted from cash/bank reserve</dd></div>
+          <div class="ui-chip summary-chip"><dt>Stationery & Books</dt><dd id="metric-stationery-exp">₹0</dd><dd class="summary-chip-note">Registers, passbooks & stamp pads</dd></div>
+          <div class="ui-chip summary-chip"><dt>Audit & Legal Fees</dt><dd id="metric-audit-exp">₹0</dd><dd class="summary-chip-note">Annual CA audit & compliance</dd></div>
+          <div class="ui-chip summary-chip"><dt>Meetings & Logistics</dt><dd id="metric-other-exp">₹0</dd><dd class="summary-chip-note">Tea, travel & hall rent</dd></div>
+        </dl>
 
         <!-- Table -->
         <div class="content-card">
-          <div class="table-responsive">
-            <table id="expenses-table" class="data-table" data-export-name="Group Expenses">
+          <div class="table-responsive readable-register-wrap" tabindex="0" role="region" aria-label="Financial transactions">
+            <table id="expenses-table" class="data-table readable-register financial-wide-register" data-export-name="Group Expenses">
               <thead>
                 <tr>
                   <th>Expense ID</th>
@@ -228,7 +202,7 @@
       </div>
       <form id="form-distribute-expense">
         <input type="hidden" id="dist-exp-id">
-        <div class="info-banner mb-3" style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.75rem; border-radius: 4px;">
+        <div class="info-banner mb-3" style="background: rgb(7 89 133 / 0.1); border-left: 4px solid var(--danger); padding: 0.75rem; border-radius: 4px;">
           <div>Expense: <strong id="dist-exp-title">-</strong></div>
           <div>Total Outflow: <strong id="dist-exp-amount" style="color: var(--danger); font-size: 1.15rem;">₹0</strong></div>
         </div>
@@ -258,10 +232,10 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let expensesList = [];
 
@@ -334,7 +308,7 @@
       tbody.innerHTML = list.map(e => {
         const isDist = e.distributed;
         const statusBadge = isDist
-          ? `<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #dc2626; font-weight: 600;"><i class="bi bi-check-circle"></i> Distributed (${escapeHtml(e.distributionRule || 'EQUAL')})</span>`
+          ? `<span class="badge" style="background: rgb(7 89 133 / 0.15); color: var(--primary); font-weight: 600;"><i class="bi bi-check-circle"></i> Distributed (${escapeHtml(e.distributionRule || 'EQUAL')})</span>`
           : `<span class="badge" style="background: rgba(100, 116, 139, 0.15); color: #475569; font-weight: 600;">Group Reserve</span>`;
 
         const actionBtn = isDist

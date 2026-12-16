@@ -59,6 +59,7 @@ class PersonalMemberLoginTest {
 
         var loggedIn = auth.login(login("demo.office.bearer.member", "personal-password", group.getId(), personal.getId()));
         assertEquals(Role.MEMBER, loggedIn.getRole());
+        assertEquals(Role.MEMBER, auth.login(login("demo.office.bearer.member", "personal-password", group.getId(), null)).getRole());
         assertTrue(loggedIn.isFirstLogin());
         assertEquals(new BigDecimal("7500"),
                 data.findMemberByMemberId(loggedIn.getMemberId()).orElseThrow().getCurrentShareBalance());
@@ -75,6 +76,26 @@ class PersonalMemberLoginTest {
                 auth.login(login("demo.office.bearer.member", "new-personal-password", group.getId(), personal.getId())).getRole());
         assertEquals("office-example", member.getLoginUsername());
         assertEquals(secretary.getId(), data.findUserByMemberId(member.getMemberId()).orElseThrow().getId());
+    }
+
+    @Test
+    void signsInWithinSelectedGroupByUsernameLoginIdOrMobile() {
+        Group first = data.saveGroup(new Group());
+        Group second = data.saveGroup(new Group());
+        User a = new User("office-a", encoder.encode("password-a"), null,
+                "Office A", Role.PRESIDENT, first.getId(), null);
+        a.setMobileNumber("9999999999");
+        data.saveUser(a);
+        User b = new User("office-b", encoder.encode("password-b"), null,
+                "Office B", Role.PRESIDENT, second.getId(), null);
+        b.setMobileNumber("9999999999");
+        data.saveUser(b);
+
+        assertEquals(first.getId(), auth.login(login("office-a", "password-a", first.getId(), null)).getGroupId());
+        assertEquals(first.getId(), auth.login(login(a.getId(), "password-a", first.getId(), null)).getGroupId());
+        assertEquals(second.getId(), auth.login(login("9999999999", "password-b", second.getId(), null)).getGroupId());
+        assertThrows(UnauthorizedException.class, () -> auth.login(login("9999999999", "password-a", second.getId(), null)));
+        assertThrows(UnauthorizedException.class, () -> auth.login(login("office-a", "password-a", null, null)));
     }
 
     private LoginRequest login(String username, String password, String groupId, String selection) {

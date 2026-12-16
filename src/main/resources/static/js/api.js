@@ -203,7 +203,7 @@ class ApiClient {
     const method = (options.method || 'GET').toUpperCase();
     const token = this.getToken();
     const relative = url.startsWith('/api/');
-    const auth = /^\/auth\/(?:login|member-login|member-first-login-setup|change-password)$/.test(endpoint);
+    const auth = /^\/auth\/(?:login|member-login|member-first-login-setup)$/.test(endpoint);
     const scope = relative && method === 'GET' && cacheScope(token, displayCache, url);
     const sameSession = () => this.getToken() === token && (!scope
       || (localStorage.getItem(cacheSessionKey) === scope.session && scope.expires > Date.now()));

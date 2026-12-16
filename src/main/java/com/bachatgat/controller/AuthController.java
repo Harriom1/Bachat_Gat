@@ -35,12 +35,6 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(authService.searchPublicGroups(query)));
     }
 
-    @GetMapping("/groups/{groupId}/members")
-    public ResponseEntity<ApiResponse<List<MemberDropdownDTO>>> getPublicGroupMembers(@PathVariable String groupId) {
-        List<MemberDropdownDTO> members = authService.getPublicGroupMembers(groupId);
-        return ResponseEntity.ok(ApiResponse.ok(members));
-    }
-
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = authService.login(request);

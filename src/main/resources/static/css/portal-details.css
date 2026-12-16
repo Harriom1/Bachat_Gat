@@ -1,0 +1,327 @@
+/* Compact summaries reuse the portal chip colors and type scale. */
+.detail-summary-title {
+  margin: 0 0 .75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.summary-chips.summary-chip-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .5rem;
+  margin: 0;
+}
+
+.app-main .summary-chip-grid > .summary-chip {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: .2rem .65rem;
+  padding: .5rem .8rem;
+  border-radius: var(--radius-md);
+}
+
+.app-main .summary-chip-grid > [hidden] { display: none !important; }
+
+.summary-chip-grid dt,
+.summary-chip-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary-chip-grid dd {
+  color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.summary-chip-grid dd.summary-chip-note {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-weight: 400;
+  white-space: normal;
+  text-align: start;
+}
+
+.app-main .ledger-table-wrap {
+  max-width: 100%;
+  overflow-x: auto !important;
+}
+
+.app-main .ledger-table :is(th, .ledger-description, .ui-chip) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.app-main .ledger-description {
+  min-width: 9rem;
+  max-width: 26rem;
+}
+
+@media (max-width: 768px) {
+  .app-main .portal-records .ledger-description {
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.summary-chips.summary-chip-grid.savings-summary { margin-bottom: 1rem; }
+
+.detail-status-chip {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  overflow-wrap: anywhere;
+}
+
+.loan-application-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.loan-estimate > small { display: block; margin-top: .65rem; }
+.loan-guidelines { margin-top: 1rem; }
+.loan-guideline-list {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.loan-guideline-list li + li { margin-top: .4rem; }
+
+.loan-eligibility-chips { flex: 1 1 28rem; min-width: 0; }
+.loan-eligibility-chips dd { white-space: normal; }
+
+.summary-chips.summary-chip-grid.spaced-summary {
+  margin-bottom: 1rem;
+}
+
+.export-summary-table {
+  position: absolute !important;
+  width: 1px !important;
+  min-width: 0 !important;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.report-summary-panel,
+.report-visible-summary {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.report-visible-summary .summary-chip dd { white-space: normal; }
+
+.app-main .pay-in-advance {
+  min-height: 48px;
+  padding: .7rem 1.05rem;
+  gap: .45rem;
+  font-size: .95rem;
+  font-weight: 750;
+}
+
+.app-main .pay-in-advance .action-svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+html body .app-main .readable-register-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+}
+
+html body .app-main table.readable-register :is(th, td) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.app-main .readable-register .ui-chip { max-width: 100%; }
+.app-main .readable-register .action-svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 768px) {
+  html body .app-main table.data-table.readable-register {
+    display: table !important;
+    width: 100% !important;
+    min-width: 45rem !important;
+    max-width: none !important;
+    table-layout: auto !important;
+  }
+
+  html body .app-main table.data-table.readable-register.financial-wide-register {
+    min-width: 40rem !important;
+  }
+
+  html body .app-main table.data-table.readable-register :is(th, td) {
+    min-width: 3rem !important;
+    padding: .55rem .45rem !important;
+    font-size: .76rem !important;
+  }
+
+  html body .app-main table.data-table.members-wide-register td:last-child .btn-action-icon {
+    width: 2.25rem !important;
+    min-width: 2.25rem !important;
+    height: 2.25rem !important;
+    font-size: 1rem !important;
+  }
+}
+
+/* Match the compact tables used in Financial Reports. */
+html body .app-main table.data-table.readable-register th {
+  background: var(--primary);
+  color: var(--text-inverse, #fff) !important;
+  word-break: normal !important;
+}
+
+html body .app-main table.data-table.readable-register :is(th, td) {
+  padding: .55rem .65rem;
+  border: 1px solid var(--border-color);
+  word-break: normal !important;
+}
+
+.app-main .readable-register tbody tr:nth-child(even) { background: var(--bg-main); }
+
+.app-main .readable-register td :is(.status-badge, .badge-status, .status-chip),
+.app-main .readable-register :is(.table-currency, .register-pay-action) {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+.app-main .readable-register .table-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.app-main .compact-title-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center !important;
+  gap: .65rem;
+}
+
+.app-main .compact-title-row > .compact-title-actions {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap !important;
+  gap: .5rem !important;
+  width: auto !important;
+}
+
+.app-main .compact-title-actions > :is(button, a),
+.app-main .compact-title-row > .compact-title-action {
+  flex: 0 0 auto;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.app-main .compact-title-actions > .corner-action,
+.app-main .compact-title-row > .compact-title-action {
+  width: 44px !important;
+  min-width: 44px !important;
+}
+
+.readable-register-wrap:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .app-main .compact-title-row { align-items: start !important; }
+  .app-main .compact-title-row > .stacked-title-actions { flex-direction: column; }
+  .app-main .compact-title-actions > :is(button, a) {
+    width: 44px !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+  }
+  .app-main .compact-title-actions .action-label { display: none !important; }
+
+  html body .app-main table.data-table.readable-register.presidents-register { min-width: 34rem !important; }
+  html body .app-main table.data-table.readable-register.collections-register { min-width: 49rem !important; }
+  html body .app-main table.data-table.readable-register.schedule-register { min-width: 64rem !important; }
+  html body .app-main table.data-table.readable-register.transaction-wide-register { min-width: 54rem !important; }
+
+  html body .app-main table.data-table.readable-register :is(th, td) {
+    line-height: 1.35 !important;
+    overflow-wrap: normal !important;
+  }
+
+  html body .app-main table.data-table.readable-register.members-wide-register td:last-child .table-actions {
+    display: flex !important;
+    flex-flow: row wrap !important;
+    gap: .3rem !important;
+    width: auto !important;
+    min-width: 8.5rem;
+    margin: 0 !important;
+    justify-content: center !important;
+  }
+
+  html body .app-main table.data-table.readable-register td .table-actions .btn-action-icon {
+    flex: 0 0 2.4rem !important;
+    width: 2.4rem !important;
+    min-width: 2.4rem !important;
+    max-width: 2.4rem !important;
+    height: 2.4rem !important;
+    min-height: 2.4rem !important;
+    padding: 0 !important;
+    font-size: .95rem !important;
+    border-radius: var(--radius-md) !important;
+  }
+
+  html body .app-main table.data-table.readable-register td .table-actions .btn-action-icon :is(i, svg) {
+    font-size: .95rem !important;
+    width: 1em !important;
+    height: 1em !important;
+  }
+
+  html body .app-main table.data-table.readable-register :is(.badge-status, .status-badge, .status-chip) {
+    display: inline-flex !important;
+    max-width: none !important;
+    padding: .15rem .4rem !important;
+    font-size: .7rem !important;
+    line-height: 1.2 !important;
+  }
+
+  html body .app-main table.data-table.readable-register .register-pay-action {
+    display: inline-flex !important;
+    gap: .3rem;
+    width: auto !important;
+    min-height: 36px;
+    padding: .25rem .45rem !important;
+    font-size: .75rem !important;
+  }
+}
+
+html body .app-main table.data-table.readable-register th { overflow-wrap: normal !important; }
+
+.app-main .financial-wide-register td:is(:nth-child(2), :nth-child(5)) {
+  white-space: nowrap !important;
+}
+
+.app-main .schedule-register td { white-space: nowrap !important; }
+.app-main .collections-register th:first-child { min-width: 8rem; }
+
+@media (max-width: 768px) {
+  .app-main .compact-title-actions > #btn-create-group {
+    width: 44px !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+  }
+}

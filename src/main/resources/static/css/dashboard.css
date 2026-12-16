@@ -68,8 +68,8 @@
 }
 
 .dashboard-compact-table tbody tr:nth-child(even) { background: var(--bg-main); }
-.dashboard-compact-table .dashboard-table-total { background: #ecfdf5; }
-.dashboard-compact-table .dashboard-table-total td:nth-child(2) { color: #047857; }
+.dashboard-compact-table .dashboard-table-total { background: var(--primary-light); }
+.dashboard-compact-table .dashboard-table-total td:nth-child(2) { color: var(--primary); }
 table.dashboard-compact-table i,
 table.dashboard-compact-table img { display: none !important; }
 .dashboard-overview-table i,
@@ -177,30 +177,10 @@ table.dashboard-compact-table img { display: none !important; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: var(--transition);
-  position: relative;
-  overflow: hidden;
+  min-width: 0;
 }
 
-.metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.metric-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--primary);
-}
-
-.metric-card.success::before { background: var(--success); }
-.metric-card.warning::before { background: var(--warning); }
-.metric-card.danger::before { background: var(--danger); }
-.metric-card.secondary::before { background: var(--secondary); }
+.group-overview-metric { padding: 1.1rem; }
 
 .metric-header {
   display: flex;
@@ -235,7 +215,8 @@ table.dashboard-compact-table img { display: none !important; }
 .icon-indigo { background-color: var(--info-bg); color: var(--info); }
 
 .metric-value {
-  font-size: 1.65rem;
+  font-size: clamp(1.15rem, 2.7vw, 1.65rem);
+  overflow-wrap: anywhere;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-main);
@@ -249,6 +230,20 @@ table.dashboard-compact-table img { display: none !important; }
   display: flex;
   align-items: center;
   gap: 0.35rem;
+}
+
+.member-metrics .metric-sub { display: block; }
+.member-metrics .metric-header { gap: .4rem; }
+.member-metrics .metric-icon-wrap { flex-shrink: 0; }
+
+@media (max-width: 600px) {
+  .member-metrics .metric-card { padding: .75rem; }
+  .member-metrics .metric-header { align-items: flex-start; }
+  .member-metrics .metric-icon-wrap { width: 28px; height: 28px; font-size: .9rem; }
+}
+
+@media (min-width: 375px) and (max-width: 600px) {
+  .metrics-grid.member-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .6rem !important; }
 }
 
 /* Charts Grid */
@@ -302,7 +297,7 @@ table.dashboard-compact-table img { display: none !important; }
   right: -50px;
   width: 200px;
   height: 200px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(2, 132, 199, 0) 70%);
+  background: radial-gradient(circle, rgb(7 89 133 / 0.25) 0%, rgb(7 89 133 / 0) 70%);
   border-radius: 50%;
 }
 
@@ -327,3 +322,43 @@ table.dashboard-compact-table img { display: none !important; }
   font-size: 0.8rem;
   font-weight: 500;
 }
+
+/* Shared report filters and section chips. */
+.app-main .report-period {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 8rem) max-content;
+  align-items: end;
+  gap: .65rem;
+  margin-bottom: 1rem;
+}
+.report-period label { display: grid; gap: .3rem; min-width: 0; font-size: .85rem; font-weight: 650; }
+.report-period :is(select, button) { min-height: 44px; }
+.report-period select { width: 100%; min-width: 0; }
+.report-navigation, .report-section-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+.report-navigation {
+  justify-content: space-between;
+  margin-bottom: .85rem;
+}
+.report-navigation > button { min-height: 44px; }
+[data-report-tab][hidden] { display: none !important; }
+
+@media (max-width: 600px) {
+  html body .app-main table.report-detail-table :is(th, td) {
+    padding: .4rem .45rem !important;
+    font-size: .78rem !important;
+    line-height: 1.35 !important;
+  }
+  html body .app-main table.report-detail-table th { font-size: .7rem !important; }
+  .app-main .report-period { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .report-period button { grid-column: 1 / -1; justify-content: center; }
+  .app-main .report-page-header { flex-direction: row !important; align-items: center !important; }
+  .app-main .report-page-header > .report-page-actions { width: auto !important; }
+}
+
+@media print { .report-navigation, .report-period { display: none !important; } }

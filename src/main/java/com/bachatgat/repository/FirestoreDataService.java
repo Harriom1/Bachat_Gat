@@ -372,9 +372,9 @@ public class FirestoreDataService {
         if (identifier == null || identifier.isBlank()) return java.util.Collections.emptyList();
         ensureLoaded("users");
         String cleanId = identifier.trim();
-        String digitsOnly = cleanId.replaceAll("[^0-9]", "");
+        String digitsOnly = cleanId.matches("[+0-9() .-]+") ? cleanId.replaceAll("[^0-9]", "") : "";
         return users.values().stream()
-                .filter(u -> (u.getUsername() != null && u.getUsername().equalsIgnoreCase(cleanId))
+                .filter(u -> cleanId.equalsIgnoreCase(u.getId()) || (u.getUsername() != null && u.getUsername().equalsIgnoreCase(cleanId))
                         || (u.getEmail() != null && u.getEmail().equalsIgnoreCase(cleanId))
                         || (u.getMobileNumber() != null && (u.getMobileNumber().equalsIgnoreCase(cleanId)
                                 || (!digitsOnly.isEmpty() && digitsOnly.length() >= 10 && u.getMobileNumber().replaceAll("[^0-9]", "").endsWith(digitsOnly))))
@@ -2119,8 +2119,12 @@ public class FirestoreDataService {
     public List<SystemNotification> getNotificationsForUser(String userId, String role, String groupId) {
         ensureLoaded("notifications");
         return notifications.values().stream()
-                .filter(n -> (n.getTargetUserId() != null && n.getTargetUserId().equals(userId)) ||
-                             (n.getTargetRole() != null && n.getTargetRole().equals(role) && (n.getGroupId() == null || n.getGroupId().equals(groupId))))
+                .filter(n -> n.getGroupId() == null || n.getGroupId().equals(groupId))
+                .filter(n -> n.getTargetUserId() != null
+                        ? n.getTargetUserId().equals(userId)
+                        : n.getTargetRole() != null && (n.getTargetRole().equals(role)
+                            || ("ADMIN".equals(n.getTargetRole()) && "PRESIDENT".equals(role))
+                            || ("USER".equals(n.getTargetRole()) && "MEMBER".equals(role))))
                 .sorted(Comparator.comparing(SystemNotification::getCreatedAt).reversed())
                 .collect(Collectors.toList());
     }

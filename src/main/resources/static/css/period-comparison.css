@@ -1,0 +1,41 @@
+.period-comparison > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+.period-comparison form { margin-top: 1rem; }
+.period-comparison input { min-width: 0; min-height: 44px; }
+.comparison-note { font-size: .875rem; }
+.comparison-status:not(:empty) { margin-top: .65rem; font-weight: 600; }
+.period-comparison .comparison-table-region { overflow-x: auto !important; margin-top: 1rem; }
+.comparison-table caption {
+  text-align: start;
+  color: var(--text-main);
+  font-weight: 700;
+  padding-bottom: .5rem;
+}
+.period-comparison table.comparison-table {
+  min-width: 100% !important;
+  table-layout: auto !important;
+}
+html body .period-comparison table.comparison-table.comparison-wide { width: max-content !important; }
+html body .period-comparison table.comparison-table :is(th, td) {
+  width: auto !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+  padding: .5rem .65rem !important;
+  font-size: .83rem !important;
+}
+html body .period-comparison table.comparison-table tbody th { text-align: start !important; text-transform: none; }
+html body .period-comparison table.comparison-table :is(td, thead th:not(:first-child)) { text-align: end !important; }
+.period-comparison table.comparison-table tbody tr:nth-child(even) > th { background: var(--bg-main); }
+@media (max-width: 600px) {
+  .app-main .period-comparison .report-period { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 370px) {
+  .app-main .period-comparison .report-period { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .period-comparison { display: none !important; } }
+
+.period-presets { margin-top: .8rem; }
+.app-main .period-comparison .report-period[hidden] { display: none !important; }

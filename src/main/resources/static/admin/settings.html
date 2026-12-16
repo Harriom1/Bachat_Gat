@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>System Settings - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
 </head>
 <body>
   <div class="app-wrapper">
@@ -41,7 +41,7 @@
         <li><a href="/admin/settings.html" class="menu-item active"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -77,7 +77,6 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="settings">Group Rules & Cloud Platform Settings</h1>
-            <p class="page-subtitle">Configure financial policies, loan caps, recurring collection rules, and security preferences</p>
           </div>
         </div>
 
@@ -162,6 +161,22 @@
           </div>
         </div>
 
+        <section class="content-card" style="margin-top: 1.5rem;">
+          <h2 data-i18n="profile">Profile</h2>
+          <form id="form-user-username">
+            <p class="text-muted">Current username <strong data-current-username></strong></p>
+            <div class="form-group">
+              <label for="admin-new-username">New username</label>
+              <input id="admin-new-username" name="newUsername" class="form-control" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-confirm-username">Confirm new username</label>
+              <input id="admin-confirm-username" name="confirmUsername" class="form-control" autocomplete="off" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" required>
+            </div>
+            <button type="submit" class="btn-primary-custom">Change username</button>
+          </form>
+        </section>
+
         <section id="loan-slabs-panel" class="content-card" style="margin-top: 1.5rem; padding: 1.5rem;" hidden>
           <h2 data-i18n="loanSlabConfiguration">Slab configuration</h2>
           <p data-i18n="loanChangesNewOnly">Changes apply only to new loans.</p>
@@ -195,14 +210,15 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js?v=loan-review-fix"></script>
+  <script src="/assets/perf-v3/js/api.js?v=loan-review-fix"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js?v=customize-loans-1"></script>
   <script src="/assets/perf-v2/js/loan-slabs.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      Auth.requireAdmin();
+      if (!Auth.requireAdmin()) return;
+      Common.initUsernameForm();
 
       const field = id => document.getElementById(id);
       const form = field('form-rules');

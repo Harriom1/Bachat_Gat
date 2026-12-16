@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard - Bachat Gat Platform</title>
   <meta name="description" content="Bachat Gat administrator dashboard for group savings, collections, loans, reports, and member management.">
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"></noscript>
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/admin.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css"></noscript>
+  <link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css">
+  <style>#dashboard-freshness { font-size: .68rem; color: var(--text-muted); line-height: 1.2; text-align: center; }</style>
 </head>
 <body>
   <div class="app-wrapper">
@@ -47,7 +49,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -65,6 +67,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <small id="dashboard-freshness" role="status">Loading dashboard…</small>
           <select class="lang-selector form-select">
             <option value="en">English</option>
             <option value="mr">मराठी</option>
@@ -85,7 +88,6 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="dashboard">Executive Dashboard</h1>
-            <p class="page-subtitle">Real-time financial status, member savings overview, and loan monitoring</p>
           </div>
           <div class="corner-page-actions">
             <button id="btn-quick-generate-monthly" class="btn-primary-custom" title="Generate Monthly Due" aria-label="Generate Monthly Due">
@@ -97,30 +99,18 @@
           </div>
         </div>
 
-        <p id="dashboard-freshness" class="text-muted" role="status">Loading dashboard…</p>
         <div id="dashboard-data" hidden>
-        <!-- Compact financial summary table (data IDs are retained for existing dashboard logic). -->
-        <div class="dashboard-table-card dashboard-metrics-table-wrap">
-          <table class="dashboard-compact-table dashboard-metrics-table">
-            <caption>Dashboard financial summary</caption>
-            <tbody>
-          <!-- Active Members -->
-              <tr><th scope="row"><i class="bi bi-people-fill"></i> <span data-i18n="activeMembers">Active Members</span></th><td id="metric-active-members">20</td><td><i class="bi bi-check-circle-fill text-success"></i> 100% active standing</td></tr>
-
-          <!-- Monthly Collection -->
-              <tr><th scope="row"><i class="bi bi-cash-stack"></i> <span data-i18n="monthlyCollected">Monthly Collection</span></th><td id="metric-monthly-collected">₹14,000</td><td>Expected: <strong id="metric-monthly-expected">₹1,00,000</strong> (<span id="metric-collection-pct" class="text-success">14%</span>)</td></tr>
-
-          <!-- Total Savings Fund -->
-              <tr><th scope="row"><i class="bi bi-piggy-bank-fill"></i> <span data-i18n="totalSavings">Total Group Savings</span></th><td id="metric-total-savings">₹5,40,000</td><td><i class="bi bi-shield-lock-fill"></i> Includes income and expenses allocated to member balances</td></tr>
-              <tr><th scope="row" data-i18n="totalOtherIncome">Other Group Income</th><td id="metric-other-income">—</td><td>Includes income shared with members</td></tr>
-
-          <!-- Loans Outstanding -->
-              <tr><th scope="row"><i class="bi bi-hourglass-split"></i> <span data-i18n="outstandingLoans">Loan Outstanding</span></th><td id="metric-loans-outstanding">₹26,400</td><td>Disbursed: <span id="metric-loans-disbursed">₹40,000</span> | Interest: <span id="metric-interest-collected" class="text-success">₹1,600</span></td></tr>
-
-          <!-- Current Group Fund (Section 11 & 13) -->
-              <tr class="dashboard-table-total"><th scope="row"><i class="bi bi-bank2"></i> Current Group Fund</th><td id="metric-available-fund">₹0</td><td>Available group cash liquidity</td></tr>
-            </tbody>
-          </table>
+        <!-- Dashboard financial summary -->
+        <div class="content-card mb-4">
+          <h2 class="detail-summary-title">Dashboard financial summary</h2>
+          <dl class="summary-chips summary-chip-grid" aria-label="Dashboard financial summary">
+            <div class="ui-chip summary-chip"><dt><i class="bi bi-people-fill"></i> <span data-i18n="activeMembers">Active Members</span></dt><dd id="metric-active-members">20</dd><dd class="summary-chip-note"><i class="bi bi-check-circle-fill text-success"></i> 100% active standing</dd></div>
+            <div class="ui-chip summary-chip"><dt><i class="bi bi-cash-stack"></i> <span data-i18n="monthlyCollected">Monthly Collection</span></dt><dd id="metric-monthly-collected">₹14,000</dd><dd class="summary-chip-note">Expected: <strong id="metric-monthly-expected">₹1,00,000</strong> (<span id="metric-collection-pct" class="text-success">14%</span>)</dd></div>
+            <div class="ui-chip summary-chip"><dt><i class="bi bi-piggy-bank-fill"></i> <span data-i18n="totalSavings">Total Group Savings</span></dt><dd id="metric-total-savings">₹5,40,000</dd><dd class="summary-chip-note"><i class="bi bi-shield-lock-fill"></i> Includes income and expenses allocated to member balances</dd></div>
+            <div class="ui-chip summary-chip"><dt data-i18n="totalOtherIncome">Other Group Income</dt><dd id="metric-other-income">—</dd><dd class="summary-chip-note">Includes income shared with members</dd></div>
+            <div class="ui-chip summary-chip"><dt><i class="bi bi-hourglass-split"></i> <span data-i18n="outstandingLoans">Loan Outstanding</span></dt><dd id="metric-loans-outstanding">₹26,400</dd><dd class="summary-chip-note">Disbursed: <span id="metric-loans-disbursed">₹40,000</span> | Interest: <span id="metric-interest-collected" class="text-success">₹1,600</span></dd></div>
+            <div class="ui-chip summary-chip"><dt><i class="bi bi-bank2"></i> Current Group Fund</dt><dd id="metric-available-fund">₹0</dd><dd class="summary-chip-note">Available group cash liquidity</dd></div>
+          </dl>
         </div>
 
         <!-- Group Fund Transparency Breakdown (Section 14) -->
@@ -130,11 +120,9 @@
               <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color: #0f172a; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="bi bi-shield-check text-primary"></i> Group Fund Accounting Transparency Breakdown
               </h3>
-              <p style="font-size: 0.8rem; color: #64748b; margin: 0.2rem 0 0 0;">
-                Section 14 Complete Formula: Group Fund = Bachat Capital + Loan Interest + Other Income - Expenses - Loans Disbursed + Principal Repaid
-              </p>
+
             </div>
-            <span class="badge" style="background: #e0f2fe; color: #0284c7; font-weight: 600;">SINGLE SOURCE OF TRUTH</span>
+            <span class="badge" style="background: #e0f2fe; color: var(--primary); font-weight: 600;">SINGLE SOURCE OF TRUTH</span>
           </div>
 
           <table class="dashboard-compact-table dashboard-breakdown-table">
@@ -152,16 +140,16 @@
         </div>
 
         <!-- Pending Applications Alert Banner if any -->
-        <div id="pending-applications-banner" class="card-box" style="display: none; background: #fffbeb; border-color: #fde68a; margin-bottom: 1.5rem;">
+        <div id="pending-applications-banner" class="card-box" style="display: none; background: var(--primary-light); border-color: var(--border-color); margin-bottom: 1.5rem;">
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
             <div style="display: flex; align-items: center; gap: 0.85rem;">
-              <i class="bi bi-bell-fill" style="font-size: 1.5rem; color: #d97706;"></i>
+              <i class="bi bi-bell-fill" style="font-size: 1.5rem; color: var(--primary);"></i>
               <div>
-                <strong style="color: #92400e;">Pending Loan Applications Requiring Review</strong>
-                <p style="font-size: 0.85rem; color: #b45309; margin: 0;">There are member loan requests waiting for administrative sanction.</p>
+                <strong style="color: var(--primary);">Pending Loan Applications Requiring Review</strong>
+                <p style="font-size: 0.85rem; color: var(--primary); margin: 0;">There are member loan requests waiting for administrative sanction.</p>
               </div>
             </div>
-            <a href="/admin/loan-applications.html" class="btn-primary-custom" style="background: #d97706; border-color: #d97706;">
+            <a href="/admin/loan-applications.html" class="btn-primary-custom" style="background: var(--primary); border-color: var(--primary);">
               Review Applications <i class="bi bi-arrow-right"></i>
             </a>
           </div>
@@ -174,78 +162,76 @@
               <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
                 <i class="bi bi-bank2 text-primary"></i> <span data-i18n="groupOverview">Group Financial Overview</span>
               </h2>
-              <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">
-                Comprehensive financial snapshot: Liquidity, collections, loans, income, expenses & pending member dues
-              </p>
+
             </div>
-            <span class="badge" style="background: #e0f2fe; color: #0284c7; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 9999px; font-size: 0.8rem;">
+            <span class="badge" style="background: #e0f2fe; color: var(--primary); font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 9999px; font-size: 0.8rem;">
               LIVE AUDIT VERIFIED
             </span>
           </div>
 
           <div class="dashboard-compact-summary-grid dashboard-overview-table" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
             <!-- 1. Total Group Fund -->
-            <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1px solid #a7f3d0; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #065f46; text-transform: uppercase;">Total Group Fund</span>
-                <i class="bi bi-wallet2" style="font-size: 1.25rem; color: #059669;"></i>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Total Group Fund</span>
+                <i class="bi bi-wallet2" style="font-size: 1.25rem; color: var(--primary);"></i>
               </div>
-              <div id="card-total-group-fund" style="font-size: 1.5rem; font-weight: 800; color: #047857;">₹0</div>
-              <div style="font-size: 0.75rem; color: #065f46; margin-top: 0.25rem;">Available Cash & Bank Balance</div>
+              <div id="card-total-group-fund" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">₹0</div>
+              <div style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">Available Cash & Bank Balance</div>
             </div>
 
             <!-- 2. Total Monthly Collection -->
-            <div style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #1e40af; text-transform: uppercase;">Total Monthly Collection</span>
-                <i class="bi bi-cash-coin" style="font-size: 1.25rem; color: #2563eb;"></i>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Total Monthly Collection</span>
+                <i class="bi bi-cash-coin" style="font-size: 1.25rem; color: var(--primary);"></i>
               </div>
-              <div id="card-monthly-collection" style="font-size: 1.5rem; font-weight: 800; color: #1d4ed8;">₹0</div>
-              <div style="font-size: 0.75rem; color: #1e40af; margin-top: 0.25rem;">Current Month Share Inflow</div>
+              <div id="card-monthly-collection" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">₹0</div>
+              <div style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">Current Month Share Inflow</div>
             </div>
 
             <!-- 3. Total Loans Given -->
-            <div style="background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); border: 1px solid #fed7aa; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #9a3412; text-transform: uppercase;">Total Loans Given</span>
-                <i class="bi bi-send-check" style="font-size: 1.25rem; color: #ea580c;"></i>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Total Loans Given</span>
+                <i class="bi bi-send-check" style="font-size: 1.25rem; color: var(--primary);"></i>
               </div>
-              <div id="card-loans-given" style="font-size: 1.5rem; font-weight: 800; color: #c2410c;">₹0</div>
-              <div style="font-size: 0.75rem; color: #9a3412; margin-top: 0.25rem;">Cumulative Disbursed Credit</div>
+              <div id="card-loans-given" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">₹0</div>
+              <div style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">Cumulative Disbursed Credit</div>
             </div>
 
             <!-- 4. Total Interest Income -->
-            <div style="background: linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%); border: 1px solid #f5d0fe; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #86198f; text-transform: uppercase;">Total Interest Income</span>
-                <i class="bi bi-graph-up-arrow" style="font-size: 1.25rem; color: #c026d3;"></i>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Total Interest Income</span>
+                <i class="bi bi-graph-up-arrow" style="font-size: 1.25rem; color: var(--primary);"></i>
               </div>
-              <div id="card-interest-income" style="font-size: 1.5rem; font-weight: 800; color: #a21caf;">₹0</div>
-              <div style="font-size: 0.75rem; color: #86198f; margin-top: 0.25rem;">Group Earned Profit (For Distribution)</div>
+              <div id="card-interest-income" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">₹0</div>
+              <div style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">Group Earned Profit (For Distribution)</div>
             </div>
 
             <!-- 5. Total Expenses -->
-            <div style="background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border: 1px solid #fecaca; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #991b1b; text-transform: uppercase;">Total Expenses</span>
-                <i class="bi bi-receipt" style="font-size: 1.25rem; color: #dc2626;"></i>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Total Expenses</span>
+                <i class="bi bi-receipt" style="font-size: 1.25rem; color: var(--primary);"></i>
               </div>
-              <div id="card-total-expenses" style="font-size: 1.5rem; font-weight: 800; color: #b91c1c;">₹0</div>
-              <div style="font-size: 0.75rem; color: #991b1b; margin-top: 0.25rem;">Stationery, Audit & Meeting Costs</div>
+              <div id="card-total-expenses" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">₹0</div>
+              <div style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">Stationery, Audit & Meeting Costs</div>
             </div>
 
             <!-- 6. Pending Share Payments -->
-            <div style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fde68a; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #92400e; text-transform: uppercase;">Pending Share Payments</span>
-                <i class="bi bi-clock-history" style="font-size: 1.25rem; color: #d97706;"></i>
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Pending Share Payments</span>
+                <i class="bi bi-clock-history" style="font-size: 1.25rem; color: var(--primary);"></i>
               </div>
-              <div id="card-pending-share-members" style="font-size: 1.5rem; font-weight: 800; color: #b45309;">0 Members</div>
-              <div id="card-pending-share-amt" style="font-size: 0.75rem; color: #92400e; margin-top: 0.25rem;">₹0 Awaiting Collection</div>
+              <div id="card-pending-share-members" style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">0 Members</div>
+              <div id="card-pending-share-amt" style="font-size: 0.75rem; color: var(--primary); margin-top: 0.25rem;">₹0 Awaiting Collection</div>
             </div>
 
             <!-- 7. Pending Loan Payments -->
-            <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #cbd5e1; border-radius: var(--radius-md); padding: 1.1rem;">
+            <div class="metric-card group-overview-metric">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                 <span style="font-size: 0.8rem; font-weight: 700; color: #334155; text-transform: uppercase;">Pending Loan Payments</span>
                 <i class="bi bi-exclamation-triangle" style="font-size: 1.25rem; color: #475569;"></i>
@@ -261,7 +247,7 @@
           <div class="card-header-flex">
             <div>
               <h3 class="card-title-sm"><i class="bi bi-calendar-check text-primary"></i> Upcoming Member Collections</h3>
-              <p style="font-size: 0.8rem; color: var(--text-muted);">Real-time status of monthly bachat, loan installments, and due dates</p>
+
             </div>
             <a href="/admin/collections.html" class="btn-outline-custom" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
               Full Register <i class="bi bi-arrow-right"></i>
@@ -291,7 +277,7 @@
           <div class="card-header-flex">
             <div>
               <h3 class="card-title-sm" data-i18n="transactions">Recent Financial Transactions</h3>
-              <p style="font-size: 0.8rem; color: var(--text-muted);">Immutable audit-linked transaction register</p>
+
             </div>
             <a href="/admin/transactions.html" class="btn-outline-custom" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
               View All <i class="bi bi-arrow-right"></i>
@@ -326,10 +312,10 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let dashboardTransactions = [];
     let dashboardRequest = 0;
@@ -480,7 +466,7 @@
         else if (lang === 'hi' && m.fullNameHi) name = m.fullNameHi;
 
         const share = parseFloat(m.monthlyBachatAmount || 0);
-        
+
         const emi = Number(m.monthlyInstallment || 0);
         const monthlyRate = Number(m.monthlyInterestRate ?? 0) / 100;
         const interest = Math.round(Number(m.outstandingPrincipal || 0) * monthlyRate * 100) / 100;

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Transaction Ledger - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
   <style>
     .transaction-filter-grid { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(130px, 1fr)); gap: .75rem; align-items: center; width: 100%; }
     .transaction-filter-grid > * { min-width: 0; }
@@ -17,10 +17,6 @@
     .transaction-table-wrap { overflow-x: auto; overflow-y: hidden; width: 100%; -webkit-overflow-scrolling: touch; }
     .transaction-table-wrap .data-table { min-width: 1120px; }
     .table-pagination { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border-color); }
-    @media (max-width: 768px) {
-      .transaction-table-wrap { overflow-x: hidden; }
-      .transaction-table-wrap .data-table { width: 100%; min-width: 0 !important; table-layout: fixed; }
-    }
     @media (max-width: 900px) {
       .transaction-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .transaction-filter-grid .transaction-search { grid-column: 1 / -1; }
@@ -43,6 +39,7 @@
       .filter-count { width: 100%; text-align: right; font-size: .72rem !important; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
 </head>
 <body>
   <div class="app-wrapper">
@@ -74,7 +71,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -107,28 +104,28 @@
       </header>
 
       <div class="page-content">
-        <div class="page-header">
+        <div class="page-header compact-title-row">
           <div>
             <h1 class="page-title" data-i18n="transactions">Financial Transaction Ledger</h1>
-            <p class="page-subtitle">Immutable audit trail of all savings, share contributions, disbursements, repayments, and expenses</p>
           </div>
-          <div style="display: flex; gap: 0.75rem;">
-            <button id="btn-export-csv" class="btn-outline-custom">
-              <i class="bi bi-download"></i> Export CSV
+          <div class="compact-title-actions">
+            <button id="btn-export-csv" class="btn-outline-custom" title="Export CSV" aria-label="Export CSV">
+              <i class="bi bi-download" aria-hidden="true"></i><span class="action-label">Export CSV</span>
+            </button>
+            <button type="button" id="btn-export-pdf" class="btn-outline-custom" aria-label="Export PDF" title="Export PDF">
+              <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="action-label">Export PDF</span>
             </button>
           </div>
         </div>
 
         <!-- Metric Summary -->
-        <div class="content-card compact-detail-table-wrap" style="margin-bottom: 1.5rem;">
-          <table class="data-table compact-detail-table">
-            <tbody>
-              <tr><th>Total Inflow</th><td id="metric-total-inflow">₹0</td></tr>
-              <tr><th>Total Outflow</th><td id="metric-total-outflow">₹0</td></tr>
-              <tr><th>Net Balance Impact</th><td id="metric-net-flow">₹0</td></tr>
-              <tr><th>Recorded Transactions</th><td id="metric-txn-count">0</td></tr>
-            </tbody>
-          </table>
+        <div class="content-card" style="margin-bottom: 1.5rem;">
+          <dl class="summary-chips summary-chip-grid" aria-label="Transaction summary">
+            <div class="ui-chip summary-chip"><dt>Total Inflow</dt><dd id="metric-total-inflow">₹0</dd></div>
+            <div class="ui-chip summary-chip"><dt>Total Outflow</dt><dd id="metric-total-outflow">₹0</dd></div>
+            <div class="ui-chip summary-chip"><dt>Net Balance Impact</dt><dd id="metric-net-flow">₹0</dd></div>
+            <div class="ui-chip summary-chip"><dt>Recorded Transactions</dt><dd id="metric-txn-count">0</dd></div>
+          </dl>
         </div>
         <!-- Filter Bar -->
         <div class="content-card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
@@ -194,8 +191,8 @@
 
         <!-- Transactions Table -->
         <div class="content-card">
-          <div class="table-responsive transaction-table-wrap">
-            <table class="data-table mobile-card-table responsive-scroll-table">
+          <div class="table-responsive transaction-table-wrap ledger-table-wrap readable-register-wrap" tabindex="0" role="region" aria-label="Transaction table">
+            <table class="data-table readable-register transaction-wide-register ledger-table">
               <thead>
                 <tr>
                   <th>Date & Time</th>
@@ -229,10 +226,10 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let allTransactions = [];
     let currentFilteredTransactions = [];
@@ -249,7 +246,8 @@
       document.getElementById('filter-month').addEventListener('change', applyFilters);
       document.getElementById('filter-year').addEventListener('change', applyFilters);
       document.getElementById('filter-member').addEventListener('change', applyFilters);
-      document.getElementById('btn-export-csv').addEventListener('click', exportToCsv);
+      document.getElementById('btn-export-csv').addEventListener('click', () => exportTransactions('csv'));
+      document.getElementById('btn-export-pdf').addEventListener('click', () => exportTransactions('pdf'));
       document.getElementById('transactions-page-prev').addEventListener('click', () => goToTransactionPage(currentTransactionPage - 1));
       document.getElementById('transactions-page-next').addEventListener('click', () => goToTransactionPage(currentTransactionPage + 1));
 
@@ -396,9 +394,9 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                <span style="font-size: 1.25rem; color: #16a34a;"><i class="bi bi-wallet2"></i></span>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #16a34a;">Monthly Savings Details (मासिक बचत)</h3>
-                <span class="badge" style="background: #dcfce7; color: #166534; font-size: 0.75rem;">Core Capital Inflow</span>
+                <span style="font-size: 1.25rem; color: var(--primary);"><i class="bi bi-wallet2"></i></span>
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--primary);">Monthly Savings Details (मासिक बचत)</h3>
+                <span class="badge" style="background: var(--primary-light); color: var(--primary); font-size: 0.75rem;">Core Capital Inflow</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.75rem 0; max-width: 650px;">
                 Regular monthly savings contributed by active members. These funds accumulate in the group's internal lending corpus and earn cumulative interest for member dividends.
@@ -411,7 +409,7 @@
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Total Savings Inflow</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #16a34a;">${Common.formatIndianCurrency(total)}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${Common.formatIndianCurrency(total)}</div>
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Deposit Transactions</span>
@@ -423,7 +421,7 @@
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Avg Contribution</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #0284c7;">${list.length > 0 ? Common.formatIndianCurrency(total / list.length) : '₹0'}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${list.length > 0 ? Common.formatIndianCurrency(total / list.length) : '₹0'}</div>
             </div>
           </div>
         `;
@@ -435,22 +433,22 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                <span style="font-size: 1.25rem; color: #d97706;"><i class="bi bi-cash-coin"></i></span>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #d97706;">Loan Disbursement Details (कर्ज वाटप)</h3>
-                <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.75rem;">Capital Outflow</span>
+                <span style="font-size: 1.25rem; color: var(--primary);"><i class="bi bi-cash-coin"></i></span>
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--primary);">Loan Disbursement Details (कर्ज वाटप)</h3>
+                <span class="badge" style="background: var(--primary-light); color: var(--primary); font-size: 0.75rem;">Capital Outflow</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.75rem 0; max-width: 650px;">
                 Internal micro-credit loans sanctioned and disbursed to eligible group members from the accumulated pool. Interest is charged on diminishing or flat balance at 2% monthly.
               </p>
             </div>
-            <a href="/admin/loans.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: #d97706; border-color: #d97706;">
+            <a href="/admin/loans.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: var(--primary); border-color: var(--primary);">
               <i class="bi bi-bank"></i> View Loan Ledger
             </a>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Total Loans Disbursed</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #d97706;">${Common.formatIndianCurrency(total)}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${Common.formatIndianCurrency(total)}</div>
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Disbursed Loans</span>
@@ -472,22 +470,22 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                <span style="font-size: 1.25rem; color: #059669;"><i class="bi bi-arrow-repeat"></i></span>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #059669;">Loan Repayment Details (कर्ज परतफेड)</h3>
-                <span class="badge" style="background: #ecfdf5; color: #047857; font-size: 0.75rem;">Recovery Inflow</span>
+                <span style="font-size: 1.25rem; color: var(--primary);"><i class="bi bi-arrow-repeat"></i></span>
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--primary);">Loan Repayment Details (कर्ज परतफेड)</h3>
+                <span class="badge" style="background: var(--primary-light); color: var(--primary); font-size: 0.75rem;">Recovery Inflow</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.75rem 0; max-width: 650px;">
                 Monthly loan EMI recovery entries split into Principal reduction (restoring available lending pool) and Interest earnings (group profit for distribution).
               </p>
             </div>
-            <a href="/admin/loans.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: #059669; border-color: #047857;">
+            <a href="/admin/loans.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: var(--primary); border-color: var(--primary);">
               <i class="bi bi-check2-circle"></i> Record Installment
             </a>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Total Recovered</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #059669;">${Common.formatIndianCurrency(total)}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${Common.formatIndianCurrency(total)}</div>
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Principal Recovered</span>
@@ -495,7 +493,7 @@
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Interest Earned</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #16a34a;">${Common.formatIndianCurrency(interest)}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${Common.formatIndianCurrency(interest)}</div>
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Installments Paid</span>
@@ -511,22 +509,22 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                <span style="font-size: 1.25rem; color: #dc2626;"><i class="bi bi-receipt"></i></span>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #dc2626;">Group Expense Details (गट खर्च)</h3>
-                <span class="badge" style="background: #fee2e2; color: #991b1b; font-size: 0.75rem;">Operating Outflow</span>
+                <span style="font-size: 1.25rem; color: var(--primary);"><i class="bi bi-receipt"></i></span>
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--primary);">Group Expense Details (गट खर्च)</h3>
+                <span class="badge" style="background: var(--border-color); color: var(--primary); font-size: 0.75rem;">Operating Outflow</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.75rem 0; max-width: 650px;">
                 Authorized operational expenditures including stationery, meeting tea/refreshments, travel, bank SMS fees, and auditing costs.
               </p>
             </div>
-            <a href="/admin/expenses.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: #dc2626; border-color: #dc2626;">
+            <a href="/admin/expenses.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: var(--primary); border-color: var(--primary);">
               <i class="bi bi-plus-circle"></i> Add Expense
             </a>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Total Expense Outflow</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #dc2626;">${Common.formatIndianCurrency(total)}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${Common.formatIndianCurrency(total)}</div>
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Expense Records</span>
@@ -546,22 +544,22 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                <span style="font-size: 1.25rem; color: #0284c7;"><i class="bi bi-piggy-bank"></i></span>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #0284c7;">Other Income & Fines Details (इतर उत्पन्न)</h3>
-                <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.75rem;">Ancillary Inflow</span>
+                <span style="font-size: 1.25rem; color: var(--primary);"><i class="bi bi-piggy-bank"></i></span>
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--primary);">Other Income & Fines Details (इतर उत्पन्न)</h3>
+                <span class="badge" style="background: #e0f2fe; color: var(--primary); font-size: 0.75rem;">Ancillary Inflow</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.75rem 0; max-width: 650px;">
                 Non-regular revenues such as late payment fines, meeting absence penalties, entrance membership fees, and savings bank interest.
               </p>
             </div>
-            <a href="/admin/income.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: #0284c7; border-color: #0284c7;">
+            <a href="/admin/income.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: var(--primary); border-color: var(--primary);">
               <i class="bi bi-plus-circle"></i> Record Income
             </a>
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Total Other Income</span>
-              <div style="font-size: 1.2rem; font-weight: 800; color: #0284c7;">${Common.formatIndianCurrency(total)}</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">${Common.formatIndianCurrency(total)}</div>
             </div>
             <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md);">
               <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Recorded Entries</span>
@@ -574,15 +572,15 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
-                <span style="font-size: 1.25rem; color: #0d9488;"><i class="bi bi-file-earmark-bar-graph"></i></span>
-                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #0d9488;">Audit & Financial Reports (अहवाल व जमाखर्च)</h3>
-                <span class="badge" style="background: #ccfbf1; color: #115e59; font-size: 0.75rem;">Official Compliance</span>
+                <span style="font-size: 1.25rem; color: var(--primary);"><i class="bi bi-file-earmark-bar-graph"></i></span>
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--primary);">Audit & Financial Reports (अहवाल व जमाखर्च)</h3>
+                <span class="badge" style="background: var(--primary-light); color: var(--primary); font-size: 0.75rem;">Official Compliance</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; max-width: 650px;">
                 Generate official audit statements, member passbooks, collection summaries, and ledger printouts for bank submissions and government audits.
               </p>
             </div>
-            <a href="/admin/reports.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: #0d9488; border-color: #0d9488;">
+            <a href="/admin/reports.html" class="btn-primary-custom" style="font-size: 0.825rem; padding: 0.4rem 0.85rem; background: var(--primary); border-color: var(--primary);">
               <i class="bi bi-download"></i> Open Reports Center
             </a>
           </div>
@@ -625,9 +623,13 @@
         return;
       }
 
-      tbody.innerHTML = txns.map(t => {
+      tbody.innerHTML = transactionRows(txns);
+    }
+
+    function transactionRows(txns) {
+      return txns.map(t => {
         const isInflow = ['MEMBER_SAVING', 'SHARE_CONTRIBUTION', 'LOAN_REPAYMENT', 'EXTRA_LOAN_PAYMENT', 'OTHER_INCOME'].includes(t.type);
-        const typeBadge = getTypeBadge(t.type);
+        const typeLabel = getTypeLabel(t.type);
         const totalFormatted = Common.formatIndianCurrency(t.amount);
         const principalFormatted = t.principalAmount ? Common.formatIndianCurrency(t.principalAmount) : '-';
         const interestFormatted = t.interestAmount ? Common.formatIndianCurrency(t.interestAmount) : '-';
@@ -635,8 +637,8 @@
         return `
           <tr>
             <td>${Common.formatDateTime(t.date || t.createdAt)}</td>
-            <td>${typeBadge}</td>
-            <td>${t.memberId ? `<span class="badge" style="background: var(--bg-main); color: var(--text-main);">${escapeHtml(t.memberName || t.memberId)}</span>` : '<span class="text-muted">Group Fund</span>'}</td>
+            <td>${escapeHtml(typeLabel)}</td>
+            <td>${t.memberId ? escapeHtml(t.memberName || t.memberId) : '<span class="text-muted">Group Fund</span>'}</td>
             <td>${t.loanId ? `<span style="font-family: monospace;">${escapeHtml(t.loanId)}</span>` : '-'}</td>
             <td style="text-align: right;">${principalFormatted}</td>
             <td style="text-align: right;">${interestFormatted}</td>
@@ -645,42 +647,27 @@
                 ${isInflow ? '+' : '-'} ${totalFormatted}
               </strong>
             </td>
-            <td><small class="text-muted">${escapeHtml(t.description || t.reference || '-')}</small></td>
+            <td class="ledger-description"><small class="text-muted">${escapeHtml(t.description || t.reference || '-')}</small></td>
             <td><small>${escapeHtml(t.createdBy || 'SYSTEM')}</small></td>
           </tr>
         `;
       }).join('');
     }
 
-    function getTypeBadge(type) {
-      switch(type) {
-        case 'MEMBER_SAVING':
-        case 'SHARE_CONTRIBUTION':
-          return '<span class="status-badge badge-active"><i class="bi bi-piggy-bank"></i> ' + type.replace('_', ' ') + '</span>';
-        case 'LOAN_DISBURSEMENT':
-          return '<span class="status-badge badge-danger"><i class="bi bi-cash"></i> DISBURSEMENT</span>';
-        case 'LOAN_REPAYMENT':
-          return '<span class="status-badge badge-active"><i class="bi bi-arrow-repeat"></i> REPAYMENT</span>';
-        case 'EXTRA_LOAN_PAYMENT':
-          return '<span class="status-badge badge-active" style="background:#ccfbf1; color:#0f766e;"><i class="bi bi-lightning-charge"></i> EXTRA PAYMENT</span>';
-        case 'EXPENSE':
-          return '<span class="status-badge badge-danger"><i class="bi bi-receipt"></i> EXPENSE</span>';
-        case 'OTHER_INCOME':
-          return '<span class="status-badge badge-active"><i class="bi bi-graph-up"></i> INCOME</span>';
-        default:
-          return `<span class="status-badge badge-partial">${escapeHtml(type)}</span>`;
-      }
+    function getTypeLabel(type) {
+      const labels = {
+        LOAN_DISBURSEMENT: 'Disbursement',
+        LOAN_REPAYMENT: 'Repayment',
+        EXTRA_LOAN_PAYMENT: 'Extra payment',
+        MEMBER_INCOME_DISTRIBUTION: 'Member income distribution'
+      };
+      return labels[type] || String(type || 'Unknown').replaceAll('_', ' ');
     }
 
-    async function exportToCsv() {
-      const exportList = currentFilteredTransactions && currentFilteredTransactions.length > 0 ? currentFilteredTransactions : allTransactions;
-      if (!exportList || exportList.length === 0) {
-        Common.showToast('No transactions to export', 'warning');
-        return;
-      }
-      const table = document.querySelector('#transactions-table, table.data-table');
-      await Common.downloadTableWorkbooks([table], 'transactions');
-      Common.showToast('Transactions Excel workbook downloaded.', 'success');
+    function exportTransactions(format) {
+      const table = document.getElementById('transactions-table-body').closest('table').cloneNode(true);
+      table.tBodies[0].innerHTML = transactionRows(currentFilteredTransactions);
+      Common.exportTable(table, 'Group transactions', format);
     }
 
     function escapeHtml(str) {

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Profile - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
 </head>
 <body>
   <div class="app-wrapper">
@@ -19,13 +19,12 @@
         <div class="brand-icon">₹</div>
         <div>
           <div class="brand-title" data-i18n="appName">Bachat Gat</div>
-          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">MEMBER</span>
+          <span class="brand-badge" style="background: rgb(7 89 133 / 0.2); color: var(--primary);">MEMBER</span>
         </div>
       </div>
       <ul class="sidebar-menu">
         <li class="menu-category">MY ACCOUNT</li>
         <li><a href="/user/dashboard.html" class="menu-item"><i class="bi bi-grid-1x2-fill menu-icon"></i><span data-i18n="dashboard">My Dashboard</span></a></li>
-        <li><a href="/user/profile.html" class="menu-item active"><i class="bi bi-person-badge-fill menu-icon"></i><span data-i18n="profile">My Profile</span></a></li>
         <li><a href="/user/savings.html" class="menu-item"><i class="bi bi-piggy-bank-fill menu-icon"></i><span data-i18n="savings">My Savings</span></a></li>
         <li><a href="/user/collections.html" class="menu-item"><i class="bi bi-wallet2 menu-icon"></i><span data-i18n="collections">My Collections</span></a></li>
 
@@ -36,12 +35,10 @@
         <li class="menu-category">RECORDS & NOTICES</li>
         <li><a href="/user/transactions.html" class="menu-item"><i class="bi bi-journal-text menu-icon"></i><span data-i18n="transactions">My Transactions</span></a></li>
         <li><a href="/user/reports.html" class="menu-item"><i class="bi bi-bar-chart-fill menu-icon"></i><span data-i18n="reports">Reports</span></a></li>
-        <li><a href="/user/documents.html" class="menu-item"><i class="bi bi-folder-fill menu-icon"></i><span data-i18n="documents">My Documents</span></a></li>
-        <li><a href="/user/notifications.html" class="menu-item"><i class="bi bi-bell-fill menu-icon"></i><span data-i18n="notifications">Notifications</span></a></li>
         <li><a href="/user/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -61,10 +58,10 @@
             <option value="hi">हिन्दी</option>
           </select>
           <div class="user-dropdown">
-            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">U</div>
+            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, var(--primary), var(--primary));">U</div>
             <div class="user-info">
               <span id="current-user-name" class="user-name">Member</span>
-              <span id="current-user-role" class="user-role" style="color: #10b981;">MEMBER</span>
+              <span id="current-user-role" class="user-role" style="color: var(--primary);">MEMBER</span>
             </div>
           </div>
         </div>
@@ -74,7 +71,6 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="profile">Member Profile & KYC</h1>
-            <p class="page-subtitle">Your official registration details, nominee information, and registered bank accounts</p>
           </div>
         </div>
 
@@ -198,7 +194,7 @@
 
           <!-- Card 4: Group Membership & Bachat Schedule -->
           <div class="content-card" style="padding: 1.5rem;">
-            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: #8b5cf6; display: flex; align-items: center; gap: 0.5rem;">
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;">
               <i class="bi bi-piggy-bank-fill"></i> My Bachat Gat & Savings Schedule
             </h3>
 
@@ -225,14 +221,14 @@
               </tr>
               <tr>
                 <td style="padding: 0.5rem 0;" class="text-muted">Standing Status:</td>
-                <td style="text-align: right;" id="prof-standing-badge"><span class="badge" style="background:#ecfdf5; color:#065f46; font-weight: 600;"><i class="bi bi-shield-check"></i> REGULAR BACHAT</span></td>
+                <td style="text-align: right;" id="prof-standing-badge"><span class="badge" style="background:var(--primary-light); color:var(--primary); font-weight: 600;"><i class="bi bi-shield-check"></i> REGULAR BACHAT</span></td>
               </tr>
             </table>
           </div>
 
           <!-- Card 5: Tab 9 - My Group Information -->
           <div class="content-card" style="padding: 1.5rem;">
-            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: #0284c7; display: flex; align-items: center; gap: 0.5rem;" data-i18n="tabMyGroup">
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;" data-i18n="tabMyGroup">
               <i class="bi bi-buildings-fill"></i> My Group Information (Tab 9)
             </h3>
 
@@ -270,7 +266,7 @@
 
           <!-- Card 6: Tab 8 - Group Rules & Governance -->
           <div class="content-card" style="padding: 1.5rem;">
-            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: #d97706; display: flex; align-items: center; gap: 0.5rem;" data-i18n="tabGroupRules">
+            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem;" data-i18n="tabGroupRules">
               <i class="bi bi-shield-check"></i> Group Rules & Governance (Tab 8)
             </h3>
 
@@ -297,7 +293,7 @@
               </tr>
               <tr>
                 <td style="padding: 0.5rem 0;" class="text-muted">Dividend Allocation:</td>
-                <td style="text-align: right; font-weight: 600; color: #0284c7;">100% Interest shared with ALL members</td>
+                <td style="text-align: right; font-weight: 600; color: var(--primary);">100% Interest shared with ALL members</td>
               </tr>
             </table>
           </div>
@@ -306,10 +302,10 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v6/js/common.js?v=register-layout"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       if (!Auth.isAuthenticated()) {
@@ -372,9 +368,9 @@
         document.getElementById('prof-next-due').textContent = m.nextDueDate ? Common.formatDate(m.nextDueDate) : '—';
 
         if (m.activeLoanId && parseFloat(m.currentLoanOutstanding || 0) > 0) {
-          document.getElementById('prof-standing-badge').innerHTML = `<span class="badge" style="background:#fee2e2; color:#991b1b; font-weight: 600;"><i class="bi bi-cash"></i> LOAN: ${Common.formatIndianCurrency(m.currentLoanOutstanding)}</span>`;
+          document.getElementById('prof-standing-badge').innerHTML = `<span class="badge" style="background:var(--border-color); color:var(--primary); font-weight: 600;"><i class="bi bi-cash"></i> LOAN: ${Common.formatIndianCurrency(m.currentLoanOutstanding)}</span>`;
         } else {
-          document.getElementById('prof-standing-badge').innerHTML = '<span class="badge" style="background:#ecfdf5; color:#065f46; font-weight: 600;"><i class="bi bi-shield-check"></i> REGULAR BACHAT (NO LOAN)</span>';
+          document.getElementById('prof-standing-badge').innerHTML = '<span class="badge" style="background:var(--primary-light); color:var(--primary); font-weight: 600;"><i class="bi bi-shield-check"></i> REGULAR BACHAT (NO LOAN)</span>';
         }
 
         // Fetch My Group Info (Tab 9)

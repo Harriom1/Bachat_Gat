@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loan Foreclosure · Bachat Gat</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/css/loan-foreclosure.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/loan-foreclosure.css?v=compact-tables">
 </head>
-<body>
+<body class="foreclosure-page">
 <main class="foreclosure">
   <header class="foreclosure-header">
     <a id="fc-back" href="/admin/loans.html" data-i18n="backToLoans">Back to Loans</a>
@@ -21,17 +23,7 @@
   <p id="fc-error" role="alert" hidden></p>
   <section id="fc-controls" class="fc-panel" hidden>
     <form id="fc-selection">
-      <fieldset>
-        <legend>Foreclosure method</legend>
-        <div class="fc-methods">
-          <label><input required type="radio" name="method" value="STANDARD_ACTUAL_365">
-            <span><strong>Standard Bank Foreclosure</strong><small>Daily interest using Actual/365.</small></span></label>
-          <label><input required type="radio" name="method" value="CUSTOM_MONTH_WISE">
-            <span><strong>Custom Month-wise Foreclosure</strong><small>A full additional month of interest applies after the 10th, subject to advance interest already settled.</small></span></label>
-          <label id="fc-fixed-principal-method" hidden><input disabled type="radio" name="method" value="CUSTOMIZE_FIXED_PRINCIPAL">
-            <span data-i18n="loanCustomizeForeclosure">Customize monthly foreclosure</span></label>
-        </div>
-      </fieldset>
+      <p class="fc-method"><strong>Foreclosure method</strong><span id="fc-method"></span></p>
       <div class="fc-fields">
         <label>Payment value date<input required type="date" name="valueDate"></label>
         <label>Waiver reason, if applicable<input name="waiverReason" maxlength="500"></label>
@@ -103,11 +95,11 @@
     <button value="confirm" class="btn-primary-custom">Confirm calculation</button>
   </form>
 </dialog>
-<script src="/assets/perf-v2/js/api.js"></script>
+<script src="/assets/perf-v3/js/api.js"></script>
 <script src="/assets/perf-v2/js/auth.js"></script>
-<script src="/assets/perf-v2/js/common.js"></script>
-<script src="/assets/perf-v2/js/i18n.js?v=customize-loans-1"></script>
+<script src="/assets/perf-v5/js/common.js?v=foreclosure-nav"></script>
+<script src="/assets/perf-v5/js/i18n.js?v=customize-loans-1"></script>
 <script src="/js/foreclosure-translations.js?v=monthly-loans-1"></script>
-<script src="/js/loan-foreclosure.js?v=customize-loans-1"></script>
+<script src="/js/loan-foreclosure.js?v=configured-method"></script>
 </body>
 </html>

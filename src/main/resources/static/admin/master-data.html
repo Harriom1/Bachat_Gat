@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="masterDataPageTitle">Master Data Rules - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/admin.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
 </head>
 <body>
   <div class="app-wrapper">
@@ -45,7 +45,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -80,17 +80,16 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="masterDataPageTitle">Group Master Data & Financial Rules</h1>
-            <p class="page-subtitle" data-i18n="masterDataPageSubtitle">Configure collection dues, default EMI, reducing-balance interest, and versioned policies</p>
           </div>
           <div style="display: flex; gap: 0.5rem; align-items: center;">
-            <span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #2563eb; font-weight: 600; font-size: 0.9rem; padding: 0.5rem 0.85rem;">
+            <span class="badge" style="background: rgb(7 89 133 / 0.15); color: var(--primary); font-weight: 600; font-size: 0.9rem; padding: 0.5rem 0.85rem;">
               <span data-i18n="latestVersion">Latest Version</span>: <strong id="lbl-active-version">v1</strong>
             </span>
           </div>
         </div>
 
         <!-- Master Data Form Card -->
-        <div class="content-card mb-4" style="border-top: 4px solid var(--primary);">
+        <div class="content-card mb-4">
           <div class="card-header-flex mb-3">
             <div>
               <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700;" data-i18n="editFinancialRules">Edit Financial Rules</h3>
@@ -194,7 +193,7 @@
             </div>
 
             <!-- Versioning & Application Scope -->
-            <div style="background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+            <div style="background: rgb(7 89 133 / 0.05); border: 1px solid rgb(7 89 133 / 0.2); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
               <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem; color: var(--primary);" data-i18n="versioningScopeTitle">Master Data Versioning & Application Scope</h4>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
                 <span data-i18n="versioningScopeHelp">Historical financial truth is immutable. Specify how these rule adjustments should take effect:</span>
@@ -263,10 +262,10 @@
     </main>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let masterDataBaseline = null;
 
@@ -354,7 +353,7 @@
             <td style="text-align: right; color: var(--danger);">${Common.formatIndianCurrency(h.latePaymentFee)}</td>
             <td style="text-align: right;">${h.loanLatePenalty == null ? "—" : Common.formatIndianCurrency(h.loanLatePenalty)}</td>
             <td>
-              ${h.effectiveFrom > today ? `<span class="badge">${window.i18n ? window.i18n.t('scheduledVersion', 'Scheduled') : 'Scheduled'}</span>` : (!h.effectiveTo || h.effectiveTo >= today) ? `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 600;">${window.i18n ? window.i18n.t('active', 'ACTIVE') : 'ACTIVE'}</span>` : `<span class="badge" style="background: var(--bg-main); color: var(--text-muted);">${window.i18n ? window.i18n.t('archived', 'ARCHIVED') : 'ARCHIVED'}</span>`}
+              ${h.effectiveFrom > today ? `<span class="badge">${window.i18n ? window.i18n.t('scheduledVersion', 'Scheduled') : 'Scheduled'}</span>` : (!h.effectiveTo || h.effectiveTo >= today) ? `<span class="badge" style="background: rgb(7 89 133 / 0.15); color: var(--primary); font-weight: 600;">${window.i18n ? window.i18n.t('active', 'ACTIVE') : 'ACTIVE'}</span>` : `<span class="badge" style="background: var(--bg-main); color: var(--text-muted);">${window.i18n ? window.i18n.t('archived', 'ARCHIVED') : 'ARCHIVED'}</span>`}
             </td>
             <td><small>${escapeHtml(h.createdBy || 'ADMIN')}</small></td>
           </tr>

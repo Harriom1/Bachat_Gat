@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Client Admins - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/admin.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
   <style>
     #admins-table th,
     #admins-table td {
@@ -18,65 +18,8 @@
       vertical-align: middle;
     }
 
-    #admins-table .btn-table-action {
-      width: 2rem;
-      min-width: 2rem;
-      height: 2rem;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #admins-table .btn-table-action i {
-      display: inline-block !important;
-      visibility: visible !important;
-    }
-
-    @media (max-width: 768px) {
-      #admins-table {
-        width: 100% !important;
-        min-width: 0 !important;
-        table-layout: fixed !important;
-      }
-
-      #admins-table th,
-      #admins-table td {
-        min-width: 0 !important;
-        padding: .35rem .2rem !important;
-        font-size: .72rem !important;
-        line-height: 1.2 !important;
-        white-space: normal !important;
-        overflow-wrap: anywhere !important;
-        word-break: break-word !important;
-      }
-
-      #admins-table th {
-        font-size: .62rem !important;
-      }
-
-      #admins-table th:last-child,
-      #admins-table td:last-child {
-        width: 16% !important;
-      }
-
-      #admins-table td:last-child > div {
-        gap: .15rem !important;
-      }
-
-      #admins-table .btn-table-action {
-        width: 1.15rem !important;
-        min-width: 1.15rem !important;
-        height: 1.15rem !important;
-        font-size: .6rem !important;
-        border-radius: 3px !important;
-      }
-
-      #admins-table .btn-table-action i {
-        font-size: .55rem !important;
-      }
-    }
   </style>
+  <link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
 </head>
 <body>
   <div class="app-wrapper">
@@ -99,7 +42,7 @@
         <li><a href="/admin/audit-logs.html" class="menu-item"><i class="bi bi-shield-lock-fill menu-icon"></i><span data-i18n="auditLogs">Audit Logs</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -109,10 +52,6 @@
       <header class="app-topbar">
         <div class="topbar-left">
           <button id="sidebar-toggle" class="menu-toggle"><i class="bi bi-list"></i></button>
-          <div class="breadcrumb" style="font-weight: 600; color: var(--text-main); font-size: 0.95rem;">
-            <i class="bi bi-person-badge-fill" style="color: var(--primary); margin-right: 0.5rem;"></i>
-            <span data-i18n="manageAdmins">Client Admin Management</span>
-          </div>
         </div>
         <div class="topbar-right">
           <select class="lang-selector form-select">
@@ -135,7 +74,6 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="manageAdmins">Client Admin Management</h1>
-              <p class="page-subtitle" data-i18n="adminPageSubtitle">Provision, assign, and manage Group Admins with password resets and multilingual names</p>
           </div>
           <div>
             <button class="btn-primary-custom" id="btn-open-create-admin" onclick="openAdminModal()">
@@ -147,21 +85,21 @@
         <!-- Metric Cards -->
         <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 2rem;">
           <div class="stat-card">
-            <div class="stat-icon" style="background: #e0e7ff; color: #4338ca;"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-icon" style="background: #e0e7ff; color: var(--primary);"><i class="bi bi-people-fill"></i></div>
             <div class="stat-details">
               <span class="stat-title" data-i18n="totalClientAdmins">Total Client Admins</span>
               <h3 class="stat-value" id="stat-total-admins">0</h3>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon" style="background: #dcfce7; color: #15803d;"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);"><i class="bi bi-check-circle-fill"></i></div>
             <div class="stat-details">
               <span class="stat-title" data-i18n="activeAdmins">Active Admins</span>
               <h3 class="stat-value" id="stat-active-admins">0</h3>
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon" style="background: #fef3c7; color: #b45309;"><i class="bi bi-clock-history"></i></div>
+            <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);"><i class="bi bi-clock-history"></i></div>
             <div class="stat-details">
               <span class="stat-title" data-i18n="firstLoginPending">First Login Pending</span>
               <h3 class="stat-value" id="stat-first-login-admins">0</h3>
@@ -182,8 +120,8 @@
             </div>
           </div>
 
-          <div class="table-responsive">
-            <table class="data-table responsive-scroll-table" id="admins-table">
+          <div class="table-responsive readable-register-wrap" tabindex="0" role="region" aria-label="Group presidents table">
+            <table class="data-table readable-register presidents-register" id="admins-table">
               <thead>
                 <tr>
                   <th data-i18n="username">Username</th>
@@ -218,7 +156,7 @@
       </div>
 
       <form id="form-create-admin" style="padding: 1.5rem; max-height: 80vh; overflow-y: auto;">
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.825rem; color: #1e40af;">
+        <div style="background: #eff6ff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.825rem; color: var(--primary);">
           <i class="bi bi-shield-check"></i> <strong>President Account Provisioning:</strong> The President / Client Admin can be assigned to an existing group or can provision a new Self Help Group immediately with active credentials.
         </div>
 
@@ -255,15 +193,15 @@
             <input type="email" id="inp-admin-email" class="form-control" placeholder="president@bachatgat.org">
           </div>
 
-          <div id="new-group-verification" style="display: none; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 1rem;">
-            <strong style="display:block; margin-bottom:.75rem; color:#166534;">New group verification</strong>
+          <div id="new-group-verification" style="display: none; background: var(--primary-light); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem;">
+            <strong style="display:block; margin-bottom:.75rem; color:var(--primary);">New group verification</strong>
             <div style="display:grid; grid-template-columns:1fr auto; gap:.75rem; align-items:end;">
               <div class="form-group" style="margin:0;">
                 <label class="form-label" for="inp-email-otp">Email OTP</label>
                 <input type="text" id="inp-email-otp" class="form-control" inputmode="numeric" maxlength="6" placeholder="6-digit code">
               </div>
               <div style="display:flex; gap:.5rem;">
-                <button type="button" class="btn-secondary-custom" id="btn-send-email-otp">Send OTP</button>
+                <button type="button" class="btn-outline-custom" id="btn-send-email-otp">Send OTP</button>
                 <button type="button" class="btn-primary-custom" id="btn-verify-email-otp">Verify</button>
               </div>
             </div>
@@ -274,7 +212,7 @@
                 <input type="text" id="inp-mobile-otp" class="form-control" inputmode="numeric" maxlength="6" placeholder="6-digit code">
               </div>
               <div style="display:flex; gap:.5rem;">
-                <button type="button" class="btn-secondary-custom" id="btn-send-mobile-otp">Send OTP</button>
+                <button type="button" class="btn-outline-custom" id="btn-send-mobile-otp">Send OTP</button>
                 <button type="button" class="btn-primary-custom" id="btn-verify-mobile-otp">Verify</button>
               </div>
             </div>
@@ -357,7 +295,7 @@
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
-          <button type="button" class="btn-secondary-custom" onclick="closeAdminModal()" data-i18n="cancel">Cancel</button>
+          <button type="button" class="btn-outline-custom" onclick="closeAdminModal()" data-i18n="cancel">Cancel</button>
           <button type="submit" class="btn-primary-custom" id="btn-save-admin">
             <i class="bi bi-person-check-fill"></i> <span data-i18n="save">Create Client Admin / President</span>
           </button>
@@ -368,10 +306,10 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <script src="/assets/perf-v2/js/api.js?v=president-directory"></script>
+  <script src="/assets/perf-v3/js/api.js?v=president-directory"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let adminsList = [];
     let groupsList = [];
@@ -498,11 +436,11 @@
             <div>${Common.text(adm.mobileNumber, '-')}</div>
           </td>
           <td>${adm.profileOnly ? '<span class="text-muted">No login assigned to this group</span>' : `
-            <div style="display: flex; gap: 0.5rem;">
-              <button class="btn-table-action js-reset-president" title="Reset Password" aria-label="Reset Password">
+            <div class="table-actions">
+              <button type="button" class="btn-action-icon js-reset-president" title="Reset Password" aria-label="Reset Password">
                 <i class="bi bi-key-fill"></i>
               </button>
-              <button class="btn-table-action js-toggle-president" title="${isEnabled ? 'Disable Admin' : 'Enable Admin'}">
+              <button type="button" class="btn-action-icon js-toggle-president" title="${isEnabled ? 'Disable Admin' : 'Enable Admin'}" aria-label="${isEnabled ? 'Disable Admin' : 'Enable Admin'}">
                 <i class="bi bi-${isEnabled ? 'slash-circle' : 'check-circle'}"></i>
               </button>
             </div>

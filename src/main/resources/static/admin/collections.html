@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Collections Register - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/admin.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
 </head>
 <body>
   <div class="app-wrapper">
@@ -45,7 +46,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -81,7 +82,6 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="collections">Monthly Savings Collections</h1>
-            <p class="page-subtitle">Track regular recurring member shares, pending dues, and payment entries</p>
           </div>
           <div class="corner-page-actions">
             <button id="btn-generate-monthly-due" class="btn-outline-custom" title="Generate Monthly Due" aria-label="Generate Monthly Due">
@@ -138,8 +138,8 @@
 
         <!-- Collections Table (All) -->
         <div id="all-collections-card" class="card-box">
-          <div class="table-responsive-wrapper">
-            <table class="data-table collection-history-table">
+          <div class="table-responsive-wrapper readable-register-wrap" tabindex="0" role="region" aria-label="Collections table">
+            <table class="data-table collection-history-table readable-register collections-register">
               <thead>
                 <tr>
                   <th data-i18n="fullName">Member Name</th>
@@ -147,7 +147,7 @@
                   <th data-i18n="totalSavings">Total Savings</th>
                   <th data-i18n="tablePaidAmount">Paid Amount</th>
                   <th data-i18n="tablePendingAmount">Pending Due</th>
-                  <th style="text-align: right; color: var(--danger);">Penalty (₹)</th>
+                  <th style="text-align: right; color: var(--danger);">Penalty Due (₹)</th>
                   <th data-i18n="date">Payment Date</th>
                   <th data-i18n="tableMode">Mode</th>
                   <th data-i18n="status">Status</th>
@@ -177,18 +177,18 @@
             </button>
           </div>
 
-          <div class="table-responsive-wrapper">
-            <table class="data-table collection-pending-table">
+          <div class="table-responsive-wrapper readable-register-wrap" tabindex="0" role="region" aria-label="Collections table">
+            <table class="data-table collection-pending-table readable-register collections-register">
               <thead>
                 <tr>
                   <th>Member Name</th>
                   <th style="text-align: right;">Monthly Bachat</th>
                   <th style="text-align: right;" data-i18n="totalSavings">Total Savings</th>
-                  <th style="text-align: right;">Amount Paid</th>
+                  <th style="text-align: right;">Total Received</th>
                   <th style="text-align: right;">Remaining Due</th>
                   <th>Due Date</th>
                   <th style="text-align: center;">Days Overdue</th>
-                  <th style="text-align: right; color: var(--danger);">Penalty Fee</th>
+                  <th style="text-align: right; color: var(--danger);">Penalty Due</th>
                   <th style="text-align: right; font-weight: 700;">Total Payable</th>
                   <th>Status</th>
                   <th>Action</th>
@@ -313,17 +313,17 @@
           </div>
 
           <!-- Dynamic Option Details Container -->
-          <div id="pay-category-details" style="padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; line-height: 1.4; border-left: 4px solid var(--primary); background: #f0fdf4;">
-            <div style="font-weight: 700; color: #166534; margin-bottom: 0.25rem;">
+          <div id="pay-category-details" style="padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; line-height: 1.4; border-left: 4px solid var(--primary); background: var(--primary-light);">
+            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
               <i class="bi bi-wallet2"></i> Monthly Savings Share Selected
             </div>
-            <div style="color: #166534;">
+            <div style="color: var(--primary);">
               100% of the amount received will be allocated to the member's regular monthly savings passbook, accumulating group capital.
             </div>
           </div>
 
           <!-- 3-Category Allocation Box (Requirement 3 & 67) -->
-          <div style="background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
+          <div style="background: rgb(7 89 133 / 0.05); border: 1px solid rgb(7 89 133 / 0.2); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
               <strong style="color: var(--primary); font-size: 0.95rem;">
                 <i class="bi bi-diagram-3"></i> Money Category Allocations
@@ -375,7 +375,7 @@
           </div>
 
           <!-- Late Fee & Waiver Section -->
-          <div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+          <div style="background: rgb(7 89 133 / 0.05); border: 1px solid rgb(7 89 133 / 0.2); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <div style="flex: 1; margin-right: 1rem;">
                 <label class="form-label" style="font-size: 0.85rem; margin-bottom: 0.25rem;">Late Fee (₹)</label>
@@ -398,10 +398,10 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/finance-sync.js"></script>
   <script>
     let allCollections = [];
@@ -541,10 +541,10 @@
           payCatDetails.style.borderLeft = '4px solid #16a34a';
           payCatDetails.style.background = '#f0fdf4';
           payCatDetails.innerHTML = `
-            <div style="font-weight: 700; color: #166534; margin-bottom: 0.25rem;">
+            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
               <i class="bi bi-wallet2"></i> Monthly Savings Share Selected (मासिक बचत)
             </div>
-            <div style="color: #166534;">
+            <div style="color: var(--primary);">
               100% of the received payment (${Common.formatIndianCurrency(totalAmt)}) will be allocated to the member's accumulated personal savings passbook. This funds the group internal lending pool.
             </div>
           `;
@@ -565,10 +565,10 @@
           payCatDetails.style.borderLeft = '4px solid #d97706';
           payCatDetails.style.background = '#fffbeb';
           payCatDetails.innerHTML = `
-            <div style="font-weight: 700; color: #92400e; margin-bottom: 0.25rem;">
+            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
               <i class="bi bi-cash-coin"></i> Loan EMI / Repayment Selected (कर्ज परतफेड)
             </div>
-            <div style="color: #92400e;">
+            <div style="color: var(--primary);">
               Payment is allocated specifically toward loan recovery (Principal + Interest). No regular savings will be credited for this transaction.
             </div>
           `;
@@ -589,10 +589,10 @@
           payCatDetails.style.borderLeft = '4px solid #2563eb';
           payCatDetails.style.background = '#eff6ff';
           payCatDetails.innerHTML = `
-            <div style="font-weight: 700; color: #1e40af; margin-bottom: 0.25rem;">
+            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
               <i class="bi bi-diagram-3"></i> Combined Payment Selected (बचत + कर्ज हप्ता)
             </div>
-            <div style="color: #1e40af;">
+            <div style="color: var(--primary);">
               Splits the total received amount between the member's monthly savings share and their ongoing loan repayment installment.
             </div>
           `;
@@ -604,10 +604,10 @@
           payCatDetails.style.borderLeft = '4px solid #0284c7';
           payCatDetails.style.background = '#f0f9ff';
           payCatDetails.innerHTML = `
-            <div style="font-weight: 700; color: #0369a1; margin-bottom: 0.25rem;">
+            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
               <i class="bi bi-receipt"></i> Other Contribution / Penalty / Fine (इतर भरणा)
             </div>
-            <div style="color: #0369a1;">
+            <div style="color: var(--primary);">
               Records meeting absence fines, late fees, registration charges, or miscellaneous group contributions without impacting standard savings shares.
             </div>
           `;
@@ -893,26 +893,25 @@
       const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
       tbody.innerHTML = records.map(c => {
-        // A waived fee must not be shown as payable. For a charged fee, show
-        // the amount actually paid; otherwise show the unwaived fee amount.
         const paidPenalty = Number(c.paidLateFee || 0);
-        const configuredPenalty = Number(c.lateFeeAmount || 0);
-        const waivedPenalty = Number(c.waivedLateFee || 0);
-        const pen = paidPenalty > 0 ? paidPenalty : Math.max(0, configuredPenalty - waivedPenalty);
+        const settled = c.status === 'PAID' || c.status === 'LATE';
+        const pen = settled ? 0 : Number(c.pendingLateFee ?? Math.max(0,
+          Number(c.lateFeeAmount || 0) - paidPenalty - Number(c.waivedLateFee || 0)));
+        const totalReceived = c.totalReceived ?? (Number(c.paidAmount || 0) + paidPenalty);
         return `
         <tr>
           <td><strong>${c.memberName}</strong></td>
           <td class="table-currency">${Common.formatINR(c.expectedAmount)}</td>
           <td class="table-currency">${formatCurrentSavings(c.memberId)}</td>
-          <td class="table-currency text-success">${Common.formatINR(c.paidAmount)}</td>
+          <td class="table-currency text-success">${Common.formatINR(totalReceived)}</td>
           <td class="table-currency ${c.pendingAmount > 0 ? 'text-danger' : ''}">${Common.formatINR(c.pendingAmount)}</td>
-          <td class="table-currency" style="text-align: right; color: ${pen > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight: 600;">${Common.formatINR(pen)}</td>
+          <td class="table-currency" style="text-align: right; color: ${pen > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-weight: 600;">${Common.formatINR(pen)}${paidPenalty > 0 ? `<br><small>Paid ${Common.formatINR(paidPenalty)}</small>` : ''}</td>
           <td>${Common.formatDate(c.paymentDate)}</td>
           <td>${c.paymentMethod || 'CASH'}</td>
           <td>${Common.getStatusBadge(c.status)}</td>
           <td>
-            ${c.status !== 'PAID' ? `
-              <button class="btn-action-icon collection-pay-action" title="Pay Share" onclick="quickPay('${c.memberId}', ${c.month}, ${c.year}, ${c.pendingAmount}, ${c.lateFeeAmount || 0})">
+            ${(!settled && (Number(c.pendingAmount) > 0 || pen > 0)) ? `
+              <button class="btn-action-icon collection-pay-action" title="Pay Share" onclick="quickPay('${c.memberId}', ${c.month}, ${c.year}, ${c.pendingAmount}, ${pen})">
                 Pay
               </button>
             ` : '<span class="text-success" title="Settled">Paid</span>'}
@@ -1011,7 +1010,7 @@
 
         tbody.innerHTML = filteredPending.map(p => {
           const share = p.monthlyBachatAmount != null ? p.monthlyBachatAmount : (p.monthlyBachatAmount != null ? p.monthlyBachatAmount : 0);
-          const paid = p.amountPaid != null ? p.amountPaid : (p.paidAmount != null ? p.paidAmount : 0);
+          const paid = p.totalReceived ?? p.amountPaid ?? p.paidAmount ?? 0;
           const rem = p.remainingDue != null ? p.remainingDue : (p.remainingAmount != null ? p.remainingAmount : 0);
           const pen = p.currentPenalty != null ? p.currentPenalty : (p.penalty != null ? p.penalty : 0);
           const tot = p.totalPayable != null ? p.totalPayable : (rem + pen);
@@ -1024,14 +1023,14 @@
             <td style="text-align: right; font-weight: 600;">${Common.formatINR(share)}</td>
             <td class="table-currency" style="text-align: right;">${formatCurrentSavings(p.memberId)}</td>
             <td style="text-align: right; color: var(--success); font-weight: 600;">${Common.formatINR(paid)}</td>
-            <td style="text-align: right; font-weight: 600; color: ${rem > 0 ? '#b91c1c' : '#15803d'};">${Common.formatINR(rem)}</td>
+            <td style="text-align: right; font-weight: 600; color: ${rem > 0 ? 'var(--primary)' : 'var(--primary)'};">${Common.formatINR(rem)}</td>
             <td><strong>${dueStr}</strong></td>
             <td style="text-align: center;"><span class="badge ${days > 0 ? 'bg-danger text-white' : 'bg-light text-dark'}">${days} days</span></td>
             <td style="text-align: right; color: var(--danger); font-weight: 700;">${Common.formatINR(pen)}</td>
             <td style="text-align: right; font-weight: 800; color: var(--primary); font-size: 1rem;">${Common.formatINR(tot)}</td>
             <td>${Common.getStatusBadge(p.status || 'PENDING')}</td>
             <td>
-              <button class="btn-primary-custom" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" onclick="quickPay('${escapeHtml(p.memberId)}', ${p.month}, ${p.year}, ${rem}, ${pen})">
+              <button class="btn-primary-custom register-pay-action" onclick="quickPay('${escapeHtml(p.memberId)}', ${p.month}, ${p.year}, ${rem}, ${pen})">
                 <i class="bi bi-credit-card"></i><span class="action-label">Pay Now</span>
               </button>
             </td>

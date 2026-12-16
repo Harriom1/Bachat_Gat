@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Monthly Collections - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/user.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/user.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
   <style>
     .collection-history-table { table-layout: fixed; width: 100%; }
     .collection-history-table th,
@@ -30,16 +30,13 @@
     }
     @media (max-width: 600px) {
       #spotlight-cards-container { grid-template-columns: minmax(0, 1fr) !important; }
-      #group-collection-overview .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-      #group-collection-overview .metric-card { padding: .75rem; }
-      #group-collection-overview .metric-label { font-size: .68rem; }
-      #group-collection-overview .metric-value { font-size: 1.25rem; }
       #modal-payment-gateway .modal-box,
       #modal-payment-receipt .modal-box { width: calc(100% - 1rem) !important; max-height: 92vh; overflow-y: auto; padding: 1rem !important; }
       #modal-payment-gateway .payment-mode-btn { min-height: 4.2rem; }
       #modal-payment-gateway #btn-process-payment { flex: 1; min-height: 2.75rem; }
     }
   </style>
+<link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=register-layout">
 </head>
 <body>
   <div class="app-wrapper">
@@ -49,13 +46,12 @@
         <div class="brand-icon">₹</div>
         <div>
           <div class="brand-title" data-i18n="appName">Bachat Gat</div>
-          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">MEMBER</span>
+          <span class="brand-badge" style="background: rgb(7 89 133 / 0.2); color: var(--primary);">MEMBER</span>
         </div>
       </div>
       <ul class="sidebar-menu">
         <li class="menu-category">MY ACCOUNT</li>
         <li><a href="/user/dashboard.html" class="menu-item"><i class="bi bi-grid-1x2-fill menu-icon"></i><span data-i18n="dashboard">My Dashboard</span></a></li>
-        <li><a href="/user/profile.html" class="menu-item"><i class="bi bi-person-badge-fill menu-icon"></i><span data-i18n="profile">My Profile</span></a></li>
         <li><a href="/user/savings.html" class="menu-item"><i class="bi bi-piggy-bank-fill menu-icon"></i><span data-i18n="savings">My Savings</span></a></li>
         <li><a href="/user/collections.html" class="menu-item active"><i class="bi bi-wallet2 menu-icon"></i><span data-i18n="collections">My Collections</span></a></li>
 
@@ -68,12 +64,10 @@
         <li><a href="/user/reports.html" class="menu-item"><i class="bi bi-bar-chart-fill menu-icon"></i><span data-i18n="reports">Reports</span></a></li>
         <li><a href="/user/income-expenses.html" class="menu-item"><i class="bi bi-arrow-left-right menu-icon"></i><span>Income &amp; Expenses</span></a></li>
         <li><a href="/user/rules.html" class="menu-item"><i class="bi bi-shield-check menu-icon"></i><span>Rules / नियम</span></a></li>
-        <li><a href="/user/documents.html" class="menu-item"><i class="bi bi-folder-fill menu-icon"></i><span data-i18n="documents">My Documents</span></a></li>
-        <li><a href="/user/notifications.html" class="menu-item"><i class="bi bi-bell-fill menu-icon"></i><span data-i18n="notifications">Notifications</span></a></li>
         <li><a href="/user/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -93,10 +87,10 @@
             <option value="hi">हिन्दी</option>
           </select>
           <div class="user-dropdown">
-            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">U</div>
+            <div id="current-user-avatar" class="user-avatar" style="background: linear-gradient(135deg, var(--primary), var(--primary));">U</div>
             <div class="user-info">
               <span id="current-user-name" class="user-name">Member</span>
-              <span id="current-user-role" class="user-role" style="color: #10b981;">MEMBER</span>
+              <span id="current-user-role" class="user-role" style="color: var(--primary);">MEMBER</span>
             </div>
           </div>
         </div>
@@ -106,7 +100,6 @@
         <div class="page-header">
           <div>
             <h1 class="page-title" data-i18n="myCollectionRecords">My Collection Records & Share Deposits</h1>
-            <p class="page-subtitle" data-i18n="collectionSubtitle">Monthly contribution history, verified receipts, and late fee audits</p>
           </div>
           <button onclick="window.print()" class="btn-outline-custom corner-action" title="Print Collections" aria-label="Print Collections">
             <i class="bi bi-printer"></i><span class="action-label" data-i18n="printCollections">Print Collections</span>
@@ -114,47 +107,13 @@
         </div>
 
         <!-- Metrics -->
-        <div class="metrics-grid compact-metric-table mb-4">
-          <div class="metric-card success">
-            <div class="metric-header"><span class="metric-label" data-i18n="totalSavings">Total Savings</span></div>
-            <div id="u-col-total-savings" class="metric-value">—</div>
-          </div>
-          <div class="metric-card success">
-            <div class="metric-header">
-              <span class="metric-label" data-i18n="totalShareDeposited">Total Share Deposited</span>
-              <div class="metric-icon-wrap icon-green"><i class="bi bi-check-circle-fill"></i></div>
-            </div>
-            <div id="u-col-paid" class="metric-value">₹0</div>
-            <div class="metric-sub" data-i18n="totalShareDepositedSub">Accumulated regular monthly bachat</div>
-          </div>
-
-          <div class="metric-card warning">
-            <div class="metric-header">
-              <span class="metric-label" data-i18n="pendingDues">Pending Dues</span>
-              <div class="metric-icon-wrap icon-yellow"><i class="bi bi-hourglass-split"></i></div>
-            </div>
-            <div id="u-col-pending" class="metric-value">₹0</div>
-            <div class="metric-sub" data-i18n="pendingDuesSub">Overdue or pending deposit</div>
-          </div>
-
-          <div class="metric-card danger">
-            <div class="metric-header">
-              <span class="metric-label" data-i18n="lateFeesPaid">Late Fees Paid</span>
-              <div class="metric-icon-wrap icon-red"><i class="bi bi-exclamation-circle-fill"></i></div>
-            </div>
-            <div id="u-col-late-paid" class="metric-value">₹0</div>
-            <div class="metric-sub" data-i18n="lateFeesPaidSub">Penalty levied for delayed payment</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label" data-i18n="waivedPenalties">Waived Penalties</span>
-              <div class="metric-icon-wrap icon-blue"><i class="bi bi-shield-check"></i></div>
-            </div>
-            <div id="u-col-waived" class="metric-value">₹0</div>
-            <div class="metric-sub" data-i18n="waivedPenaltiesSub">Audited late fees waived by admin</div>
-          </div>
-        </div>
+        <dl class="summary-chips summary-chip-grid spaced-summary">
+          <div class="ui-chip summary-chip"><dt data-i18n="totalSavings">Total Savings</dt><dd id="u-col-total-savings">—</dd></div>
+          <div class="ui-chip summary-chip"><dt data-i18n="totalShareDeposited">Total Share Deposited</dt><dd id="u-col-paid">₹0</dd><dd class="summary-chip-note" data-i18n="totalShareDepositedSub">Accumulated regular monthly bachat</dd></div>
+          <div class="ui-chip summary-chip"><dt data-i18n="pendingDues">Pending Dues</dt><dd id="u-col-pending">₹0</dd><dd class="summary-chip-note" data-i18n="pendingDuesSub">Overdue or pending deposit</dd></div>
+          <div class="ui-chip summary-chip"><dt data-i18n="lateFeesPaid">Late Fees Paid</dt><dd id="u-col-late-paid">₹0</dd><dd class="summary-chip-note" data-i18n="lateFeesPaidSub">Penalty levied for delayed payment</dd></div>
+          <div class="ui-chip summary-chip"><dt data-i18n="waivedPenalties">Waived Penalties</dt><dd id="u-col-waived">₹0</dd><dd class="summary-chip-note" data-i18n="waivedPenaltiesSub">Audited late fees waived by admin</dd></div>
+        </dl>
 
         <!-- Spotlight Cards: Current Month & Upcoming Month -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;" id="spotlight-cards-container">
@@ -170,12 +129,12 @@
             </div>
             <span id="group-collection-period" class="badge-status badge-pending">Loading...</span>
           </div>
-          <div class="metrics-grid compact-metric-table" style="margin-bottom:1rem;">
-            <div class="metric-card success"><div class="metric-label">Members Paid</div><div id="group-paid-count" class="metric-value">0</div></div>
-            <div class="metric-card warning"><div class="metric-label">Members Pending</div><div id="group-pending-count" class="metric-value">0</div></div>
-            <div class="metric-card"><div class="metric-label">Collected This Month</div><div id="group-collected-total" class="metric-value">₹0</div></div>
-            <div class="metric-card danger"><div class="metric-label">Remaining This Month</div><div id="group-remaining-total" class="metric-value">₹0</div></div>
-          </div>
+          <dl class="summary-chips summary-chip-grid spaced-summary">
+          <div class="ui-chip summary-chip"><dt>Members Paid</dt><dd id="group-paid-count">0</dd></div>
+          <div class="ui-chip summary-chip"><dt>Members Pending</dt><dd id="group-pending-count">0</dd></div>
+          <div class="ui-chip summary-chip"><dt>Collected This Month</dt><dd id="group-collected-total">₹0</dd></div>
+          <div class="ui-chip summary-chip"><dt>Remaining This Month</dt><dd id="group-remaining-total">₹0</dd></div>
+        </dl>
           <div class="table-responsive">
             <table class="data-table mobile-card-table responsive-scroll-table collections-table">
               <thead><tr><th>Member</th><th>Expected</th><th>Paid</th><th>Remaining</th><th>Due Date</th><th>Status</th></tr></thead>
@@ -212,7 +171,7 @@
                   <th data-i18n="tableDueDate">Due Date</th>
                   <th style="text-align: right;" data-i18n="tableExpectedShare">Expected Share (₹)</th>
                   <th style="text-align: right;" data-i18n="tablePaidShare">Paid Share (₹)</th>
-                  <th style="text-align: right;" data-i18n="tableLateFee">Late Fee (₹)</th>
+                  <th style="text-align: right;">Penalty Due (₹)</th>
                   <th style="text-align: right;" data-i18n="tableWaived">Waived (₹)</th>
                   <th style="text-align: right;" data-i18n="tableTotalPaid">Total Paid (₹)</th>
                   <th data-i18n="tablePaymentDate">Payment Date</th>
@@ -254,20 +213,20 @@
           <span class="text-muted">Monthly Bachat:</span>
           <span id="pay-share-label">₹0.00</span>
         </div>
-        <div id="pay-latefee-row" style="display:none; justify-content:space-between; margin-bottom:0.4rem; font-size:0.9rem; color:var(--danger, #ef4444);">
+        <div id="pay-latefee-row" style="display:none; justify-content:space-between; margin-bottom:0.4rem; font-size:0.9rem; color:var(--danger, var(--primary));">
           <span>Overdue Penalty / Late Fee:</span>
           <span id="pay-latefee-label">+₹0.00</span>
         </div>
         <div style="display:flex; justify-content:space-between; border-top:1px dashed #cbd5e1; padding-top:0.5rem; margin-top:0.5rem; font-size:1.05rem;">
           <strong style="color:var(--text-main);">Total Payable:</strong>
-          <strong id="pay-total-label" style="color:var(--primary, #2563eb); font-size:1.2rem;">₹0.00</strong>
+          <strong id="pay-total-label" style="color:var(--primary, var(--primary)); font-size:1.2rem;">₹0.00</strong>
         </div>
       </div>
 
       <!-- Payment Method Selection -->
       <label style="font-weight:600; font-size:0.85rem; display:block; margin-bottom:0.5rem;" data-i18n="onlinePayment">Choose Payment Mode</label>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:1rem;">
-        <button type="button" class="payment-mode-btn" id="btn-mode-upi" onclick="selectPaymentMode('UPI')" style="border:2px solid var(--primary, #2563eb); background:#eff6ff; padding:0.6rem; border-radius:8px; text-align:left; cursor:pointer;">
+        <button type="button" class="payment-mode-btn" id="btn-mode-upi" onclick="selectPaymentMode('UPI')" style="border:2px solid var(--primary, var(--primary)); background:#eff6ff; padding:0.6rem; border-radius:8px; text-align:left; cursor:pointer;">
           <div style="font-weight:700; font-size:0.9rem; color:var(--primary);"><i class="bi bi-qr-code"></i> UPI</div>
           <small style="color:#64748b; font-size:0.75rem;">GPay, PhonePe, Paytm</small>
         </button>
@@ -334,10 +293,10 @@
   <!-- Modal: Payment Success & Verified Receipt -->
   <div id="modal-payment-receipt" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1060; align-items:center; justify-content:center;">
     <div class="modal-box" style="background:#fff; border-radius:12px; max-width:480px; width:90%; padding:1.5rem; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); text-align:center;">
-      <div style="width:50px; height:50px; border-radius:50%; background:#dcfce7; color:#16a34a; font-size:1.75rem; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem;">
+      <div style="width:50px; height:50px; border-radius:50%; background:var(--primary-light); color:var(--primary); font-size:1.75rem; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem;">
         <i class="bi bi-check2-circle"></i>
       </div>
-      <h3 style="margin:0 0 0.25rem 0; font-size:1.2rem; font-weight:700; color:#15803d;">Payment Successful!</h3>
+      <h3 style="margin:0 0 0.25rem 0; font-size:1.2rem; font-weight:700; color:var(--primary);">Payment Successful!</h3>
       <p style="margin:0 0 1rem 0; color:#64748b; font-size:0.85rem;">Your monthly bachat contribution has been received & verified on ledger.</p>
 
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1rem; margin-bottom:1.25rem; text-align:left; font-size:0.875rem;">
@@ -355,7 +314,7 @@
         </div>
         <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem;">
           <span class="text-muted">Amount Paid:</span>
-          <strong id="rec-amount" style="color:#15803d;">-</strong>
+          <strong id="rec-amount" style="color:var(--primary);">-</strong>
         </div>
         <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem;">
           <span class="text-muted">Payment Mode:</span>
@@ -382,10 +341,10 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=member-savings-1"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v6/js/common.js?v=register-layout"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script>
     let myCollections = [];
     let activePaymentContext = null;
@@ -527,8 +486,11 @@
       if (curRec) {
         const curStatusBadge = Common.getStatusBadge(curRec.status);
         const curDueStr = curRec.dueDate ? Common.formatDate(curRec.dueDate) : '-';
-        const isPaid = curRec.status === 'PAID';
-        const pendingTotal = parseFloat(curRec.pendingAmount || curRec.expectedAmount) + parseFloat(curRec.lateFeeAmount || 0);
+        const pendingShare = Number(curRec.pendingAmount ?? curRec.expectedAmount ?? 0);
+        const pendingFee = getPendingFee(curRec);
+        const paidFee = Number(curRec.paidLateFee || 0);
+        const isPaid = pendingShare === 0 && pendingFee === 0;
+        const pendingTotal = pendingShare + pendingFee;
         const curMonthName = Common.getMonthName(curRec.month);
 
         curHtml = `
@@ -548,25 +510,25 @@
               <span class="text-muted">${collectionDueTxt}</span>
               <strong style="color: var(--primary);">${curDueStr}</strong>
             </div>
-            ${parseFloat(curRec.lateFeeAmount || 0) > 0 ? `
+            ${(pendingFee > 0 || paidFee > 0) ? `
               <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.9rem; color: var(--danger);">
-                <span>Late Fee:</span>
-                <strong>+${Common.formatIndianCurrency(curRec.lateFeeAmount)}</strong>
+                <span>${pendingFee > 0 ? "Penalty Due" : "Penalty Paid"}</span>
+                <strong>${Common.formatIndianCurrency(pendingFee || paidFee)}</strong>
               </div>
             ` : ''}
             <div style="margin-top: 0.75rem; pt: 0.75rem; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; align-items: center;">
               <div>
                 <small class="text-muted">${isPaid ? 'Paid on: ' + Common.formatDate(curRec.paymentDate) : totalPayableTxt}</small>
                 <div style="font-weight: 700; font-size: 1.1rem; color: ${isPaid ? 'var(--success)' : 'var(--text-main)'};">
-                  ${isPaid ? Common.formatIndianCurrency(curRec.paidAmount) : Common.formatIndianCurrency(pendingTotal)}
+                  ${isPaid ? Common.formatIndianCurrency(curRec.totalReceived ?? (Number(curRec.paidAmount || 0) + paidFee)) : Common.formatIndianCurrency(pendingTotal)}
                 </div>
               </div>
               ${!isPaid ? `
-                <button type="button" class="btn-primary-custom spotlight-pay-action" title="Pay now" aria-label="Pay now" style="padding: 0.45rem 1rem; font-size: 0.85rem;" onclick="openPaymentModal('${curRec.id}', ${curRec.expectedAmount}, ${curRec.pendingAmount || curRec.expectedAmount}, ${curRec.lateFeeAmount || 0}, ${curRec.month}, ${curRec.year})">
+                <button type="button" class="btn-primary-custom spotlight-pay-action" title="Pay now" aria-label="Pay now" style="padding: 0.45rem 1rem; font-size: 0.85rem;" onclick="openPaymentModal('${curRec.id}', ${curRec.expectedAmount}, ${pendingShare}, ${pendingFee}, ${curRec.month}, ${curRec.year})">
                   <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h3"></path></svg><span class="action-label">${payNowTxt}</span>
                 </button>
               ` : `
-                <span class="badge" style="background: #dcfce7; color: #16a34a; font-weight: 600; padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                <span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 600; padding: 0.4rem 0.75rem; font-size: 0.8rem;">
                   <i class="bi bi-check-circle-fill"></i> ${completedTxt}
                 </span>
               `}
@@ -607,11 +569,11 @@
                 </div>
               </div>
               ${!isPaid ? `
-                <button type="button" class="btn-outline-custom spotlight-pay-action" title="Pay in advance" aria-label="Pay in advance" style="padding: 0.45rem 1rem; font-size: 0.85rem;" onclick="openPaymentModal('${upRec.id}', ${upRec.expectedAmount}, ${upRec.expectedAmount}, 0, ${upRec.month}, ${upRec.year})">
+                <button type="button" class="btn-primary-custom pay-in-advance" title="Pay in advance" aria-label="Pay in advance" onclick="openPaymentModal('${upRec.id}', ${upRec.expectedAmount}, ${upRec.expectedAmount}, 0, ${upRec.month}, ${upRec.year})">
                   <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h15a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13"></path><path d="M16 12h5v4h-5a2 2 0 1 1 0-4Z"></path></svg><span class="action-label">${payAdvTxt}</span>
                 </button>
               ` : `
-                <span class="badge" style="background: #dcfce7; color: #16a34a; font-weight: 600; padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                <span class="badge" style="background: var(--primary-light); color: var(--primary); font-weight: 600; padding: 0.4rem 0.75rem; font-size: 0.8rem;">
                   <i class="bi bi-check-circle-fill"></i> ${completedTxt}
                 </span>
               `}
@@ -648,9 +610,9 @@
       tbody.innerHTML = list.map(c => {
         const totalPaid = parseFloat(c.paidAmount || 0) + parseFloat(c.paidLateFee || 0);
         const statusBadge = Common.getStatusBadge(c.status);
-        const isPaid = c.status === 'PAID';
-        const pendingAmount = parseFloat(c.pendingAmount || c.expectedAmount || 0);
-        const lateFee = parseFloat(c.lateFeeAmount || 0);
+        const pendingAmount = Number(c.pendingAmount ?? c.expectedAmount ?? 0);
+        const lateFee = getPendingFee(c);
+        const isPaid = pendingAmount === 0 && lateFee === 0;
         const dueStr = c.dueDate ? Common.formatDate(c.dueDate) : '-';
         const monthDisplayName = Common.getMonthName(c.month);
 
@@ -678,7 +640,7 @@
             <td data-label="Expected Monthly Bachat" style="text-align: right;">${Common.formatIndianCurrency(c.expectedAmount)}</td>
             <td data-label="Paid Monthly Bachat" style="text-align: right; color: var(--success); font-weight: 600;">${Common.formatIndianCurrency(c.paidAmount)}</td>
             <td data-label="Late Fee" style="text-align: right; color: ${lateFee > 0 ? 'var(--danger)' : 'var(--text-muted)'};">
-              ${Common.formatIndianCurrency(lateFee)}
+              ${Common.formatIndianCurrency(lateFee)}${Number(c.paidLateFee) > 0 ? `<br><small>Paid ${Common.formatIndianCurrency(c.paidLateFee)}</small>` : ''}
             </td>
             <td data-label="Waived" style="text-align: right; color: ${parseFloat(c.waivedLateFee || 0) > 0 ? 'var(--primary)' : 'var(--text-muted)'};">
               ${Common.formatIndianCurrency(c.waivedLateFee || 0)}
@@ -696,6 +658,12 @@
     }
 
     // Payment Modal Logic (Requirements 22, 23, 24, 25)
+    function getPendingFee(record) {
+      if (record.status === 'PAID' || record.status === 'LATE') return 0;
+      return Number(record.pendingLateFee ?? Math.max(0,
+        Number(record.lateFeeAmount || 0) - Number(record.paidLateFee || 0) - Number(record.waivedLateFee || 0)));
+    }
+
     function openPaymentModal(recId, expectedShare, pendingShare, lateFee, month, year) {
       const share = parseFloat(pendingShare || expectedShare || 0);
       const fee = parseFloat(lateFee || 0);

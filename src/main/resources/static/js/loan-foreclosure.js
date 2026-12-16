@@ -185,6 +185,7 @@ async function initForeclosure() {
     month: '2-digit', day: '2-digit' }).format(new Date());
   let lang = localStorage.getItem('app_lang') || 'en';
   let servicing = false;
+  let method;
   let preview;
   let approved;
   let busy = false;
@@ -228,7 +229,7 @@ async function initForeclosure() {
     byId('statement').innerHTML = quote ? foreclosureStatement(quote, current, lang, approved) : '';
     byId('controls').hidden = memberView || !servicing || closed;
     byId('charge-settings').hidden = !manager || locked;
-    for (const choice of selection.elements.method) choice.disabled = locked;
+    byId('method').textContent = method ? fcText(fcMethods[method], lang) : '';
     selection.elements.waiverReason.readOnly = locked;
     byId('actions').hidden = !quote;
     byId('confirm').hidden = memberView || !preview;
@@ -253,7 +254,7 @@ async function initForeclosure() {
 
   const fields = form => Object.fromEntries(new FormData(form));
   const quoteRequest = () => ({
-    method: selection.elements.method.value, valueDate: selection.elements.valueDate.value,
+    method, valueDate: selection.elements.valueDate.value,
     waiverReason: selection.elements.waiverReason.value
   });
   byId('back').href = memberView ? '/user/loan.html' : '/admin/loan-details.html?loanId=' + encodeURIComponent(id);
@@ -272,14 +273,10 @@ async function initForeclosure() {
         showError(new Error('Only servicing loans can be foreclosed.'));
         return;
       }
-      if (loan.loanCalculationMode === 'CUSTOMIZE') {
-        byId('fixed-principal-method').hidden = false;
-        for (const input of selection.querySelectorAll('input[name="method"]')) {
-          input.disabled = input.value !== 'CUSTOMIZE_FIXED_PRINCIPAL';
-          input.closest('label').hidden = input.disabled;
-        }
-        selection.elements.method.value = 'CUSTOMIZE_FIXED_PRINCIPAL';
-      }
+      // An existing settlement retains its original terms. For a new estimate,
+      // use the calculation mode recorded on the loan when it was issued.
+      method = approved?.quote.method ?? (loan.loanCalculationMode === 'CUSTOMIZE'
+        ? 'CUSTOMIZE_FIXED_PRINCIPAL' : 'STANDARD_ACTUAL_365');
       const policy = loan.foreclosureChargePolicy;
       if (policy) {
         for (const key of ['type', 'value', 'agreementReference', 'permissionBasis']) {
@@ -291,7 +288,6 @@ async function initForeclosure() {
       adjustment.elements.valueDate.max = today;
       adjustment.elements.valueDate.value = today;
       if (approved) {
-        selection.elements.method.value = approved.quote.method;
         selection.elements.waiverReason.value = approved.quote.charge.waiverReason || '';
       }
     }

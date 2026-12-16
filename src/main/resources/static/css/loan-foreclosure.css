@@ -5,32 +5,55 @@ body { background: #f4f7fa; color: #172b3a; }
 .foreclosure-header h1 { margin: .4rem 0 0; }
 .fc-panel, #fc-review { background: #fff; border: 1px solid #d4dce4; border-radius: .75rem; padding: clamp(.9rem, 2vw, 1.5rem); margin-bottom: 1rem; }
 .fc-panel h2 { font-size: 1.2rem; margin: 0 0 .65rem; }
-.fc-methods, .fc-fields, .fc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin: .65rem 0 1rem; }
-.fc-methods label { display: flex; align-items: flex-start; gap: .6rem; padding: .9rem; border: 1px solid #b9c9d7; border-radius: .55rem; cursor: pointer; }
-.fc-methods label:has(input:checked) { border-color: #146b84; background: #ecf8fb; }
-.fc-methods small { display: block; margin-top: .3rem; }
-.foreclosure fieldset { border: 0; padding: 0; }
-.foreclosure legend { font-size: 1.1rem; font-weight: 700; }
+.fc-fields, .fc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin: .65rem 0 1rem; }
+.fc-method {
+  display: grid;
+  gap: .3rem;
+  margin: 0 0 1rem;
+}
+
+.fc-method span { color: var(--primary); }
+
+@media (max-width: 768px) {
+  .foreclosure-page .foreclosure { padding-bottom: 5rem; }
+  .foreclosure-nav-more { height: 100%; }
+  .foreclosure-nav-more summary { height: 100%; cursor: pointer; list-style: none; }
+  .foreclosure-nav-more summary::-webkit-details-marker { display: none; }
+  .foreclosure-nav-links {
+    position: absolute;
+    inset-inline-end: .75rem;
+    bottom: calc(100% + .4rem);
+    display: grid;
+    min-width: 9rem;
+    padding: .35rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+  }
+  .foreclosure-nav-links a { display: block; padding: .55rem .7rem; }
+}
 .fc-fields label { display: grid; gap: .3rem; align-content: start; }
 .fc-fields input, .fc-fields select { width: 100%; min-height: 2.6rem; padding: .35rem .5rem; border-radius: .4rem; border: 1px solid #879aaa; background: white; color: #172b3a; }
-.fc-facts dt { font-size: .85rem; color: #385363; }
+.fc-facts dt { font-size: .85rem; color: var(--primary); }
 .fc-facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
 .fc-table { overflow-x: auto; }
 .fc-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .fc-table th, .fc-table td { border-bottom: 1px solid #dae2e8; padding: .45rem; text-align: left; }
-.fc-table th { color: #385363; font-weight: 600; }
+.fc-table th { color: var(--primary); font-weight: 600; }
 .fc-money td:last-child { text-align: right; white-space: nowrap; }
-.fc-total { background: #e9f6f5; color: #0a5359; font-size: 1.15rem; font-weight: 700; }
-.fc-warning { color: #8c350f; font-weight: 600; }
+.fc-total { background: var(--primary-light); color: var(--primary); font-size: 1.15rem; font-weight: 700; }
+.fc-warning { color: var(--primary); font-weight: 600; }
 .fc-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
 .fc-check { display: flex; gap: .5rem; align-items: baseline; }
 #fc-charge-settings { margin-top: 1rem; }
-#fc-error { padding: .6rem; border: 1px solid #ce9273; color: #873314; background: #ffefe7; }
+#fc-error { padding: .6rem; border: 1px solid var(--primary); color: var(--primary); background: var(--primary-light); }
 #fc-review { max-width: min(95vw, 30rem); margin: auto; }
 #fc-review::backdrop { background: #172b3a99; }
 @media print {
   body { background: white; }
-  .foreclosure { padding: 0; }
+  .foreclosure-page .foreclosure { padding: 0; }
+  .foreclosure-page .mobile-bottom-nav { display: none !important; }
   .foreclosure-header a, .foreclosure-header label, #fc-controls, #fc-actions, #fc-payment-panel, #fc-adjustment-panel, #fc-reversal-panel, #fc-error, #fc-review { display: none !important; }
   .fc-panel { box-shadow: none; }
   .fc-table { overflow: visible; }

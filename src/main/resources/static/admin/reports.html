@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Financial Reports - Bachat Gat Platform</title>
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/dashboard.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/forms.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/tables.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/admin.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/admin.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
   <style>
     /* Reports intentionally expose only the two group-level tables. */
     .report-personal-detail { display: none !important; }
@@ -83,6 +83,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/assets/perf-v6/css/period-comparison.css">
+  <link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=register-layout">
 </head>
 <body>
   <div class="app-wrapper">
@@ -118,7 +120,7 @@
         <li><a href="/admin/settings.html" class="menu-item"><i class="bi bi-gear-fill menu-icon"></i><span data-i18n="settings">Settings</span></a></li>
       </ul>
       <div class="sidebar-footer">
-        <a href="#" class="menu-item btn-logout" style="color: #f87171;"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
+        <a href="#" class="menu-item btn-logout" style="color: var(--primary);"><i class="bi bi-box-arrow-left menu-icon"></i><span data-i18n="logout">Logout</span></a>
       </div>
     </aside>
 
@@ -151,10 +153,28 @@
       </header>
 
       <div class="page-content">
+      <details class="content-card period-comparison" data-period-scope="admin">
+        <summary>Compare months</summary>
+        <div class="report-section-chips period-presets" role="group" aria-label="Report period">
+          <button type="button" class="ui-chip" data-period="weekly" aria-pressed="false">Weekly</button>
+          <button type="button" class="ui-chip" data-period="3" aria-pressed="false">Quarterly</button>
+          <button type="button" class="ui-chip" data-period="6" aria-pressed="false">6 months</button>
+          <button type="button" class="ui-chip" data-period="12" aria-pressed="false">Yearly</button>
+          <button type="button" class="ui-chip" data-period="custom" aria-pressed="true">Custom month and year</button>
+        </div>
+        <form class="report-period">
+          <label>From month <input name="from" type="month" class="form-control" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" required></label>
+          <label>To month <input name="to" type="month" class="form-control" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" required></label>
+          <button type="submit" class="btn-primary-custom">Compare</button>
+        </form>
+        <p class="text-muted comparison-note">Based on dated records. Older undated balances are excluded. An open month shows activity recorded so far.</p>
+        <p class="comparison-status" role="status"></p>
+        <div class="comparison-results" hidden></div>
+      </details>
+
         <div class="page-header no-print">
           <div>
             <h1 class="page-title" data-i18n="reports">Financial & Audit Reports</h1>
-            <p class="page-subtitle">Exportable financial summaries, monthly collection audits, and member passbook statements</p>
           </div>
           <div class="report-action-tools" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
             <button onclick="window.print()" class="btn-primary-custom report-corner-action" title="Print or export PDF" aria-label="Print or export PDF">
@@ -164,10 +184,10 @@
               <i class="bi bi-file-earmark-spreadsheet-fill" style="color: var(--success);"></i><span class="action-label">Download Excel</span>
             </button>
             <button id="btn-open-whatsapp" onclick="openWhatsAppModal()" class="btn-outline-custom report-corner-action" title="Share by WhatsApp" aria-label="Share by WhatsApp">
-              <i class="bi bi-whatsapp" style="color: #25D366;"></i><span class="action-label">WhatsApp</span>
+              <i class="bi bi-whatsapp" style="color: var(--primary);"></i><span class="action-label">WhatsApp</span>
             </button>
             <button id="btn-open-email" onclick="openEmailModal()" class="btn-outline-custom report-corner-action" title="Send by email" aria-label="Send by email">
-              <i class="bi bi-envelope-fill" style="color: #0284c7;"></i><span class="action-label">Email</span>
+              <i class="bi bi-envelope-fill" style="color: var(--primary);"></i><span class="action-label">Email</span>
             </button>
           </div>
         </div>
@@ -361,14 +381,13 @@
             </div>
           </div>
 
-          <div class="content-card report-summary-table-wrap" style="margin-bottom: 1.5rem;">
+          <div class="content-card report-summary-panel" style="margin-bottom: 1.5rem;">
             <h3 style="margin-bottom: 1rem;">Monthly Financial Summary</h3>
-            <div class="table-responsive">
-              <table class="data-table compact-report-table" data-export-name="Monthly Financial Summary">
-                <thead><tr><th>Financial Item</th><th style="text-align:right;">Amount</th></tr></thead>
-                <tbody id="monthly-summary-tbody"></tbody>
-              </table>
-            </div>
+            <dl class="summary-chips summary-chip-grid report-visible-summary"></dl>
+            <table class="export-summary-table" aria-hidden="true" data-export-name="Monthly Financial Summary">
+              <thead><tr><th scope="col">Financial Item</th><th scope="col">Amount</th></tr></thead>
+              <tbody id="monthly-summary-tbody"></tbody>
+            </table>
           </div>
 
           <table class="data-table report-personal-detail" data-export-name="Monthly Collections">
@@ -390,14 +409,14 @@
             </tbody>
           </table>
 
-          <div class="content-card report-ledger-card no-print" style="margin-top: 1.5rem; border-top: 4px solid #f59e0b;">
+          <div class="content-card report-ledger-card no-print" style="margin-top: 1.5rem;">
             <h3>Monthly Detailed Tables / मासिक तपशील</h3>
             <p class="text-muted">These tables are also included as separate sheets in the report workbook.</p>
             <button type="button" class="btn-outline-custom" onclick="downloadMonthlyDetailedTables()"><i class="bi bi-file-earmark-excel"></i> Download Monthly Details</button>
           </div>
 
           <div class="content-card report-ledger-card" style="margin-top: 1.5rem;">
-            <h3 style="color: #16a34a; text-align: center; margin-bottom: 1rem;">Monthly Bachat Paid Members</h3>
+            <h3 style="color: var(--primary); text-align: center; margin-bottom: 1rem;">Monthly Bachat Paid Members</h3>
             <div class="table-responsive">
               <table class="data-table compact-report-table" data-export-name="Paid Members">
                 <thead><tr><th>Sr.No.</th><th>Member Name</th><th>Monthly Bachat</th><th>Status</th></tr></thead>
@@ -439,7 +458,7 @@
           </div>
 
           <div class="content-card report-ledger-card" style="margin-top: 1.5rem;">
-            <h3 style="color: #dc2626; text-align: center; margin-bottom: 1rem;">Monthly Bachat Not Paid Members</h3>
+            <h3 style="color: var(--primary); text-align: center; margin-bottom: 1rem;">Monthly Bachat Not Paid Members</h3>
             <div class="table-responsive">
               <table class="data-table compact-report-table" data-export-name="Unpaid Members">
                 <thead><tr><th>Sr.No.</th><th>Member Name</th><th>Monthly Bachat</th><th>Status</th></tr></thead>
@@ -449,7 +468,7 @@
           </div>
 
           <div class="content-card report-ledger-card" style="margin-top: 1.5rem;">
-            <h3 style="color: #dc2626; text-align: center; margin-bottom: 1rem;">All Members — Savings &amp; Loan Position</h3>
+            <h3 style="color: var(--primary); text-align: center; margin-bottom: 1rem;">All Members — Savings &amp; Loan Position</h3>
             <div class="table-responsive">
               <table class="data-table compact-report-table" data-export-name="Member Savings and Loans">
                 <thead><tr><th class="serial-number-column">Sr.No.</th><th>Member</th><th>Monthly Bachat</th><th>Current Total Savings</th><th>Loan Outstanding</th></tr></thead>
@@ -459,7 +478,7 @@
           </div>
 
           <div class="content-card report-ledger-card" style="margin-top: 1.5rem;">
-            <h3 style="color: #dc2626; text-align: center; margin-bottom: 1rem;">All Loans — Current Position</h3>
+            <h3 style="color: var(--primary); text-align: center; margin-bottom: 1rem;">All Loans — Current Position</h3>
             <div class="table-responsive">
               <table class="data-table compact-report-table" data-export-name="Loan Current Position">
                 <thead><tr><th>Loan ID</th><th>Borrower</th><th>Remaining Principal</th><th>EMI</th><th>Monthly Interest Rate</th><th>Outstanding</th><th>Selected Month EMI Status</th></tr></thead>
@@ -746,7 +765,7 @@
     <div class="modal-box" style="max-width: 480px;">
       <div class="modal-header">
         <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
-          <i class="bi bi-whatsapp" style="color: #25D366;"></i> Share Report via WhatsApp
+          <i class="bi bi-whatsapp" style="color: var(--primary);"></i> Share Report via WhatsApp
         </h3>
         <button type="button" class="btn-close-modal" onclick="closeWhatsAppModal()">&times;</button>
       </div>
@@ -782,7 +801,7 @@
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
           <button type="button" class="btn-outline-custom" onclick="closeWhatsAppModal()">Cancel</button>
-          <button type="submit" class="btn-primary-custom" id="btn-submit-wa" style="background: #25D366; border-color: #25D366;">
+          <button type="submit" class="btn-primary-custom" id="btn-submit-wa" style="background: var(--primary); border-color: var(--primary);">
             <i class="bi bi-send-fill"></i> Share on WhatsApp
           </button>
         </div>
@@ -795,7 +814,7 @@
     <div class="modal-box" style="max-width: 480px;">
       <div class="modal-header">
         <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
-          <i class="bi bi-envelope-fill" style="color: #0284c7;"></i> Send Report via Email
+          <i class="bi bi-envelope-fill" style="color: var(--primary);"></i> Send Report via Email
         </h3>
         <button type="button" class="btn-close-modal" onclick="closeEmailModal()">&times;</button>
       </div>
@@ -836,10 +855,10 @@
     </div>
   </div>
 
-  <script src="/assets/perf-v2/js/api.js"></script>
+  <script src="/assets/perf-v3/js/api.js"></script>
   <script src="/assets/perf-v2/js/auth.js"></script>
-  <script src="/assets/perf-v2/js/common.js?v=installment-status-2"></script>
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/common.js?v=group-rules"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/finance-sync.js"></script>
   <script>
     let activeTabKey = 'monthly';
@@ -851,6 +870,8 @@
       document.getElementById('tab-monthly').style.display = 'block';
       document.getElementById('form-share-whatsapp').addEventListener('submit', handleSendWhatsApp);
       document.getElementById('form-share-email').addEventListener('submit', handleSendEmail);
+      ComparisonPeriods.limitMonthlySelects('monthly-report-month', 'monthly-report-year');
+      ComparisonPeriods.limitMonthlySelects(null, 'yearly-report-year');
       await Promise.all([loadMonthlyReport(), loadReportDeliveryStatus()]);
 
       const refreshReportData = () => loadMonthlyReport(false);
@@ -934,9 +955,7 @@
           ['Loan Disbursement', data.loanDisbursement],
           ['Monthly Expenses', data.monthlyExpenses]
         ];
-        document.getElementById('monthly-summary-tbody').innerHTML = summaryRows.map(([label, amount]) =>
-          `<tr><td data-label="Financial Item">${label}</td><td data-label="Amount" style="text-align:right;font-weight:700;">${Common.formatIndianCurrency(amount || 0)}</td></tr>`
-        ).join('');
+        Common.renderFinancialSummary(document.getElementById('monthly-summary-tbody'), summaryRows);
 
         const tbody = document.getElementById('monthly-collections-tbody');
         if (tbody) {
@@ -1423,5 +1442,6 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
   </script>
+  <script src="/assets/perf-v6/js/period-comparison.js"></script>
 </body>
 </html>

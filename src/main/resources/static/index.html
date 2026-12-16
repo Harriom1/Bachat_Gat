@@ -9,11 +9,11 @@
   <title>Bachat Gat / SHG Management Platform</title>
   <!-- Root is intentionally public. Authentication and role redirects happen
        only after the user submits the primary login form. -->
-  <link rel="stylesheet" href="/assets/perf-v2/css/style.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/subscriber-count.css">
-  <link rel="stylesheet" href="/assets/perf-v2/css/responsive.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"></noscript>
+  <link rel="stylesheet" href="/assets/perf-v5/css/style.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/subscriber-count.css">
+  <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
+  <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css"></noscript>
   <style>
     .landing-hero {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -30,7 +30,7 @@
       right: -100px;
       width: 400px;
       height: 400px;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, rgba(0,0,0,0) 70%);
+      background: radial-gradient(circle, rgb(7 89 133 / 0.2) 0%, rgba(0,0,0,0) 70%);
       border-radius: 50%;
     }
     .hero-badge {
@@ -39,12 +39,12 @@
       gap: 0.5rem;
       padding: 0.4rem 1rem;
       border-radius: 9999px;
-      background: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
+      background: rgb(7 89 133 / 0.15);
+      color: var(--primary);
       font-size: 0.85rem;
       font-weight: 600;
       margin-bottom: 1.5rem;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      border: 1px solid rgb(7 89 133 / 0.3);
     }
     .hero-title {
       font-size: clamp(2rem, 5vw, 3.25rem);
@@ -233,7 +233,7 @@
       <a href="/login.html" class="btn-primary-custom" style="font-size: 1rem; padding: 0.75rem 1.75rem;">
         <i class="bi bi-person-check-fill"></i> Access Portal
       </a>
-      <a href="/guide.html" class="btn-outline-custom" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.12); font-size: 1rem; padding: 0.75rem 1.75rem;">
+      <a href="/guide.html" class="btn-outline-custom" style="color: var(--primary); border-color: rgb(7 89 133 / 0.5); background: rgb(7 89 133 / 0.12); font-size: 1rem; padding: 0.75rem 1.75rem;">
         <i class="bi bi-journal-bookmark-fill"></i> Detailed Project Guide
       </a>
       <a href="/login.html?demo=admin" class="btn-outline-custom" style="color: #fff; border-color: rgba(255,255,255,0.25); font-size: 1rem; padding: 0.75rem 1.75rem;">
@@ -260,7 +260,7 @@
     </div>
 
     <div class="feature-card">
-      <div class="feature-icon-box" style="background-color: var(--warning-bg); color: #d97706;"><i class="bi bi-cash-coin"></i></div>
+      <div class="feature-icon-box" style="background-color: var(--warning-bg); color: var(--primary);"><i class="bi bi-cash-coin"></i></div>
       <h3 class="feature-title" data-i18n="loans">Loan Applications & Approvals</h3>
       <p class="feature-text">Members submit loan requests online. Admins review, adjust sanction amounts, set interest rates, and auto-generate monthly repayment schedules.</p>
     </div>
@@ -289,7 +289,7 @@
     <p>&copy; 2026 Bachat Gat / Self-Help Group Management Platform. Built for Google Cloud Platform.</p>
   </footer>
 
-  <script src="/assets/perf-v2/js/i18n.js"></script>
+  <script src="/assets/perf-v5/js/i18n.js"></script>
   <script src="/assets/perf-v2/js/subscriber-count.js" defer></script>
 </body>
 </html>

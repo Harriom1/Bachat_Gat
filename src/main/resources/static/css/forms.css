@@ -52,15 +52,15 @@
 }
 
 .form-control:focus, .form-select:focus {
-  border-color: #0284c7;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(7 89 133 / 0.15);
   background-color: #ffffff;
 }
 
 .form-control.is-invalid, .form-select.is-invalid {
   border-color: var(--danger) !important;
   background-color: var(--danger-bg) !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+  box-shadow: 0 0 0 3px rgb(7 89 133 / 0.15) !important;
 }
 
 .form-control::placeholder {

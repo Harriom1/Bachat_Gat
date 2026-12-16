@@ -118,11 +118,7 @@ public class AuthService {
 
         return groupRepository.findAll().stream()
                 .filter(g -> "ACTIVE".equalsIgnoreCase(g.getStatus()))
-                .filter(g -> contains(g.getGroupName(), normalized)
-                        || contains(g.getGroupCode(), normalized)
-                        || contains(g.getId(), normalized)
-                        || contains(g.getGroupNameMr(), normalized)
-                        || contains(g.getGroupNameHi(), normalized))
+                .filter(g -> normalized.equalsIgnoreCase(g.getId()) || normalized.equalsIgnoreCase(g.getGroupCode()))
                 .limit(20)
                 .map(g -> new GroupDropdownDTO(
                         g.getId(),
@@ -132,10 +128,6 @@ public class AuthService {
                         g.getGroupNameHi() != null ? g.getGroupNameHi() : g.getGroupName()
                 ))
                 .collect(Collectors.toList());
-    }
-
-    private boolean contains(String value, String query) {
-        return value != null && value.toLowerCase().contains(query);
     }
 
     public List<MemberDropdownDTO> getPublicGroupMembers(String groupId) {
@@ -288,20 +280,35 @@ public class AuthService {
         return 4;
     }
 
+    private User findCredentialAccount(LoginRequest request) {
+        String identifier = request.getUsername().trim();
+        String groupId = request.getGroupId();
+        boolean groupSelected = groupId != null && !groupId.isBlank();
+        List<User> scopedAccounts = userRepository.findByIdentifier(identifier).stream()
+                .filter(user -> groupSelected
+                        ? groupId.equals(user.getGroupId()) && user.getRole() != Role.SUPER_ADMIN
+                        : user.getRole() == Role.SUPER_ADMIN)
+                .toList();
+
+        // A unique username or login ID can disambiguate accounts that share a phone number.
+        List<User> exact = scopedAccounts.stream()
+                .filter(user -> identifier.equalsIgnoreCase(user.getUsername()) || identifier.equalsIgnoreCase(user.getId()))
+                .toList();
+        List<User> matches = (exact.isEmpty() ? scopedAccounts : exact).stream()
+                .filter(user -> passwordEncoder.matches(request.getPassword(), user.getPassword()))
+                .toList();
+        if (matches.size() > 1) {
+            throw new UnauthorizedException("More than one account matches. Enter your unique username or Login ID.");
+        }
+        if (matches.isEmpty()) throw new UnauthorizedException("Invalid username or password.");
+        return matches.getFirst();
+    }
+
     public LoginResponse login(LoginRequest request) {
         User user;
 
         if (request.getUsername() != null && !request.getUsername().isBlank()) {
-            // Direct Username / Mobile / Email Login (Super Admin, President, or Direct User)
-            String ident = request.getUsername().trim();
-            List<User> candidates = userRepository.findByIdentifier(ident);
-            if (candidates.isEmpty()) {
-                throw new UnauthorizedException("Invalid username or password");
-            }
-            user = candidates.stream()
-                    .filter(u -> passwordEncoder.matches(request.getPassword(), u.getPassword()))
-                    .findFirst()
-                    .orElse(candidates.get(0));
+            user = findCredentialAccount(request);
         } else if (request.getMemberId() != null && !request.getMemberId().isBlank()) {
             // Support Member Login via Group + Member Selection
             if (request.getGroupId() == null || request.getGroupId().isBlank()) {
@@ -333,18 +340,6 @@ public class AuthService {
             throw new UnauthorizedException("Please provide username or select a member.");
         }
 
-        // Direct login is intentionally restricted to Super Admin. Every
-        // group-level user must first choose the Bachat Gat and the person
-        // selected in that group, so an account cannot be chosen ambiguously
-        // when the same identifier exists in multiple groups.
-        boolean directIdentifierLogin = request.getUsername() != null && !request.getUsername().isBlank();
-        boolean superAdmin = user.getRole() == Role.SUPER_ADMIN;
-        if (directIdentifierLogin && !superAdmin
-                && (request.getGroupId() == null || request.getGroupId().isBlank()
-                || request.getMemberId() == null || request.getMemberId().isBlank())) {
-            throw new UnauthorizedException("Please choose your Bachat Gat and name before logging in.");
-        }
-
         // The group is a server-side authorization boundary. Even when the
         // client sends a username, never authenticate that account for a
         // different group supplied in the request.
@@ -353,9 +348,10 @@ public class AuthService {
             throw new UnauthorizedException("Selected user does not belong to this Bachat Gat");
         }
 
-        if (user.isPersonalMemberLogin() && (!user.getId().equals(request.getMemberId())
-                || !user.getUsername().equalsIgnoreCase(request.getUsername()))) {
-            throw new UnauthorizedException("Choose the personal member login and use its username.");
+        if (user.isPersonalMemberLogin() && (request.getUsername() == null
+                || (request.getMemberId() != null && !request.getMemberId().isBlank()
+                    && !user.getId().equals(request.getMemberId())))) {
+            throw new UnauthorizedException("Sign in to the personal member account using its credentials.");
         }
         if (!user.isActive()) {
             throw new UnauthorizedException("User account is inactive. Please contact your group administrator.");
@@ -368,8 +364,9 @@ public class AuthService {
             throw new UnauthorizedException("This member account is inactive.");
         }
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new UnauthorizedException("Invalid password. Please check your credentials.");
+        if ((request.getUsername() == null || request.getUsername().isBlank())
+                && !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new UnauthorizedException("Invalid username or password.");
         }
 
         String token = tokenProvider.generateToken(user);

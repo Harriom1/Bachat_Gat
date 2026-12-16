@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/assets/perf-v5/css/dashboard.css">
   <link rel="stylesheet" href="/assets/perf-v3/css/forms.css">
   <link rel="stylesheet" href="/assets/perf-v3/css/tables.css">
+  <link rel="stylesheet" href="/assets/perf-v8/css/portal-details.css">
   <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
   <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
 </head>
@@ -109,8 +110,8 @@
 
         <!-- Audit Table -->
         <div class="content-card">
-          <div class="table-responsive">
-            <table class="data-table">
+          <div class="audit-log-wrap" tabindex="0" role="region" aria-label="Audit log entries">
+            <table class="data-table audit-log-table">
               <thead>
                 <tr>
                   <th>Timestamp</th>
@@ -119,13 +120,12 @@
                   <th>Entity</th>
                   <th>Entity ID</th>
                   <th>Old State</th>
-                  <th>New State</th>
                   <th>IP / Metadata</th>
                 </tr>
               </thead>
               <tbody id="audit-tbody">
                 <tr>
-                  <td colspan="8" class="text-center py-4">
+                  <td colspan="7" class="text-center py-4">
                     <div class="spinner-border text-primary" role="status"></div>
                     <p class="mt-2 text-muted">Loading audit records...</p>
                   </td>
@@ -214,7 +214,7 @@
       if (!logs || logs.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="text-center py-4 text-muted">
+            <td colspan="7" class="text-center py-4 text-muted">
               <i class="bi bi-shield-check" style="font-size: 2rem;"></i>
               <p class="mt-2">No audit logs found matching criteria.</p>
             </td>
@@ -227,14 +227,13 @@
         const actionBadge = getActionBadge(l.action);
         return `
           <tr>
-            <td style="font-size: 0.85rem; color: var(--text-muted);">${Common.formatDateTime(l.timestamp)}</td>
-            <td><strong style="color: var(--text-main);">${escapeHtml(l.username || 'SYSTEM')}</strong></td>
-            <td>${actionBadge}</td>
-            <td><span class="badge" style="background: var(--bg-main); color: var(--text-main);">${escapeHtml(l.entity || '-')}</span></td>
-            <td><strong style="font-family: monospace; color: var(--primary);">${escapeHtml(l.entityId || '-')}</strong></td>
-            <td><small class="text-muted">${escapeHtml(l.oldValue || '-')}</small></td>
-            <td><small style="color: var(--success); font-weight: 500;">${escapeHtml(l.newValue || '-')}</small></td>
-            <td><small class="text-muted">${escapeHtml(l.ipAddress || 'Internal Cloud')}</small></td>
+            <td data-audit-label="Timestamp" style="font-size: 0.85rem; color: var(--text-muted);">${Common.formatDateTime(l.timestamp)}</td>
+            <td data-audit-label="User / Actor"><strong style="color: var(--text-main);">${escapeHtml(l.username || 'SYSTEM')}</strong></td>
+            <td data-audit-label="Action">${actionBadge}</td>
+            <td data-audit-label="Entity"><span class="badge" style="background: var(--bg-main); color: var(--text-main);">${escapeHtml(l.entity || '-')}</span></td>
+            <td data-audit-label="Entity ID"><strong style="font-family: monospace; color: var(--primary);">${escapeHtml(l.entityId || '-')}</strong></td>
+            <td data-audit-label="Old State"><small class="text-muted">${escapeHtml(l.oldValue || '-')}</small></td>
+            <td data-audit-label="IP / Metadata"><small class="text-muted">${escapeHtml(l.ipAddress || 'Internal Cloud')}</small></td>
           </tr>
         `;
       }).join('');

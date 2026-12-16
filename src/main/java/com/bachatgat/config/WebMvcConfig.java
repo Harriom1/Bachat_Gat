@@ -16,6 +16,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // round trip. Publish a new URL prefix when any of these assets change.
         for (String directory : new String[]{"js", "css", "i18n", "fonts"}) {
             registry.addResourceHandler(
+                            "/assets/perf-v8/" + directory + "/**",
+                            "/assets/perf-v7/" + directory + "/**",
                             "/assets/perf-v6/" + directory + "/**",
                             "/assets/perf-v5/" + directory + "/**",
                             "/assets/perf-v4/" + directory + "/**",

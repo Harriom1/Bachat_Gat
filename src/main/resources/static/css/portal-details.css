@@ -245,13 +245,33 @@ html body .app-main table.data-table.readable-register :is(th, td) {
 
 @media (max-width: 768px) {
   .app-main .compact-title-row { align-items: start !important; }
-  .app-main .compact-title-row > .stacked-title-actions { flex-direction: column; }
   .app-main .compact-title-actions > :is(button, a) {
     width: 44px !important;
     min-width: 44px !important;
     padding: 0 !important;
   }
   .app-main .compact-title-actions .action-label { display: none !important; }
+
+  .app-main .compact-title-row > .compact-icon-actions {
+    flex-direction: row;
+    gap: .35rem !important;
+  }
+
+  .app-main .compact-title-row > .compact-icon-actions > :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    width: 36px !important;
+    min-width: 36px !important;
+  }
+
+  html body .app-main table.data-table.readable-register.loan-wide-register {
+    min-width: 48rem !important;
+  }
+
+  html body .app-main table.data-table.loan-wide-register td {
+    overflow-wrap: normal;
+  }
 
   html body .app-main table.data-table.readable-register.presidents-register { min-width: 34rem !important; }
   html body .app-main table.data-table.readable-register.collections-register { min-width: 49rem !important; }
@@ -323,5 +343,91 @@ html body .app-main table.data-table.readable-register th { overflow-wrap: norma
     width: 44px !important;
     min-width: 44px !important;
     padding: 0 !important;
+  }
+}
+
+#download-written-rules[hidden] { display: none; }
+
+.written-rules-list {
+  padding-inline-start: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.written-rules-list > li + li { margin-top: .65rem; }
+.written-rules-list > li::marker { content: counter(list-item) ") "; }
+#written-rules-fields { border: 0; min-width: 0; padding: 0; }
+.written-rule-field { display: flex; align-items: center; gap: .5rem; }
+.written-rule-field > input { flex: 1; min-width: 0; }
+.written-rules-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+
+.audit-log-wrap { overflow-x: auto; }
+
+.app-main .audit-log-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.app-main .audit-log-table .loan-status-label {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  #written-rules-form .written-rules-list { padding-inline-start: 1.4rem; }
+
+  #written-rules-form .written-rule-field > button,
+  #written-rules-form .written-rules-actions > button {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    padding: .35rem .6rem !important;
+    font-size: .8rem !important;
+    flex: 0 0 auto;
+  }
+
+  .app-main .audit-log-wrap .audit-log-table,
+  .app-main .audit-log-wrap .audit-log-table tbody {
+    display: block !important;
+  }
+
+  .app-main .audit-log-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .app-main .audit-log-wrap .audit-log-table tbody tr {
+    display: grid !important;
+    margin-bottom: .65rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: .35rem;
+  }
+
+  html body .app-main .audit-log-wrap table.audit-log-table tbody td {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: .35rem !important;
+    font-size: .8rem !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+
+  html body .app-main .audit-log-wrap table.audit-log-table td[data-audit-label] {
+    display: grid !important;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: .5rem;
+    align-items: start;
+  }
+
+  .app-main .audit-log-table td[data-audit-label]::before {
+    content: attr(data-audit-label) !important;
+    color: var(--text-muted);
+    font-size: .75rem;
+    font-weight: 600;
   }
 }

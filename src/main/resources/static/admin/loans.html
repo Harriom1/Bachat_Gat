@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/assets/perf-v3/css/tables.css?v=loan-status-1">
   <link rel="stylesheet" href="/assets/perf-v4/css/responsive.css">
   <link rel="stylesheet" href="/assets/perf-v3/css/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/perf-v8/css/portal-details.css">
 </head>
 <body>
   <div class="app-wrapper">
@@ -75,9 +76,17 @@
       </header>
 
       <div class="page-content">
-        <div class="page-header">
+        <div class="page-header compact-title-row">
           <div>
             <h1 class="page-title" data-i18n="loans">Loan Ledger & Repayments</h1>
+          </div>
+          <div class="compact-title-actions compact-icon-actions">
+            <button type="button" id="btn-export-loans-csv" class="btn-outline-custom" title="Export CSV" aria-label="Export CSV">
+              <i class="bi bi-file-earmark-spreadsheet-fill" aria-hidden="true"></i><span class="action-label">Export CSV</span>
+            </button>
+            <button type="button" id="btn-export-loans-pdf" class="btn-outline-custom" title="Export PDF" aria-label="Export PDF">
+              <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="action-label">Export PDF</span>
+            </button>
           </div>
         </div>
 
@@ -137,21 +146,13 @@
                 <option value="OVERDUE">OVERDUE</option>
               </select>
             </div>
-            <div style="display: flex; flex-wrap: wrap; gap: .5rem;">
-            <button id="btn-export-loans-csv" class="btn-outline-custom" style="padding: 0.45rem 0.85rem;" title="Download CSV Report">
-              <i class="bi bi-file-earmark-spreadsheet-fill text-success"></i> Export CSV
-            </button>
-              <button type="button" id="btn-export-loans-pdf" class="btn-outline-custom">
-                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Export PDF
-              </button>
-            </div>
           </div>
         </div>
 
         <!-- Loans Table (All or Monthly) -->
         <div id="card-all-loans" class="card-box">
-          <div class="table-responsive-wrapper">
-            <table class="data-table loan-table">
+          <div class="table-responsive-wrapper readable-register-wrap" tabindex="0" role="region" aria-label="Loan register">
+            <table class="data-table loan-table readable-register loan-wide-register">
               <thead>
                 <tr>
                   <th>Loan ID</th>
@@ -180,9 +181,6 @@
               <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color: #0f172a;">
                 <i class="bi bi-check2-circle text-primary"></i> Monthly Loan EMI Collection Status
               </h3>
-              <p style="font-size: 0.825rem; color: #64748b; margin: 0.2rem 0 0 0;">
-                Section 24: Real-time EMI collection breakdown showing paid vs pending borrower installments
-              </p>
             </div>
             <button id="btn-refresh-monthly-status" class="btn-outline-custom" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">
               <i class="bi bi-arrow-repeat"></i> Refresh Status
@@ -221,9 +219,6 @@
               <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color: #0f172a;">
                 <i class="bi bi-shield-check text-primary"></i> Loan Approval & Disbursement Queue
               </h3>
-              <p style="font-size: 0.825rem; color: #64748b; margin: 0.2rem 0 0 0;">
-                Sections 25 & 26: Two-step lifecycle: Admin Review & Approval followed by Fund Disbursement
-              </p>
             </div>
             <button id="btn-refresh-approvals" class="btn-outline-custom" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">
               <i class="bi bi-arrow-repeat"></i> Refresh Queue

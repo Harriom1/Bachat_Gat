@@ -19,7 +19,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="/assets/perf-v6/css/portal-details.css?v=compact-tables">
+  <link rel="stylesheet" href="/assets/perf-v7/css/portal-details.css">
 </head>
 <body>
   <div class="app-wrapper">
@@ -112,7 +112,6 @@
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
             <div>
               <h2 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.2rem;" data-i18n="clientAdmins">Client Administrators</h2>
-              <p style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="adminsTableSubtitle">Admins manage day-to-day operations for their respective Bachat Gats</p>
             </div>
             <div style="position: relative;">
               <input type="text" id="admin-search" class="form-control" data-i18n-placeholder="searchAdminsPlaceholder" placeholder="Search by name, username..." style="padding-left: 2rem; width: 260px;">
@@ -438,10 +437,10 @@
           <td>${adm.profileOnly ? '<span class="text-muted">No login assigned to this group</span>' : `
             <div class="table-actions">
               <button type="button" class="btn-action-icon js-reset-president" title="Reset Password" aria-label="Reset Password">
-                <i class="bi bi-key-fill"></i>
+                <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="4"></circle><path d="M11 12h10m-3 0v3m-3-3v2"></path></svg>
               </button>
               <button type="button" class="btn-action-icon js-toggle-president" title="${isEnabled ? 'Disable Admin' : 'Enable Admin'}" aria-label="${isEnabled ? 'Disable Admin' : 'Enable Admin'}">
-                <i class="bi bi-${isEnabled ? 'slash-circle' : 'check-circle'}"></i>
+                <svg class="action-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="${isEnabled ? 'm6 18 12-12' : 'm8 12 3 3 5-6'}"></path></svg>
               </button>
             </div>
           `}</td>

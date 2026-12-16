@@ -42,6 +42,18 @@ public class GroupService {
         return dataService.getArchivedGroups();
     }
 
+    public String getWrittenGroupRules(String groupId) {
+        getGroupById(groupId);
+        return dataService.getWrittenGroupRules(groupId);
+    }
+
+    public String saveWrittenGroupRules(String groupId, String text) {
+        getGroupById(groupId);
+        String rules = text.strip();
+        dataService.saveWrittenGroupRules(groupId, rules);
+        return rules;
+    }
+
     public Group getGroupById(String id) {
         return dataService.findGroupById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Group not found with ID: " + id));

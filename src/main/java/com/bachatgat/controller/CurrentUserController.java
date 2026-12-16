@@ -238,6 +238,16 @@ public class CurrentUserController {
     /**
      * Tab 8: Group Rules (Section 28)
      */
+    @GetMapping("/written-group-rules")
+    public ApiResponse<Map<String, String>> getMyWrittenGroupRules(@AuthenticationPrincipal UserPrincipal principal) {
+        requireMemberId(principal);
+        String groupId = principal.getGroupId();
+        if (groupId == null || groupId.isBlank()) {
+            throw new ResourceNotFoundException("User is not assigned to any Bachat Gat group.");
+        }
+        return ApiResponse.ok(Map.of("text", groupService.getWrittenGroupRules(groupId)));
+    }
+
     @GetMapping("/group-rules")
     public ResponseEntity<ApiResponse<GroupMasterData>> getMyGroupRules(@AuthenticationPrincipal UserPrincipal principal) {
         String groupId = principal.getGroupId();

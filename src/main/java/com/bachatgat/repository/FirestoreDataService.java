@@ -596,6 +596,22 @@ public class FirestoreDataService {
                 .findFirst();
     }
 
+    private final Map<String, String> writtenGroupRules = new ConcurrentHashMap<>();
+
+    public String getWrittenGroupRules(String groupId) {
+        if (firestore == null) return writtenGroupRules.getOrDefault(groupId, "");
+        var snapshot = awaitLoanRead(firestore.collection("groupWrittenRules").document(groupId).get());
+        return snapshot.exists() ? Objects.toString(snapshot.getString("text"), "") : "";
+    }
+
+    public void saveWrittenGroupRules(String groupId, String text) {
+        if (firestore == null) {
+            writtenGroupRules.put(groupId, text);
+        } else {
+            awaitLoanRead(firestore.collection("groupWrittenRules").document(groupId).set(Map.of("text", text)));
+        }
+    }
+
     public Group saveGroup(Group group) {
         if (group.getId() == null) {
             group.setId("group-" + UUID.randomUUID().toString().substring(0, 8));

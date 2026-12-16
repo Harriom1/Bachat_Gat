@@ -18,6 +18,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.stream.Collectors;
 
 @RestController
@@ -112,6 +115,23 @@ public class AdminGroupController {
         }
         Group updated = groupService.updateGroup(id, dto, principal.getUsername());
         return ResponseEntity.ok(ApiResponse.ok("Group updated successfully", updated));
+    }
+
+    public record WrittenRulesRequest(@NotNull @Size(max = 10000) String text) {}
+
+    @GetMapping("/{id}/written-rules")
+    public ApiResponse<Map<String, String>> getWrittenRules(@PathVariable String id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        groupSecurityService.validateGroupAccess(principal, id);
+        return ApiResponse.ok(Map.of("text", groupService.getWrittenGroupRules(id)));
+    }
+
+    @PutMapping("/{id}/written-rules")
+    @PreAuthorize("hasAnyRole('PRESIDENT', 'ADMIN')")
+    public ApiResponse<Map<String, String>> saveWrittenRules(@PathVariable String id,
+            @Valid @RequestBody WrittenRulesRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        groupSecurityService.validateGroupAccess(principal, id);
+        return ApiResponse.ok(Map.of("text", groupService.saveWrittenGroupRules(id, request.text())));
     }
 
     @PatchMapping("/{id}/business-rules")
